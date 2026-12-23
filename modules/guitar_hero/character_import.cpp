@@ -1460,11 +1460,12 @@ constexpr WtSong kGhmSongs[] = {
     {"theunforgiveniii", 0xA66E82F5, 0x4B58F1D4, "band_metallica", "GHM_Kirk_1", "GHM_Rob_1", "GHM_Lars_1", "GHM_James_1", "", "ESP_Midnight_Eclipse", "MetallicaSacredBlue", "ESP_Explorer_Ken_Lawrence"},
     {"whereverimayroam", 0xC4C7CE24, 0x4B58F1D4, "band_metallica", "GHM_Kirk_1", "GHM_Rob_1", "GHM_Lars_1", "GHM_James_1", "", "ESP_KH2_Vintage", "MetallicaBlackPBass", "ESP_Explorer_Rusty"},
     {"whiplash", 0x0982AE19, 0x4B58F1D4, "band_metallica", "GHM_Kirk_1", "GHM_Rob_1", "GHM_Lars_1", "GHM_James_1", "", "ESP_KH_Wavecaster", "MetallicaBlueInfection", "ESP_V_Kill_Em_All"},
-    // Songs of other games by the same artists, by WoR's name only: Lemmy sings
-    // Motorhead's with his bass, as Ace of Spades (World Tour's Overkill, its downloadable Jailbait, Iron Fist, Love Me
-    // Like A Reptile); Metallica plays World Tour's Trapped Under Ice (its clips hold the microphone: James without a
-    // guitar) and Death Magnetic's The End Of The Line (no clips of its own: James with his).
-    {"dlc301", 0, 0, "Band_Lemmy", "", "", "", "GHM_Lemmy_1", "", "", "", "", true, "dlc301", 2},
+    // Songs of other games by the same artists, by WoR's name only: Lemmy sings Motorhead's with his bass, as Ace of
+    // Spades (World Tour's downloadable Jailbait, Iron Fist, Love Me Like A Reptile), but its Overkill without it (its
+    // clips hold the microphone, and the bass floated beside him); Metallica plays World Tour's Trapped Under Ice (its
+    // clips hold the microphone too: James without a guitar) and Death Magnetic's The End Of The Line (no clips of its
+    // own: James with his).
+    {"dlc301", 0, 0, "Band_Lemmy", "", "", "", "GHM_Lemmy_1", "", "", "", "", true, "dlc301", 0},
     {"dlc107", 0, 0, "Band_Lemmy", "", "", "", "GHM_Lemmy_1", "", "", "", "", true, "dlc107", 2},
     {"dlc108", 0, 0, "Band_Lemmy", "", "", "", "GHM_Lemmy_1", "", "", "", "", true, "dlc108", 2},
     {"dlc109", 0, 0, "Band_Lemmy", "", "", "", "GHM_Lemmy_1", "", "", "", "", true, "dlc109", 2},

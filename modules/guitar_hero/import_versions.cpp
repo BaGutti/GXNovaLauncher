@@ -23,14 +23,24 @@ constexpr Bump kBumps[] = {
     {SourceGame::kGhvh, ImportKind::kInstruments, 2},
     // The hair no longer hangs from bones that some singers' animations throw off the head (Ozzy's in Crazy Train, a
     // singer's in Tuesday's Gone), and a beard (Zakk Wylde's) or a dreadlock (Rob Trujillo's) is held where it touches
-    // the face. World Tour's 2 and 3 were steps on the way, never released.
+    // the face. World Tour's 2 and 3 were steps on the way, never released. GH Metallica's 4: Lemmy without his bass in
+    // Overkill.
     {SourceGame::kGhwt, ImportKind::kCharacters, 4},
-    {SourceGame::kGhm, ImportKind::kCharacters, 3},
-    // The stage's spotlights and the band's shadows, which the venues of World Tour's era were imported without.
-    {SourceGame::kGhwt, ImportKind::kVenues, 2},
-    {SourceGame::kGhm, ImportKind::kVenues, 2},
-    {SourceGame::kGhvh, ImportKind::kVenues, 2},
-    {SourceGame::kGhsh, ImportKind::kVenues, 2},
+    {SourceGame::kGhm, ImportKind::kCharacters, 4},
+    // The stage's spotlights and the band's shadows, which the venues of World Tour's era were imported without (2); the
+    // spotlights with no range, which lit the whole stage (The Forum's white floor), and the patterned beams (3).
+    {SourceGame::kGhwt, ImportKind::kVenues, 3},
+    {SourceGame::kGhm, ImportKind::kVenues, 3},
+    {SourceGame::kGhvh, ImportKind::kVenues, 3},
+    {SourceGame::kGhsh, ImportKind::kVenues, 3},
+    // The songs' band animations as on their disc: every guest's clips and cameras, the drummers' captures that came as
+    // an event of their own, and each game's body loops under names of their own instead of WoR's of the same name.
+    {SourceGame::kGhwt, ImportKind::kSongs, 2},
+    {SourceGame::kGhm, ImportKind::kSongs, 2},
+    {SourceGame::kGhsh, ImportKind::kSongs, 2},
+    {SourceGame::kGhvh, ImportKind::kSongs, 2},
+    {SourceGame::kGh5, ImportKind::kSongs, 2},
+    {SourceGame::kBh, ImportKind::kSongs, 2},
 };
 
 }  // namespace

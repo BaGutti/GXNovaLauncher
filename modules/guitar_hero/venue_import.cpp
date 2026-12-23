@@ -816,7 +816,9 @@ Bytes LightRecord(const Fields& e, const Fields* node) {
 // `wt`: the World Tour era's projectors too. projectorintensity and hotspotintensity are GH5's fields: before it the
 // projector's colour was the whole light, 1.0 (GH5's own value for nearly every one); projectorshadow is the node's. With
 // 0 and no shadow, as they were baked at first, those venues had no light from the spots on the stage and no shadow of
-// the band, which WoR draws with that light.
+// the band, which WoR draws with that light. A projector without a range or a radius stays at 0: those games draw each
+// one's light on the floor its cone reaches, and such a cone reaches none (GH Metallica skips it), but WoR draws it over
+// the whole stage, which The Forum's strobe turned white.
 Bytes HousingRecord(Fields e, const Fields* node, bool wt) {
   const uint32_t key = e.at(K("housingchecksum")).second->word;
   if (node) {
@@ -885,7 +887,7 @@ Bytes HousingRecord(Fields e, const Fields* node, bool wt) {
     put4(0x30, v[0], v[1], v[2], v[3]);
   }
   PF(p, 0x40, FVal(e, "volumedensity", 0.0));
-  const double projector = wt ? 1.0 : 0.0;
+  const double projector = wt && FVal(e, "range", 0.0) > 0.0 && FVal(e, "endradius", 0.0) > 0.0 ? 1.0 : 0.0;
   PF(p, 0x44, FVal(e, "hotspotintensity", projector));
   PF(p, 0x48, FVal(e, "projectorintensity", projector));
   PF(p, 0x4C, FVal(e, "lightprojectorpatternuvrotation", 0.0));
@@ -1376,9 +1378,29 @@ std::optional<std::vector<qb::Comp>> BurnPerVertex(const std::vector<qb::Comp>& 
   return out;
 }
 
-// One node of a World Tour-era zone's node array (wt_particles.fix_node): a light housing's flat cone made soft-edged;
-// a particle's material lit by none, GH Metallica's smoke burning half as much, the smoke's alpha halved. nullopt when
-// unchanged (a smoke's burn value and colour count as changed, as the Python's).
+// A light housing's node that names a pattern for its beam or its projector and not the pattern's scale: 1, 1, where
+// World Tour's era starts it from. WoR starts from 0 and reads one texel of the pattern, a corner's, so the beam was as
+// good as black; only a light in the snapshots gets a scale from them (The Forum's three turning ones, which its encore
+// makes, are in none). True when it added one.
+bool PatternScale(std::vector<qb::Comp>& fields) {
+  static const std::pair<uint32_t, uint32_t> patterns[] = {
+      {gh::Key("volume2dpatterntexture"), gh::Key("lightvolumepatternuvscale")},
+      {gh::Key("projectorpatterntexture"), gh::Key("lightprojectorpatternuvscale")}};
+  bool added = false;
+  for (const auto& [texture, scale] : patterns) {
+    const qb::Comp* c = LastComp(fields, texture);
+    if (!c || !IsWord(c->type, *c->v) || c->v->word == kKeyNone || LastComp(fields, scale)) continue;
+    auto one = std::make_shared<qb::Value>();
+    one->words = {0x00010000, 0x3F800000, 0x3F800000};  // a pair: its header, 1.0, 1.0
+    fields.push_back({0x05, scale, one});
+    added = true;
+  }
+  return added;
+}
+
+// One node of a World Tour-era zone's node array (wt_particles.fix_node): a light housing's flat cone made soft-edged
+// and its patterns' scale; a particle's material lit by none, GH Metallica's smoke burning half as much, the smoke's
+// alpha halved. nullopt when unchanged (a smoke's burn value and colour count as changed, as the Python's).
 std::optional<std::vector<qb::Comp>> FixNode(const std::vector<qb::Comp>& fields, bool halve_burn,
                                              bool burn_per_vertex) {
   static const uint32_t k_gameobject = gh::Key("gameobject"), k_particleobject = gh::Key("particleobject"),
@@ -1402,6 +1424,7 @@ std::optional<std::vector<qb::Comp>> FixNode(const std::vector<qb::Comp>& fields
       }
       out.push_back(std::move(o));
     }
+    if (PatternScale(out)) changed = true;
     if (!changed) return std::nullopt;
     return out;
   }
