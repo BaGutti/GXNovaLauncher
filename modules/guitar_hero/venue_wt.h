@@ -58,5 +58,17 @@ Bytes ShiftMicChain(Span ska, const MicShift& shift, int* done = nullptr, int* m
 // ShiftMicChain. nullopt for an anim that is not 0x19A with 128 bones; `tracks` set when MicTracks added them.
 std::optional<Bytes> EncoreMicShift(Span ska, const MicRotations& rotations, const MicShift& shift,
                                     bool* tracks = nullptr);
+// The rotation (x, y, z, w) of each of the left hand's finger bones in a hand's anim: a pose (static, four floats a
+// bone) or a short anim that holds one (its first keys).
+using FingerPose = std::map<int, std::array<double, 4>>;
+FingerPose LeftFingerPose(Span pose);
+// From `tick` on (60ths of a second of the anim) the hand goes to `pose`.
+struct FingerChange {
+  int tick = 0;
+  const FingerPose* pose = nullptr;
+};
+// A .ska (0x19A) with poses added to the left hand's fingers: `first`, then each change in order, blended as GH
+// Metallica does. nullopt when it is another version, a finger has no track or a track would be too long.
+std::optional<Bytes> AddFingerPoses(Span ska, const FingerPose& first, const std::vector<FingerChange>& changes);
 
 }  // namespace launcher::venue_wt

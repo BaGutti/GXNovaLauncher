@@ -3,6 +3,30 @@
 GXNova Launcher's versions (`include/launcher_version.h`), newest first. Each game shows its own version beside it.
 Versions up to 3.46.0 were released as RecompLauncher. The paths in older entries are of the tree as it was then.
 
+## Unreleased
+
+- Guitar Hero: the songs imported from a disc bring the band's animations as their own game plays them; the six games'
+  songs ask to be imported again (version 2 of the songs' importer).
+  - GH Metallica's guest songs: their motion capture clips are among the game's globals and were left out, so their
+    cameras showed members playing something else (Hell Bent for Leather, Mother of Mercy).
+  - The drummers' captures that a song starts with an event of their own (GH Metallica's guests, World Tour), and
+    animations the songs name that are in another pak of the disc.
+  - Every game's body loops, in an archive of the songs' folder (`loops/data/pak/archive/anim_loops_<game>`), each under
+    a name of its own (`_ghm`, `_ghwt`, ...): the game has other versions of many under the same name, and played those.
+    A game that takes these songs puts each `loops` folder over its files, registers the archive and adds the lists of
+    `loops.txt` (a line with one key on the left) to `g_gh5_anim_sets`; it also loads the song's `rhythm` list for a
+    singer it gives an instrument (a characters' block with `vocalist_guitar`). GHWoRRecomp does.
+  - A moment camera whose animation is on no file of the disc is written as `none`, for the game not to cut to it.
+  - The cut to a clip's camera is at the clip's own time, as on the disc: it was up to 33 ms before it, and began with a
+    flash of where that camera was before.
+  - The songs' events for the band that were left out: back to the idle animation (which ends a clip before its file
+    does), the animations' tempo, the microphone's stand, the automatic strums and a few more.
+  - GH Metallica's singers who play (James, Lemmy): the poses of the left hand on the neck, which that game adds to the
+    capture at each note of their part and the later ones do not, are in the animations, and their clips have `chord` off
+    for the singer. The thumb came out through the neck.
+  - GH Metallica's songs in the round (Battery, Master of Puppets and four more): the cuts to its sides' cameras, a
+    numbering of that game's alone, take the nearest camera of the ones every stage has.
+
 ## 4.2.0
 
 - **License: GPL 3.0 only, with additional terms** (`ADDITIONAL-TERMS.md`), instead of MIT, the importers included. A

@@ -31,6 +31,14 @@ constexpr Bump kBumps[] = {
     {SourceGame::kGhm, ImportKind::kVenues, 2},
     {SourceGame::kGhvh, ImportKind::kVenues, 2},
     {SourceGame::kGhsh, ImportKind::kVenues, 2},
+    // The songs' band animations as on their disc: every guest's clips and cameras, the drummers' captures that came as
+    // an event of their own, and each game's body loops under names of their own instead of WoR's of the same name.
+    {SourceGame::kGhwt, ImportKind::kSongs, 2},
+    {SourceGame::kGhm, ImportKind::kSongs, 2},
+    {SourceGame::kGhsh, ImportKind::kSongs, 2},
+    {SourceGame::kGhvh, ImportKind::kSongs, 2},
+    {SourceGame::kGh5, ImportKind::kSongs, 2},
+    {SourceGame::kBh, ImportKind::kSongs, 2},
 };
 
 }  // namespace
