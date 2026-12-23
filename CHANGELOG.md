@@ -11,6 +11,9 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
     cameras showed members playing something else (Hell Bent for Leather, Mother of Mercy).
   - The drummers' captures that a song starts with an event of their own (GH Metallica's guests, World Tour), and
     animations the songs name that are in another pak of the disc.
+  - The drummers' hands follow every capture of World Tour's: they stayed where the capture began, because its hands stand
+    still on their sticks and the later games move the hands and not the sticks. The same in parts of a few of GH
+    Metallica's (Turn The Page, Seek & Destroy, Orion, ...).
   - Every game's body loops, in an archive of the songs' folder (`loops/data/pak/archive/anim_loops_<game>`), each under
     a name of its own (`_ghm`, `_ghwt`, ...): the game has other versions of many under the same name, and played those.
     A game that takes these songs puts each `loops` folder over its files, registers the archive and adds the lists of
@@ -26,6 +29,8 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
     for the singer. The thumb came out through the neck.
   - GH Metallica's songs in the round (Battery, Master of Puppets and four more): the cuts to its sides' cameras, a
     numbering of that game's alone, take the nearest camera of the ones every stage has.
+- Guitar Hero: Lemmy sings World Tour's Overkill without his bass, which floated beside him: that song's captures hold the
+  microphone. GH Metallica's characters ask to be imported again (version 4).
 - Guitar Hero: two of the lights in the venues of World Tour, GH Metallica, GH Van Halen and GH Smash Hits; these venues ask
   to be imported again (version 3 of the venues' importer).
   - A spotlight whose snapshot has no range or no radius no longer lights the stage: it covered all of it, and three at

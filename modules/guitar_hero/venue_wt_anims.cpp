@@ -389,10 +389,101 @@ FingerPose LeftFingerPose(Span d) {
   return out;
 }
 
+Bytes WithTracks(Span d, const std::map<int, Bytes>& rot, const std::map<int, Bytes>& trans) {
+  const Ska a = ReadSka(d);
+  const int nb = a.bones;
+  for (const auto& [b, t] : rot)
+    if (!a.HasRot(b) || t.empty() || t.size() > 0xFFFF) Fail("a rotation track that cannot take the other's place");
+  for (const auto& [b, t] : trans)
+    if (!a.HasTrans(b) || t.empty() || t.size() > 0xFFFF) Fail("a translation track that cannot take the other's place");
+  int64_t key_delta = 0, trans_delta = 0;
+
+  // As MicTracks writes it: the rotations, the translations and the tail one behind the other, the sizes and the seek
+  // tables (they are the rotations'; a new track's: its key at or before the table's time).
+  Bytes rot_block;
+  std::vector<int64_t> new_rel(nb, -1), old_rel(nb, -1);
+  std::vector<uint16_t> qsz = a.qsz;
+  for (int b = 0; b < nb; ++b) {
+    if (!a.qsz[b]) continue;
+    old_rel[b] = int64_t(a.qoff[b]) - int64_t(a.q0);
+    new_rel[b] = int64_t(rot_block.size());
+    if (const auto t = rot.find(b); t != rot.end()) {
+      rot_block.insert(rot_block.end(), t->second.begin(), t->second.end());
+      key_delta += int64_t(t->second.size() / 8) - int64_t(a.qsz[b] / 8u);
+      qsz[b] = uint16_t(t->second.size());
+    } else {
+      AppendSlice(rot_block, d, a.qoff[b], size_t(a.qoff[b]) + a.qsz[b]);
+    }
+    rot_block.resize(gh::Align(rot_block.size(), 16), 0);
+  }
+  const size_t t0 = gh::Align(size_t(a.q0) + rot_block.size(), 0x80);
+  Bytes trans_block;
+  std::vector<uint16_t> tsz = a.tsz;
+  for (int b = 0; b < nb; ++b) {
+    if (!a.tsz[b]) continue;
+    if (const auto t = trans.find(b); t != trans.end()) {
+      trans_block.insert(trans_block.end(), t->second.begin(), t->second.end());
+      trans_delta += int64_t(t->second.size() / 16) - int64_t(a.tsz[b] / 16u);
+      tsz[b] = uint16_t(t->second.size());
+    } else {
+      AppendSlice(trans_block, d, a.toff[b], size_t(a.toff[b]) + a.tsz[b]);
+    }
+  }
+  const size_t qs = gh::Align(t0 + trans_block.size(), 0x100);
+  const uint32_t h3 = U32(d, 0x0C), h6 = U32(d, 0x18);
+  const int64_t shift = int64_t(qs) - int64_t(a.qs);
+  Bytes tail;
+  AppendSlice(tail, d, a.qs, d.size());
+  for (int b = 0; b < nb; ++b) Put16(tail, 2 * size_t(b), qsz[b]);
+  if (a.ts < a.qs) Fail("translation sizes before the rotation sizes");
+  for (int b = 0; b < nb; ++b) Put16(tail, size_t(a.ts - a.qs) + 2 * size_t(b), tsz[b]);
+  if (h3 != 0xFFFFFFFFu) {
+    const int64_t start = int64_t(h3) - int64_t(a.qs);
+    if (start < 0) Fail("the seek tables before the tail");
+    std::vector<uint32_t> lst;
+    int64_t at = start;
+    const int64_t first_table = U32(tail, size_t(at));
+    while (at < start + first_table && U32(tail, size_t(at)) != 0xFFFFFFFFu) {
+      lst.push_back(U32(tail, size_t(at)));
+      at += 4;
+    }
+    for (size_t i = 0; i < lst.size(); ++i) {
+      const size_t base = size_t(start) + lst[i];
+      const double cut = a.duration * 60.0 * double(i) / double(lst.size());
+      for (int b = 0; b < nb; ++b) {
+        const uint32_t ent = U32(tail, base + 4 * size_t(b));
+        if (old_rel[b] < 0 || ent == 0xFFFFFFFFu) continue;
+        int64_t to = int64_t(ent) - old_rel[b] + new_rel[b];
+        if (const auto t = rot.find(b); t != rot.end()) {
+          size_t k = 0;
+          while ((k + 1) * 8 < t->second.size() && double(U16(t->second, (k + 1) * 8)) <= cut) ++k;
+          to = new_rel[b] + 8 * int64_t(k);
+        }
+        Put32(tail, base + 4 * size_t(b), to);
+      }
+    }
+  }
+  Bytes out;
+  AppendSlice(out, d, 0, a.q0);
+  out.insert(out.end(), rot_block.begin(), rot_block.end());
+  out.resize(t0, 0);
+  out.insert(out.end(), trans_block.begin(), trans_block.end());
+  out.resize(qs, 0);
+  out.insert(out.end(), tail.begin(), tail.end());
+  Put32(out, 0x00, int64_t(out.size()));
+  if (h3 != 0xFFFFFFFFu) Put32(out, 0x0C, int64_t(h3) + shift);
+  Put32(out, 0x18, int64_t(h6) + shift);
+  Put16(out, 0x2E, (a.nq + key_delta) & 0xFFFF);
+  Put16(out, 0x70, (a.nt + trans_delta) & 0xFFFF);
+  Put32(out, 0x7C, int64_t(t0));
+  Put32(out, 0x80, int64_t(qs));
+  Put32(out, 0x84, int64_t(a.ts) + shift);
+  return out;
+}
+
 std::optional<Bytes> AddFingerPoses(Span d, const FingerPose& first, const std::vector<FingerChange>& changes) {
   if (U32(d, 8) != 0x19A || U16(d, 0x2C) != 128) return std::nullopt;
   const Ska a = ReadSka(d);
-  const int nb = a.bones;
   for (int b : kLeftFingers)
     if (!a.HasRot(b)) return std::nullopt;
 
@@ -400,7 +491,6 @@ std::optional<Bytes> AddFingerPoses(Span d, const FingerPose& first, const std::
   constexpr int kBlend = 3;  // GH Metallica's chord_blend_time, 0.05 s
   using Keys = std::vector<std::pair<int, std::array<double, 4>>>;
   std::map<int, Bytes> tracks;
-  int64_t key_delta = 0;
   for (int b : kLeftFingers) {
     Keys base;
     for (size_t j = 0; j < a.qsz[b] / 8u; ++j) {
@@ -445,76 +535,9 @@ std::optional<Bytes> AddFingerPoses(Span d, const FingerPose& first, const std::
       AppendU16(track, t);
       for (int16_t c : v) AppendS16(track, c);
     }
-    key_delta += int64_t(keys.size()) - int64_t(a.qsz[b] / 8u);
   }
 
-  // The file again, as MicTracks writes it: the rotation block, the translations and the tail moved behind it, the
-  // sizes and the seek tables (a new track's: its key at or before the table's time).
-  Bytes rot_block;
-  std::vector<int64_t> new_rel(nb, -1), old_rel(nb, -1);
-  std::vector<uint16_t> qsz = a.qsz;
-  for (int b = 0; b < nb; ++b) {
-    if (!a.qsz[b]) continue;
-    old_rel[b] = int64_t(a.qoff[b]) - int64_t(a.q0);
-    new_rel[b] = int64_t(rot_block.size());
-    if (const auto t = tracks.find(b); t != tracks.end()) {
-      rot_block.insert(rot_block.end(), t->second.begin(), t->second.end());
-      qsz[b] = uint16_t(t->second.size());
-    } else {
-      AppendSlice(rot_block, d, a.qoff[b], size_t(a.qoff[b]) + a.qsz[b]);
-    }
-    rot_block.resize(gh::Align(rot_block.size(), 16), 0);
-  }
-  const size_t t0 = gh::Align(size_t(a.q0) + rot_block.size(), 0x80);
-  size_t trans_size = 0;
-  for (int b = 0; b < nb; ++b) trans_size += a.tsz[b];
-  const size_t qs = gh::Align(t0 + trans_size, 0x100);
-  const uint32_t h3 = U32(d, 0x0C), h6 = U32(d, 0x18);
-  const int64_t shift = int64_t(qs) - int64_t(a.qs);
-  Bytes tail;
-  AppendSlice(tail, d, a.qs, d.size());
-  for (int b = 0; b < nb; ++b) Put16(tail, 2 * size_t(b), qsz[b]);
-  if (h3 != 0xFFFFFFFFu) {
-    const int64_t start = int64_t(h3) - int64_t(a.qs);
-    if (start < 0) Fail("the seek tables before the tail");
-    std::vector<uint32_t> lst;
-    int64_t at = start;
-    const int64_t first_table = U32(tail, size_t(at));
-    while (at < start + first_table && U32(tail, size_t(at)) != 0xFFFFFFFFu) {
-      lst.push_back(U32(tail, size_t(at)));
-      at += 4;
-    }
-    for (size_t i = 0; i < lst.size(); ++i) {
-      const size_t base = size_t(start) + lst[i];
-      const double cut = a.duration * 60.0 * double(i) / double(lst.size());
-      for (int b = 0; b < nb; ++b) {
-        const uint32_t ent = U32(tail, base + 4 * size_t(b));
-        if (old_rel[b] < 0 || ent == 0xFFFFFFFFu) continue;
-        int64_t to = int64_t(ent) - old_rel[b] + new_rel[b];
-        if (const auto t = tracks.find(b); t != tracks.end()) {
-          size_t k = 0;
-          while ((k + 1) * 8 < t->second.size() && double(U16(t->second, (k + 1) * 8)) <= cut) ++k;
-          to = new_rel[b] + 8 * int64_t(k);
-        }
-        Put32(tail, base + 4 * size_t(b), to);
-      }
-    }
-  }
-  Bytes out;
-  AppendSlice(out, d, 0, a.q0);
-  out.insert(out.end(), rot_block.begin(), rot_block.end());
-  out.resize(t0, 0);
-  AppendSlice(out, d, a.t0, size_t(a.t0) + trans_size);
-  out.resize(qs, 0);
-  out.insert(out.end(), tail.begin(), tail.end());
-  Put32(out, 0x00, int64_t(out.size()));
-  if (h3 != 0xFFFFFFFFu) Put32(out, 0x0C, int64_t(h3) + shift);
-  Put32(out, 0x18, int64_t(h6) + shift);
-  Put16(out, 0x2E, (a.nq + key_delta) & 0xFFFF);
-  Put32(out, 0x7C, int64_t(t0));
-  Put32(out, 0x80, int64_t(qs));
-  Put32(out, 0x84, int64_t(a.ts) + shift);
-  return out;
+  return WithTracks(d, tracks, {});
 }
 
 }  // namespace launcher::venue_wt

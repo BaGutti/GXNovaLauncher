@@ -23,9 +23,10 @@ constexpr Bump kBumps[] = {
     {SourceGame::kGhvh, ImportKind::kInstruments, 2},
     // The hair no longer hangs from bones that some singers' animations throw off the head (Ozzy's in Crazy Train, a
     // singer's in Tuesday's Gone), and a beard (Zakk Wylde's) or a dreadlock (Rob Trujillo's) is held where it touches
-    // the face. World Tour's 2 and 3 were steps on the way, never released.
+    // the face. World Tour's 2 and 3 were steps on the way, never released. GH Metallica's 4: Lemmy without his bass in
+    // Overkill.
     {SourceGame::kGhwt, ImportKind::kCharacters, 4},
-    {SourceGame::kGhm, ImportKind::kCharacters, 3},
+    {SourceGame::kGhm, ImportKind::kCharacters, 4},
     // The stage's spotlights and the band's shadows, which the venues of World Tour's era were imported without (2); the
     // spotlights with no range, which lit the whole stage (The Forum's white floor), and the patterned beams (3).
     {SourceGame::kGhwt, ImportKind::kVenues, 3},

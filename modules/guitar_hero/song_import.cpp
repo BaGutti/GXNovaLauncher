@@ -16,11 +16,13 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <thread>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "gh_formats.h"
@@ -1576,23 +1578,34 @@ void PutF32(Bytes& b, size_t at, double x) {
   Put32(b, at, u);
 }
 
-// build_mocap_test.drum_to_wor.
+// A drummer's capture made on a World Tour-era drummer skeleton, for WoR's (build_mocap_test.drum_to_wor). There the
+// sticks are the root's and the hands' targets hang from them; in WoR the targets are the root's, the hands follow
+// them and the sticks hang from the hands. So a target's keys are its place in the world and a stick's its place under
+// the hand: in place, at the keys' own times, where the two have the same number. Where one has fewer, each gets the
+// times it moves at in WoR: in World Tour's captures the target stands still on its stick with two keys, and WoR's
+// drummer kept his hands where they began; in a few of GH Metallica's it is the stick, which left the hand. nullopt
+// without the four tracks.
 std::optional<Bytes> DrumToWor(Span d, const DrumBinds& binds) {
   const SkaKeys a = ReadSkaKeys(d);
   for (const auto& s : kSticks)
     for (int b : s)
       if (!a.rot.count(b) || !a.trans.count(b)) return std::nullopt;
   Bytes out(d.begin(), d.end());
-  auto put_q = [&](size_t at, uint32_t t, std::array<double, 4> q) {
+  auto put_q = [](Bytes& to, size_t at, uint32_t t, std::array<double, 4> q) {
     if (q[3] < 0)
       for (double& c : q) c = -c;
     int v[3];
     for (int k = 0; k < 3; ++k) v[k] = int(std::max(-32767.0, std::min(32767.0, std::nearbyint(q[k] * 32767))));
-    Put16(out, at, t);
-    Put16(out, at + 2, uint16_t(int16_t(v[0])));
-    Put16(out, at + 4, uint16_t(int16_t(v[1])));
-    Put16(out, at + 6, uint16_t(int16_t(v[2])));
+    Put16(to, at, t);
+    Put16(to, at + 2, uint16_t(int16_t(v[0])));
+    Put16(to, at + 4, uint16_t(int16_t(v[1])));
+    Put16(to, at + 6, uint16_t(int16_t(v[2])));
   };
+  auto put_t = [](Bytes& to, size_t at, double t, const std::array<double, 3>& v) {
+    PutF32(to, at, t);
+    for (int c = 0; c < 3; ++c) PutF32(to, at + 4 + 4 * c, v[c]);
+  };
+  std::map<int, Bytes> rot, trans;  // the tracks with other keys than the file's
   for (const auto& s : kSticks) {
     const int stick = s[0], slave = s[1];
     const auto& st_rot = a.rot.at(stick);
@@ -1603,46 +1616,63 @@ std::optional<Bytes> DrumToWor(Span d, const DrumBinds& binds) {
     const auto& wt_slave = binds.wt.at(slave);
     const auto& wor_slave = binds.wor.at(slave);
     const auto& wor_stick = binds.wor.at(stick);
-    for (size_t j = 0; j < sl_rot.size(); ++j) {
-      const RotKey& k = sl_rot[j];
-      const M3 R = Mul(QMat({k.q[0], k.q[1], k.q[2], k.q[3]}), QMat(AtTime(st_rot, k.t)));
-      put_q(a.qoff.at(slave) + 8 * j, k.t, MatQ(R));
-    }
-    for (size_t j = 0; j < sl_tr.size(); ++j) {
-      const TransKey& k = sl_tr[j];
-      const auto tr = AtTime(st_tr, k.t);
-      std::array<double, 3> p_stick, base;
-      for (int c = 0; c < 3; ++c) {
-        p_stick[c] = wt_stick[c] + tr[c];
-        base[c] = wt_slave[c] + k.v[c];
-      }
-      auto pos = RowMul(base, QMat(AtTime(st_rot, k.t)));
-      for (int c = 0; c < 3; ++c) pos[c] = pos[c] + p_stick[c];
-      const size_t at = a.toff.at(slave) + 16 * j;
-      PutF32(out, at, k.t);
-      for (int c = 0; c < 3; ++c) PutF32(out, at + 4 + 4 * c, pos[c] - wor_slave[c]);
-    }
-    for (size_t j = 0; j < st_rot.size(); ++j) {
-      const RotKey& k = st_rot[j];
-      const auto qs = AtTime(sl_rot, k.t);
-      put_q(a.qoff.at(stick) + 8 * j, k.t, {-qs[0], -qs[1], -qs[2], qs[3]});
-    }
-    for (size_t j = 0; j < st_tr.size(); ++j) {
-      const TransKey& k = st_tr[j];
-      const auto qs = AtTime(sl_rot, k.t);
-      const auto tr = AtTime(sl_tr, k.t);
+    auto target_q = [&](double t) { return MatQ(Mul(QMat(AtTime(sl_rot, t)), QMat(AtTime(st_rot, t)))); };
+    auto target_t = [&](double t) {
+      const auto on_stick = AtTime(sl_tr, t), tr = AtTime(st_tr, t);
+      std::array<double, 3> base;
+      for (int c = 0; c < 3; ++c) base[c] = wt_slave[c] + on_stick[c];
+      auto pos = RowMul(base, QMat(AtTime(st_rot, t)));
+      for (int c = 0; c < 3; ++c) pos[c] = pos[c] + (wt_stick[c] + tr[c]) - wor_slave[c];
+      return pos;
+    };
+    auto stick_q = [&](double t) {
+      const auto qs = AtTime(sl_rot, t);
+      return std::array<double, 4>{-qs[0], -qs[1], -qs[2], qs[3]};
+    };
+    auto stick_t = [&](double t) {
+      const auto tr = AtTime(sl_tr, t);
       std::array<double, 3> ts;
       for (int c = 0; c < 3; ++c) ts[c] = -(wt_slave[c] + tr[c]);
-      const M3 m = QMat(qs);
+      const M3 m = QMat(AtTime(sl_rot, t));
       M3 mt;
       for (int r = 0; r < 3; ++r)
         for (int c = 0; c < 3; ++c) mt[r][c] = m[c][r];
-      const auto local = RowMul(ts, mt);
-      const size_t at = a.toff.at(stick) + 16 * j;
-      PutF32(out, at, k.t);
-      for (int c = 0; c < 3; ++c) PutF32(out, at + 4 + 4 * c, local[c] - wor_stick[c]);
+      auto local = RowMul(ts, mt);
+      for (int c = 0; c < 3; ++c) local[c] -= wor_stick[c];
+      return local;
+    };
+    if (sl_rot.size() != st_rot.size() || sl_tr.size() != st_tr.size() || sl_rot.size() != sl_tr.size()) {
+      std::set<double> on_stick, all;  // the times the target moves on its stick, and those either moves
+      for (const RotKey& k : sl_rot) on_stick.insert(k.t);
+      const std::set<double> stick_turns = on_stick;
+      for (const TransKey& k : sl_tr) on_stick.insert(k.t);
+      all = on_stick;
+      for (const RotKey& k : st_rot) all.insert(k.t);
+      std::set<uint32_t> turns;
+      for (double t : all) turns.insert(uint32_t(std::lround(t)));
+      for (const TransKey& k : st_tr) all.insert(k.t);
+      if (all.size() * 16 <= 0xFFFF) {
+        Bytes& target_rot = rot[slave] = Bytes(turns.size() * 8);
+        Bytes& target_trans = trans[slave] = Bytes(all.size() * 16);
+        Bytes& stick_rot = rot[stick] = Bytes(stick_turns.size() * 8);
+        Bytes& stick_trans = trans[stick] = Bytes(on_stick.size() * 16);
+        size_t at = 0;
+        for (uint32_t t : turns) put_q(target_rot, std::exchange(at, at + 8), t, target_q(t));
+        at = 0;
+        for (double t : all) put_t(target_trans, std::exchange(at, at + 16), t, target_t(t));
+        at = 0;
+        for (double t : stick_turns) put_q(stick_rot, std::exchange(at, at + 8), uint32_t(t), stick_q(t));
+        at = 0;
+        for (double t : on_stick) put_t(stick_trans, std::exchange(at, at + 16), t, stick_t(t));
+        continue;
+      }
     }
+    for (size_t j = 0; j < sl_rot.size(); ++j) put_q(out, a.qoff.at(slave) + 8 * j, sl_rot[j].t, target_q(sl_rot[j].t));
+    for (size_t j = 0; j < sl_tr.size(); ++j) put_t(out, a.toff.at(slave) + 16 * j, sl_tr[j].t, target_t(sl_tr[j].t));
+    for (size_t j = 0; j < st_rot.size(); ++j) put_q(out, a.qoff.at(stick) + 8 * j, st_rot[j].t, stick_q(st_rot[j].t));
+    for (size_t j = 0; j < st_tr.size(); ++j) put_t(out, a.toff.at(stick) + 16 * j, st_tr[j].t, stick_t(st_tr[j].t));
   }
+  if (!rot.empty()) return venue_wt::WithTracks(out, rot, trans);
   return out;
 }
 

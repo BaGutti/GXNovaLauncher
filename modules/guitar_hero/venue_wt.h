@@ -58,6 +58,9 @@ Bytes ShiftMicChain(Span ska, const MicShift& shift, int* done = nullptr, int* m
 // ShiftMicChain. nullopt for an anim that is not 0x19A with 128 bones; `tracks` set when MicTracks added them.
 std::optional<Bytes> EncoreMicShift(Span ska, const MicRotations& rotations, const MicShift& shift,
                                     bool* tracks = nullptr);
+// A .ska (0x19A, 0x1F4) with other tracks for some bones that have one: rotation keys (u16 time in 60ths, s16 x, y, z)
+// and translation keys (float time, x, y, z), at most 0xFFFF bytes each.
+Bytes WithTracks(Span ska, const std::map<int, Bytes>& rot, const std::map<int, Bytes>& trans);
 // The rotation (x, y, z, w) of each of the left hand's finger bones in a hand's anim: a pose (static, four floats a
 // bone) or a short anim that holds one (its first keys).
 using FingerPose = std::map<int, std::array<double, 4>>;
