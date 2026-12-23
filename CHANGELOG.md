@@ -26,6 +26,12 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
     for the singer. The thumb came out through the neck.
   - GH Metallica's songs in the round (Battery, Master of Puppets and four more): the cuts to its sides' cameras, a
     numbering of that game's alone, take the nearest camera of the ones every stage has.
+- Guitar Hero: two of the lights in the venues of World Tour, GH Metallica, GH Van Halen and GH Smash Hits; these venues ask
+  to be imported again (version 3 of the venues' importer).
+  - A spotlight whose snapshot has no range or no radius no longer lights the stage: it covered all of it, and three at
+    a time turned the floor white in The Forum's strobe (GH Metallica). Since 4.2.0, which lit these venues' spotlights.
+  - A light with a pattern in its beam or on the floor that names no scale for it gets 1, as in its own game: the beam
+    was as good as black (The Forum's three turning green lights in the encore).
 
 ## 4.2.0
 
