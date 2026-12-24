@@ -5,6 +5,10 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 
 ## Unreleased
 
+- Controls: MIDI drum kits (games with `game::kHasDrums`, and an SDK with `src/hid/sdl3/midi_input.cpp`, which the launcher
+  compiles too). Each MIDI input is a device of the list; its page has a switch to play drums with it (off by default; it
+  turns the keyboard on, which does the menus), the color of each of the kit's pieces, and the least strength that counts.
+  Hitting a pad goes to its row and lights it, and a note of no known piece gets a row of its own. Written as `midi_drums`.
 - Mods > Packs: a pack may have a `textures` folder, images drawn in place of the game's textures, alone or with `files`
   and `patches` (`game::kModPackTextures`, false in `game_types.h`: a game that gives them to NativeXRenderer's
   `SetTexturePacks` sets it). The pack's panel says how many textures it replaces, and two packs on that replace the same
