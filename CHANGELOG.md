@@ -5,6 +5,10 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 
 ## Unreleased
 
+- Mods > Packs: a pack may have a `textures` folder, images drawn in place of the game's textures, alone or with `files`
+  and `patches` (`game::kModPackTextures`, false in `game_types.h`: a game that gives them to NativeXRenderer's
+  `SetTexturePacks` sets it). The pack's panel says how many textures it replaces, and two packs on that replace the same
+  one say so. The packs that replace the same thing are looked for when a switch changes, not at every frame.
 - Guitar Hero: the songs imported from a disc bring the band's animations as their own game plays them; the six games'
   songs ask to be imported again (version 2 of the songs' importer).
   - GH Metallica's guest songs: their motion capture clips are among the game's globals and were left out, so their
