@@ -871,6 +871,7 @@ struct Texts {
   const char* mod_packs_broken_toml;
   const char* mod_packs_broken_format;  // %s: its format
   const char* mod_packs_broken_empty;
+  const char* mod_packs_broken_empty_textures;  // a game whose packs may have textures\ (kModPackTextures)
   const char* mod_packs_broken_patch;  // %s: the patch's file
   const char* mod_packs_clash;         // %s: the other pack
   const char* mod_packs_no_space;      // %s: needed, %s: free
@@ -1121,6 +1122,7 @@ struct Texts {
   const char* gx_pack_state_off;
   const char* gx_pack_state_preparing;
   const char* gx_pack_files;
+  const char* gx_pack_textures;
   const char* gx_delete_pack;
   // The on-screen keyboard a controller types a text field with (ui/keyboard.h): the text sheet's hint for A, and the
   // keyboard's own words (its Select and Cancel are hint_select and cancel).
