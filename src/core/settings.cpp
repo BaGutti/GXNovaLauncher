@@ -1365,7 +1365,8 @@ void ReloadGameRows(Settings& s) {
   s.o.toggles = read.toggles;
   s.o.choices = read.choices;
   // The launcher's own rows that a game's menu has too (GH Warriors of Rock's Graphics section).
-  s.o.native_aa = read.native_aa;
+  // With DLSS or FSR 3.1 the file has their mode there, and the choice without them stays the launcher's.
+  if (!IsTemporal(s.o.upscaler)) s.o.native_aa = read.native_aa;
   s.o.anisotropic = read.anisotropic;
   s.o.shadow_quality = read.shadow_quality;
   s.o.ambient_occlusion = read.ambient_occlusion;
