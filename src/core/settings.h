@@ -190,6 +190,7 @@ struct Options {
   bool ambient_occlusion_rays = false;
   bool reflections = false;  // native_x_renderer_reflections (game::kReflections): 1 or 0
   int bounced_light = 0;  // native_x_renderer_bounced_light (game::kBouncedLight): 0 off, 1..4 its strength
+  bool ray_shadows = false;  // native_x_renderer_ray_shadows (game::kRayShadows): 1 or 0
   // native_x_renderer_texture_lod_bias (launcher 3.31, game::kTextureDetail): 0 = 0, 1 = -0.5, 2 = -1.
   int texture_detail = 0;
   // native_x_renderer_upscaler_lod_bias (launcher 3.31, game::kTextureDetail): with DLSS or FSR 3.1, one more texture
@@ -514,7 +515,7 @@ bool SaveOptions(const Settings& s);
 
 // Reads the game's own rows (its switches and its rows with several values, game::kToggles and game::kChoices, and the
 // module's options) and the graphics rows a game's menu shares (antialiasing, shadows, ambient occlusion, its rays,
-// reflections, bounced light, texture detail, anisotropic filtering) from the options file again, as LoadSettings does: the game may have changed them while it ran
+// reflections, bounced light, ray-traced shadows, texture detail, anisotropic filtering) from the options file again, as LoadSettings does: the game may have changed them while it ran
 // (the SDK's game menu, which writes them into the file), and the launcher's next SaveOptions would undo that.
 void ReloadGameRows(Settings& s);
 

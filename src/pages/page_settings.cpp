@@ -1201,6 +1201,21 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
       row.apply = [&o](int index) { o.bounced_light = index; };
       push(std::move(row));
     }
+    // The ray-traced shadows (native_x_renderer_ray_shadows).
+    if (game::kRayShadows && o.native) {
+      OptionRow row;
+      row.id = "ray_shadows";
+      row.title = t_.ray_shadows;
+      row.sub = t_.ray_shadows_hint;
+      row.help = t_.ray_shadows_help;
+      row.values = {t_.off, t_.on};
+      row.tags = {"", t_.experimental};
+      row.tag_accent = {false, false};
+      row.index = o.ray_shadows ? 1 : 0;
+      row.default_index = 0;
+      row.apply = [&o](int index) { o.ray_shadows = index == 1; };
+      push(std::move(row));
+    }
     // The main 3D view's textures sharper (3.31, native_x_renderer_texture_lod_bias), locked with Xenos.
     if (game::kTextureDetail) {
       OptionRow row;

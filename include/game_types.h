@@ -395,6 +395,8 @@ inline constexpr bool kAmbientOcclusionRays = false;
 inline constexpr bool kReflections = false;
 // A Bounced light row (NativeXRenderer's native_x_renderer_bounced_light, its D-next-16): lit surfaces light others.
 inline constexpr bool kBouncedLight = false;
+// A Ray-traced shadows row (NativeXRenderer's native_x_renderer_ray_shadows, its D-next-17).
+inline constexpr bool kRayShadows = false;
 // Settings > Graphics' Texture detail row (launcher 3.31, NativeXRenderer's native_x_renderer_texture_lod_bias): the
 // main 3D view's textures as the resolution gives them, a half or a whole mip level sharper. Only where NativeXRenderer
 // finds the game's views. False: no row, and the options file gains no key.
