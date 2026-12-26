@@ -1171,7 +1171,7 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
       row.child = true;  // under Ambient occlusion
       push(std::move(row));
     }
-    // The floor's reflections by rays (native_x_renderer_reflections).
+    // The reflections by rays (native_x_renderer_reflections).
     if (game::kReflections && o.native) {
       OptionRow row;
       row.id = "reflections";
