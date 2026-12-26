@@ -35,8 +35,11 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   - GH Metallica's singers who play (James, Lemmy): the poses of the left hand on the neck, which that game adds to the
     capture at each note of their part and the later ones do not, are in the animations, and their clips have `chord` off
     for the singer. The thumb came out through the neck.
-  - GH Metallica's songs in the round (Battery, Master of Puppets and four more): the cuts to its sides' cameras, a
-    numbering of that game's alone, take the nearest camera of the ones every stage has.
+  - GH Metallica's songs in the round (Battery, Master of Puppets and four more; version 3 of its songs' importer): the
+    cuts to its sides' cameras, a numbering of that game's alone, have notes of our own, 128 to 147 (five shots of each
+    side: singer, guitarist, bassist, the stage, the audience). A game that takes these songs gives them to the round
+    stage's `cameras_Side_A` to `_D`, or to a fixed shot in a venue without them (GHWoRRecomp does). As the member's
+    close-up of every venue, which they were for a while, the camera ended on the member.
 - Guitar Hero: Lemmy sings World Tour's Overkill without his bass, which floated beside him: that song's captures hold the
   microphone. GH Metallica's characters ask to be imported again (version 4).
 - Guitar Hero: GHWT:DE's custom characters at the size their mod gives them (`Scale=` in `character.ini`), written as

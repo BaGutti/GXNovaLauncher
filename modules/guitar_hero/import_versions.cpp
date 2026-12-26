@@ -38,9 +38,10 @@ constexpr Bump kBumps[] = {
     {SourceGame::kGhvh, ImportKind::kVenues, 4},
     {SourceGame::kGhsh, ImportKind::kVenues, 4},
     // The songs' band animations as on their disc: every guest's clips and cameras, the drummers' captures that came as
-    // an event of their own, and each game's body loops under names of their own instead of WoR's of the same name.
+    // an event of their own, and each game's body loops under names of their own instead of WoR's of the same name. GH
+    // Metallica's 3: the round stage's own cameras in its six songs in the round, whose close-ups fell on the member.
     {SourceGame::kGhwt, ImportKind::kSongs, 2},
-    {SourceGame::kGhm, ImportKind::kSongs, 2},
+    {SourceGame::kGhm, ImportKind::kSongs, 3},
     {SourceGame::kGhsh, ImportKind::kSongs, 2},
     {SourceGame::kGhvh, ImportKind::kSongs, 2},
     {SourceGame::kGh5, ImportKind::kSongs, 2},
