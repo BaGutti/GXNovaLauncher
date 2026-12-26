@@ -27,6 +27,9 @@ constexpr Bump kBumps[] = {
     // Overkill.
     {SourceGame::kGhwt, ImportKind::kCharacters, 4},
     {SourceGame::kGhm, ImportKind::kCharacters, 4},
+    // GHWT:DE's custom characters at the size their mod gives them (character.ini's Scale=) and on its heels, or none
+    // (DiffAnim=): they had the heels of the character they are based on.
+    {SourceGame::kGhwtde, ImportKind::kCharacters, 2},
     // The stage's spotlights and the band's shadows, which the venues of World Tour's era were imported without (2); the
     // spotlights with no range, which lit the whole stage (The Forum's white floor), and the patterned beams (3); the
     // spotlights' strength on a light-colored floor (4).
