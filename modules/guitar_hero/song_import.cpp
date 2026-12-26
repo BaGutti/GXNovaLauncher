@@ -1209,7 +1209,13 @@ bool InSet(uint32_t n, std::initializer_list<uint32_t> s) { return std::find(s.b
 // GH Metallica's and GH Van Halen's: Solo_Guitar_Body / _Neck locked to the guitarist's Bone_Guitar_Body. Activision's
 // GH Metallica import took them for moments and wrote a stand-in there, so the shots fixed to the guitar never showed
 // and a member's mocap camera stood in their place (the camera under the drum kit).
-bool AutocutKeep(uint32_t n) { return (n >= 8 && n < 32) || (n >= 33 && n < 37) || InSet(n, {38, 43, 45, 46, 48, 57, 60, 74, 75}); }
+// Our own notes for the cameras of GH Metallica's round stage (SideCameraNotes): five shots of each of its four sides.
+// Past a MIDI file's last note (127), so no disc has them.
+constexpr uint32_t kSideCameraFirst = 128, kSideShots = 5, kSideCameraEnd = kSideCameraFirst + 4 * kSideShots;
+bool AutocutKeep(uint32_t n) {
+  return (n >= 8 && n < 32) || (n >= 33 && n < 37) || (n >= kSideCameraFirst && n < kSideCameraEnd) ||
+         InSet(n, {38, 43, 45, 46, 48, 57, 60, 74, 75});
+}
 bool MomentNote(uint32_t n) { return (n >= 3 && n < 7) || (n >= 90 && n < 100); }
 constexpr uint32_t kStandIns[] = {15, 60, 61, 10, 13, 8};
 
@@ -1264,12 +1270,16 @@ std::vector<Cam> Autocut(std::vector<Cam> notes) {
 
 // The camera notes of GH Metallica's songs in the round (its Forum's and Meadowlands' stage has four sides, each with its
 // own cameras: cameras_Side_A to _D; Battery, Creeping Death, For Whom The Bell Tolls, Master of Puppets, Seek & Destroy,
-// The Unforgiven) as the notes of the game's cameras for the same shot. The game has no such cameras: two of the notes are
-// other shots of its map (57, the front of the stage; 60, across it) and the rest nothing, so the shot before stayed.
+// The Unforgiven) as notes of our own, kSideCameraFirst + 5 * side + shot: the game's map has other shots under some of
+// the disc's numbers (57, the front of the stage; 60, across it; 62 to 69), and nothing under the rest. The game's side
+// takes ours to the round stage's own cameras, or to a fixed shot in a venue without one. Not to the member's close-up of
+// every venue: it stands at a distance from where the member starts, and in these songs the capture moves the band from
+// the middle of the stage, so the camera ended on the member (Kirk's neck over the whole screen in The Unforgiven).
 // By the disc's own map (CameraCuts_NoteMapping), a note without a side's camera as it is.
 std::unordered_map<uint32_t, uint32_t> SideCameraNotes(const QbGlobals& disc) {
-  const std::pair<uint32_t, uint32_t> shots[] = {{K("Singer_CU"), 13},   {K("Guitarist_CU"), 8}, {K("Bassist_CU"), 18},
-                                                 {K("mid"), 29}, {K("audience"), 43}};
+  // In the order the game's side reads them (GHWoRRecomp's imported_round_camera).
+  const uint32_t shots[kSideShots] = {K("Singer_CU"), K("Guitarist_CU"), K("Bassist_CU"), K("mid"), K("audience")};
+  const std::string sides = "cameras_Side_";
   std::unordered_map<uint32_t, uint32_t> out;
   const ValuePtr map = disc.FirstData(K("CameraCuts_NoteMapping"));
   for (const ValuePtr& e : map ? map->elems : std::vector<ValuePtr>()) {
@@ -1278,10 +1288,13 @@ std::unordered_map<uint32_t, uint32_t> SideCameraNotes(const QbGlobals& disc) {
     if (!note || !p || !p->v || p->v->ref) continue;
     const qb::Comp* prefix = Last(p->v->comps, K("prefix"));  // a string
     const auto name = WordOf(Last(p->v->comps, K("name")));
-    if (!prefix || !prefix->v || std::string(prefix->v->str.begin(), prefix->v->str.end()).rfind("cameras_Side_", 0) != 0)
-      continue;
-    for (const auto& [shot, ours] : shots)
-      if (name == shot) out[*note] = ours;
+    if (!prefix || !prefix->v) continue;
+    const std::string array(prefix->v->str.begin(), prefix->v->str.end());
+    if (array.rfind(sides, 0) != 0 || array.size() <= sides.size()) continue;
+    const uint32_t side = uint32_t(array[sides.size()]) - 'A';
+    if (side >= 4) continue;
+    for (uint32_t shot = 0; shot < kSideShots; ++shot)
+      if (name == shots[shot]) out[*note] = kSideCameraFirst + kSideShots * side + shot;
   }
   return out;
 }
