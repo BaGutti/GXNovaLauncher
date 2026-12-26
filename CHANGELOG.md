@@ -39,6 +39,14 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
     numbering of that game's alone, take the nearest camera of the ones every stage has.
 - Guitar Hero: Lemmy sings World Tour's Overkill without his bass, which floated beside him: that song's captures hold the
   microphone. GH Metallica's characters ask to be imported again (version 4).
+- Guitar Hero: GHWT:DE's custom characters at the size their mod gives them (`Scale=` in `character.ini`), written as
+  `scale=` in the definitions; on aleximberdata's idea. They ask to be imported again (version 2 of their importer), and
+  Custom > Characters now says when an import is of an older version, which it never did.
+- Guitar Hero: GHWT:DE's custom characters take the heels or platforms their mod asks for (`DiffAnim=`), and none without
+  it: one based on Pandora had hers. With the same new import.
+- Guitar Hero: GH5's Casey Lynch in her second outfit is written with the platforms' name in Warriors of Rock
+  (`female_heels_plat_d`); by GH5's name the game found no animation. GHWoRRecomp also takes the old name, so she is not
+  to be imported again.
 - Guitar Hero: GH Metallica's Meadowlands and The Forum are written with `in_the_round=1`, for a game to set their stage
   in the round in its six songs. GHWoRRecomp knows the two by name as well, so they are not to be imported again.
 - Guitar Hero: two of the lights in the venues of World Tour, GH Metallica, GH Van Halen and GH Smash Hits; these venues ask
