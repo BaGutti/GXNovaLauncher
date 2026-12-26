@@ -29,7 +29,7 @@ struct HairCloth {
 };
 // The .clt for a WoR skin (its meshes in the order the converted skin has them) and its guitar skeleton: up to three
 // pieces. Control_Hair over the vertices weighted to the accessory bones whose chains hang from the head; with
-// `clothes`, Control_Torso and Control_Leg over the chains hanging from the torso and from the legs that carry
+// `clothes`, Control_Torso and Control_Leg over the chains hanging from the torso, the arms and the legs that carry
 // clothes (30 vertices at least, a quarter of them at 0.5 or more on the chain). Particles from the vertices every
 // 2.5 cm, pinned on the scalp (hair) or where the vertex is mostly on the body (clothes); edges to their neighbours;
 // a wall box a free particle; each vertex wrapped on its 3 nearest particles. A mesh moves with one piece only.
@@ -44,8 +44,14 @@ struct HairCloth {
 // it): a beard at the chin, a dreadlock at its root. Without it such a group hangs from the nearest hair by one edge:
 // Zakk Wylde's whole beard (87 particles) by one of 18 cm to the back of his head, so it stretched and bounced about. A
 // group that touches no face (hair ends lying on the back) is joined as before.
+//
+// `own_joints`: GH III's way of hanging things (Gh3AccessoriesToWor): 15 bones a character, one or two for each
+// pendant, strap or lock, where WoR's family hangs whole coats from a few chains. So each chain says by itself whether it
+// moves (12 vertices), the clothes are one piece (a mesh moves with one only), and a group of particles without a pin is
+// held at the joint of its chain, as an arm's always is: the joint is where GH III's own bone swings from, and without it
+// a studded belt hung from a single particle.
 HairCloth MakeHairCloth(std::span<const uint8_t> wor_skin, const Skeleton& skeleton, bool clothes = true,
-                        bool hair_follows_head = false, bool pin_at_face = false);
+                        bool hair_follows_head = false, bool pin_at_face = false, bool own_joints = false);
 
 // A WoR skin's vertices on the accessory bones (Bone_ACC_*: hair, coats) hung from the body bone their chain hangs from
 // instead (the skinning groups' bone indices; every vertex, weight and offset stays). Without a track of its own an

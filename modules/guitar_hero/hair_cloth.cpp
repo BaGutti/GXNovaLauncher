@@ -8,6 +8,7 @@
 #include <cmath>
 #include <deque>
 #include <limits>
+#include <map>
 #include <numeric>
 #include <set>
 #include <stdexcept>
@@ -62,6 +63,8 @@ constexpr double kSpacing = 0.025, kPinWithin = 0.03, kBlendReach = 0.10, kBlend
 // may push its particle as the piece starts.
 constexpr double kLooseRadius = 0.03, kWallPush = 0.02;
 constexpr double kFaceReach = 0.02;  // pin_at_face: a particle this near the face holds its group there
+constexpr size_t kChainVertices = 12;  // own_joints: the fewest vertices of a chain of clothes that moves
+constexpr double kJointReach = 0.06, kJointBelow = 0.02;  // PinAtJoints: what a group's joint holds of it
 constexpr double kGravity = -6.0, kClothPin = 0.4;
 constexpr double kDepth = 1.2, kSide = 0.10, kOver = 0.01, kUnder = 0.03, kReach = 0.05;
 // Clothes: a particle gets a wall only within this of a body vertex of the bones its chain hangs from.
@@ -71,8 +74,9 @@ const char* const kTorso[] = {"Bone_Chest",         "Bone_Collar_L", "Bone_Colla
 const char* const kCollisionBones[] = {"Bone_Head",     "Bone_Neck",    "Bone_Chest",  "Bone_Collar_R",
                                        "Bone_Collar_L", "Bone_Bicep_R", "Bone_Bicep_L"};
 // Where a chain hangs from says what it is: the head's are hair; the torso's and the legs' are clothes (a coat, its
-// tails, a pendant); the jaw's (a beard) and the hands' stay rigid. The clothes' walls are on the torso's and the
-// legs' bones; their collision lists (cloth_coll_bones, 12 at most).
+// tails, a pendant), and so are the forearms' and the hands' (the cord at Izzy's hand), in the torso's piece; the jaw's
+// (a beard) stay rigid. The clothes' walls are on the torso's and the legs' bones; their collision lists
+// (cloth_coll_bones, 12 at most).
 const char* const kTorsoRoots[] = {"Bone_Chest", "Bone_Collar_L", "Bone_Collar_R", "Bone_Neck", "Bone_Stomach_Upper",
                                    "Bone_Stomach_Lower", "Bone_Pelvis"};
 const char* const kLegRoots[] = {"Bone_Thigh_R", "Bone_Thigh_L", "Bone_Knee_R", "Bone_Knee_L"};
@@ -82,6 +86,12 @@ const char* const kClothBody[] = {"Bone_Chest",         "Bone_Collar_L", "Bone_C
                                   "Bone_Knee_L"};
 const char* const kCollisionTorso[] = {"Bone_Chest",  "Bone_Stomach_Upper", "Bone_Stomach_Lower", "Bone_Pelvis",
                                        "Bone_Thigh_R", "Bone_Thigh_L",      "Bone_Bicep_R",       "Bone_Bicep_L"};
+const char* const kArmRoots[] = {"Bone_Forearm_R", "Bone_Forearm_L", "Bone_Palm_R", "Bone_Palm_L"};
+const char* const kCollisionArm[] = {"Bone_Forearm_R", "Bone_Forearm_L"};  // after the torso's, with such a chain
+// own_joints: the clothes are one piece.
+const char* const kCollisionOwnJoints[] = {
+    "Bone_Chest",  "Bone_Stomach_Upper", "Bone_Stomach_Lower", "Bone_Pelvis",  "Bone_Thigh_R",   "Bone_Thigh_L",
+    "Bone_Knee_R", "Bone_Knee_L",        "Bone_Bicep_R",       "Bone_Bicep_L", "Bone_Forearm_R", "Bone_Forearm_L"};
 const char* const kCollisionLeg[] = {"Bone_Pelvis", "Bone_Thigh_R", "Bone_Thigh_L", "Bone_Knee_R", "Bone_Knee_L"};
 
 // A WoR skin's meshes as its CPU skinning stream holds them (wskin.meshes): per record (0x90) its material key
@@ -169,6 +179,7 @@ struct HairVertex {
   V3 pos;
   double hair;
   std::vector<std::pair<int, double>> body;  // its bones (an accessory one as the body bone its chain hangs from)
+  int chain = -1;                            // its chain's first accessory bone, for PinAtJoints (else -1)
 };
 
 struct Box {
@@ -234,7 +245,43 @@ struct VertexInfo {
   uint32_t mesh, vertex;
   V3 pos;
   std::vector<std::pair<int, double>> per_root, body;
+  int chain = -1;  // own_joints or an arm's: the chain it has most weight on, by its first bone
 };
+
+// Every group of particles near one another without a pin, on a chain of an arm or with own_joints, is held at its
+// joint: the particles there, or the nearest one. A group with several chains (a flag whose bones all hang from the pelvis) hangs from the highest.
+void PinAtJoints(const std::vector<HairVertex>& verts, const std::vector<size_t>& chosen,
+                 const std::vector<Mat4>& worlds, std::vector<bool>& pinned) {
+  const size_t k = chosen.size();
+  std::vector<bool> seen(k, false);
+  for (size_t first = 0; first < k; ++first) {
+    if (seen[first]) continue;
+    std::vector<size_t> group = {first};
+    seen[first] = true;
+    for (size_t g = 0; g < group.size(); ++g) {
+      for (size_t j = 0; j < k; ++j) {
+        if (seen[j] || !(Sq(verts[chosen[group[g]]].pos - verts[chosen[j]].pos) < Sq({1.9 * kSpacing, 0, 0}))) continue;
+        seen[j] = true;
+        group.push_back(j);
+      }
+    }
+    if (std::any_of(group.begin(), group.end(), [&](size_t i) { return pinned[i]; })) continue;
+    int bone = -1;
+    for (size_t i : group) {
+      const int chain = verts[chosen[i]].chain;
+      if (chain >= 0 && (bone < 0 || worlds[chain].m[3][1] > worlds[bone].m[3][1])) bone = chain;
+    }
+    if (bone < 0) continue;
+    const V3 joint = {worlds[bone].m[3][0], worlds[bone].m[3][1], worlds[bone].m[3][2]};
+    size_t nearest = group.front();
+    for (size_t i : group) {
+      const V3 p = verts[chosen[i]].pos;
+      if (Sq(p - joint) < Sq(verts[chosen[nearest]].pos - joint)) nearest = i;
+      if (p.y > joint.y - kJointBelow && Sq(p - joint) < kJointReach * kJointReach) pinned[i] = true;
+    }
+    pinned[nearest] = true;
+  }
+}
 
 double WeightOn(const std::vector<std::pair<int, double>>& list, int bone) {
   for (const auto& [b, w] : list) {
@@ -647,7 +694,7 @@ void HoldAccessoryBones(std::vector<uint8_t>& b, const Skeleton& s) {
 }
 
 HairCloth MakeHairCloth(std::span<const uint8_t> skin, const Skeleton& s, bool clothes, bool hair_follows_head,
-                        bool pin_at_face) {
+                        bool pin_at_face, bool own_joints) {
   HairCloth result;
   const std::vector<Mat4> worlds = Worlds(s);
   std::unordered_map<uint32_t, int> idx;
@@ -673,13 +720,30 @@ HairCloth MakeHairCloth(std::span<const uint8_t> skin, const Skeleton& s, bool c
   const auto head_it = idx.find(Key("Bone_Head"));
   if (head_it == idx.end()) Fail("the skeleton has no Bone_Head");
   const int head = head_it->second;
-  const std::set<int> torso_roots = bones_of(kTorsoRoots), leg_roots = bones_of(kLegRoots);
+  const std::set<int> torso_roots = bones_of(kTorsoRoots);
+  std::set<int> clothes_roots = torso_roots, leg_roots = bones_of(kLegRoots);
+  if (own_joints) {
+    clothes_roots.merge(leg_roots);
+    leg_roots.clear();
+  }
+  const std::set<int> arm_roots = bones_of(kArmRoots);
+  clothes_roots.insert(arm_roots.begin(), arm_roots.end());
   const std::set<int> torso = bones_of(kTorso), cloth_body_bones = bones_of(kClothBody);
   std::set<int> head_bones = {head};  // hair_follows_head: the only bones the hair is walled on
   if (const auto neck = idx.find(Key("Bone_Neck")); neck != idx.end()) head_bones.insert(neck->second);
   std::vector<int> chain(s.count, -1);
   for (int i = 0; i < s.count; ++i) {
     if (acc[i]) chain[i] = root(i);
+  }
+  std::vector<int> top(s.count, -1);  // an accessory bone's chain by its first bone, the joint it hangs from
+  for (int i = 0; i < s.count; ++i) {
+    if (!acc[i]) continue;
+    top[i] = i;
+    for (int guard = 0; guard < 200; ++guard) {
+      const auto it = idx.find(s.parents[top[i]]);
+      if (it == idx.end() || !acc[it->second]) break;
+      top[i] = it->second;
+    }
   }
   // The legs' sides (a join between particles never crosses them, WritePiece).
   std::unordered_map<int, int> leg_side;
@@ -690,16 +754,44 @@ HairCloth MakeHairCloth(std::span<const uint8_t> skin, const Skeleton& s, bool c
   }
 
   const std::vector<SkinMesh> meshes = ReadMeshes(skin);
+  // own_joints: the chains that move, each by itself; what the others move is the body's.
+  std::set<int> moving;
+  if (own_joints) {
+    std::map<int, std::pair<size_t, size_t>> count;  // a chain's vertices, the ones at 0.5 or more on it
+    for (const SkinMesh& m : meshes) {
+      for (uint32_t v = 0; v < m.vcount; ++v) {
+        std::map<int, double> on;
+        for (int k = 0; k < 3; ++k) {
+          const int b = m.bones[v][k];
+          if (m.weights[v][k] > 0 && b < s.count && acc[b]) on[top[b]] += m.weights[v][k];
+        }
+        for (const auto& [t, w] : on) {
+          if (w > 0.05) ++count[t].first;
+          if (w >= 0.5) ++count[t].second;
+        }
+      }
+    }
+    for (const auto& [t, n] : count) {
+      if (chain[t] == head || (n.first >= kChainVertices && 4 * n.second >= n.first)) moving.insert(t);
+    }
+  }
   std::vector<VertexInfo> vinfo;
   for (const SkinMesh& m : meshes) {
     for (uint32_t v = 0; v < m.vcount; ++v) {
       VertexInfo vi{m.index, v, m.pos[v], {}, {}};
+      double most = 0;
       for (int k = 0; k < 3; ++k) {
         const int b = m.bones[v][k];
         const double w = m.weights[v][k];
         if (w <= 0) continue;
         const bool is_acc = b < s.count && acc[b];
-        if (is_acc) AddTo(vi.per_root, chain[b], w);
+        if (is_acc && (!own_joints || moving.count(top[b]))) {
+          AddTo(vi.per_root, chain[b], w);
+          if ((own_joints || arm_roots.count(chain[b])) && w > most) {
+            most = w;
+            vi.chain = top[b];
+          }
+        }
         AddTo(vi.body, is_acc ? chain[b] : b, w);
       }
       vinfo.push_back(std::move(vi));
@@ -711,7 +803,7 @@ HairCloth MakeHairCloth(std::span<const uint8_t> skin, const Skeleton& s, bool c
   kept[0].insert(head);
   if (clothes) {
     for (int kind = 1; kind <= 2; ++kind) {
-      for (int r : kind == 1 ? torso_roots : leg_roots) {
+      for (int r : kind == 1 ? clothes_roots : leg_roots) {
         size_t n = 0, strong = 0;
         for (const VertexInfo& vi : vinfo) {
           const double w = WeightOn(vi.per_root, r);
@@ -720,7 +812,7 @@ HairCloth MakeHairCloth(std::span<const uint8_t> skin, const Skeleton& s, bool c
             if (w >= 0.5) ++strong;
           }
         }
-        if (n >= 30 && double(strong) >= 0.25 * double(n)) kept[kind].insert(r);
+        if (own_joints ? n > 0 : n >= 30 && double(strong) >= 0.25 * double(n)) kept[kind].insert(r);
       }
     }
   }
@@ -800,7 +892,8 @@ HairCloth MakeHairCloth(std::span<const uint8_t> skin, const Skeleton& s, bool c
     std::vector<HairVertex> verts;
     for (size_t i = 0; i < vinfo.size(); ++i) {
       if (vkind[i].first == ki && mesh_kind[vinfo[i].mesh] == ki) {
-        verts.push_back({vinfo[i].mesh, vinfo[i].vertex, vinfo[i].pos, vkind[i].second, vinfo[i].body});
+        verts.push_back(
+            {vinfo[i].mesh, vinfo[i].vertex, vinfo[i].pos, vkind[i].second, vinfo[i].body, vinfo[i].chain});
       }
     }
     if (verts.empty()) continue;
@@ -868,6 +961,7 @@ HairCloth MakeHairCloth(std::span<const uint8_t> skin, const Skeleton& s, bool c
                       ? key[chosen[i]] < kPinWithin && verts[chosen[i]].pos.y > centre_y - 0.05
                       : key[chosen[i]] < kClothPin;
     }
+    PinAtJoints(verts, chosen, worlds, pinned);
     std::string report;
     const std::set<int>* wall_bones =
         kind.kind == Kind::kTorso ? &torso_roots : nullptr;
@@ -882,9 +976,16 @@ HairCloth MakeHairCloth(std::span<const uint8_t> skin, const Skeleton& s, bool c
     result.controls.push_back(kind.control);
     if (!result.collision_bones.empty()) result.collision_bones += ";";
     result.collision_bones += std::string(kind.control_name) + ":";
-    for (size_t i = 0; i < kind.collision.size(); ++i) {
+    std::vector<const char*> collision = kind.collision;
+    if (own_joints && kind.kind == Kind::kTorso) {
+      collision.assign(std::begin(kCollisionOwnJoints), std::end(kCollisionOwnJoints));
+    } else if (kind.kind == Kind::kTorso &&
+               std::any_of(arm_roots.begin(), arm_roots.end(), [&](int r) { return kept[1].count(r) != 0; })) {
+      collision.insert(collision.end(), std::begin(kCollisionArm), std::end(kCollisionArm));
+    }
+    for (size_t i = 0; i < collision.size(); ++i) {
       if (i) result.collision_bones += ",";
-      result.collision_bones += kind.collision[i];
+      result.collision_bones += collision[i];
     }
   }
   for (size_t i = 0; i < reports.size(); ++i) result.report += (i ? "; " : "") + reports[i];

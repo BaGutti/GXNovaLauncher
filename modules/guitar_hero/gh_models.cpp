@@ -807,6 +807,26 @@ std::vector<uint8_t> BuildSkeleton(const Skeleton& gh3, Span reference, const st
   return out;
 }
 
+Skeleton Gh3AccessoriesToWor(const Skeleton& gh3_skeleton, const std::vector<uint32_t>& wor_bones) {
+  std::set<uint32_t> own;
+  for (int i = 1; i <= 15; ++i) own.insert(Key(std::string("Bone_ACC_") + (i < 10 ? "0" : "") + std::to_string(i)));
+  std::vector<uint32_t> slots;
+  for (uint32_t name : wor_bones) {
+    if (AccessoryBones().count(name)) slots.push_back(name);
+  }
+  std::unordered_map<uint32_t, uint32_t> to;
+  for (uint32_t name : gh3_skeleton.names) {
+    if (own.count(name) && to.size() < slots.size()) to.emplace(name, slots[to.size()]);
+  }
+  Skeleton out = gh3_skeleton;
+  for (std::vector<uint32_t>* names : {&out.names, &out.parents}) {
+    for (uint32_t& name : *names) {
+      if (const auto it = to.find(name); it != to.end()) name = it->second;
+    }
+  }
+  return out;
+}
+
 std::vector<uint8_t> Gh3SkinToGh5(Span g, const Skeleton& gh3_skeleton, const std::vector<uint32_t>& wor_bones,
                                   uint32_t node_key, bool white_vertex_colour) {
   const Gh3Skin s = ReadGh3Skin(g);

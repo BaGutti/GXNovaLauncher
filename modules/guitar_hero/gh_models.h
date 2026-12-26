@@ -52,6 +52,11 @@ std::set<uint32_t> InstrumentBones(std::span<const uint8_t> guitar, std::span<co
 std::vector<uint8_t> BuildSkeleton(const Skeleton& character, std::span<const uint8_t> reference,
                                    const std::set<uint32_t>& from_ref, const std::set<uint32_t>& keep_parents = {});
 
+// GH III's character skeleton with its accessory bones (Bone_ACC_01..15: hair, pendants, straps) under WoR's names
+// for them (AccessoryBones), taken in the order `wor_bones` has them, which keeps a chain's parents first. By their own
+// names WoR's skeleton has none of them, and Gh3SkinToGh5 hangs what they move from the body: the hair stood still.
+Skeleton Gh3AccessoriesToWor(const Skeleton& gh3_skeleton, const std::vector<uint32_t>& wor_bones);
+
 // GH III's character .skin in the GH5 layout: its materials mapped to WoR's templates, its vertices' bones to the
 // WoR skeleton's (`wor_bones`, by name), its strips to triangle lists; `node_key` the scene node's name.
 // `white_vertex_colour`: GH III's baked shading in the vertex colours made white (WoR's shaders multiply it).

@@ -707,27 +707,44 @@ ImportResult ImportGh3(const SourceFiles& files, const std::filesystem::path& wo
       continue;
     }
     std::vector<uint8_t> wor_skin;
+    Skeletons built;
+    gh::HairCloth cloth;
     try {
-      wor_skin = gh::Gh5SkinToWor(
-          gh::Gh3SkinToGh5(skin, gskel, refs.presets.at(like).skeleton.names, gh::Key(base)));
+      const std::vector<uint32_t>& wor_bones = refs.presets.at(like).skeleton.names;
+      const gh::Skeleton skel = gh::Gh3AccessoriesToWor(gskel, wor_bones);
+      const std::vector<uint8_t> gh5_skin = gh::Gh3SkinToGh5(skin, skel, wor_bones, gh::Key(base));
+      built = BuildSkeletons(refs, like, skel);
+      const gh::Skeleton guitar = gh::ReadSkeleton(built.guitar);
+      wor_skin = gh::Gh5SkinToWor(gh5_skin);
+      // Its hair, pendants and cords, from GH III's own bones for them.
+      cloth = gh::MakeHairCloth(wor_skin, guitar, true, true, true, true);
+      if (!cloth.clt.empty()) {
+        std::vector<uint8_t> nodes;
+        for (uint32_t control : cloth.controls) {
+          const std::vector<uint8_t> node = gh::ClothControlNode(control);
+          nodes.insert(nodes.end(), node.begin(), node.end());
+        }
+        wor_skin = gh::Gh5SkinToWor(gh5_skin, nodes);
+      }
+      gh::HoldAccessoryBones(wor_skin, guitar);
     } catch (const std::runtime_error& e) {
       result.skipped.push_back(stem + ": " + e.what());
       continue;
     }
     const std::string mesh = "models\\" + prefix + "\\" + job.who + "\\" + base;
     pack.archive().Add(mesh + ".skin", wor_skin);
+    if (!cloth.clt.empty()) pack.archive().Add(mesh + ".clt", cloth.clt);
     pack.archive().Add(mesh + ".tex", TexWithinBudget(shared.Complete(prefix + "_" + base, wor_skin, std::move(tex), result),
                                                       prefix + "_" + base, result));
     const auto key = std::make_pair(job.who, job.outfit);
     if (!skeletons_done.count(key)) {
-      const Skeletons sk = BuildSkeletons(refs, like, gskel);
       Done d;
       d.rocker = "skeletons\\" + prefix + "_Rocker_" + job.who + "_" + std::to_string(job.outfit);
       d.drum = "skeletons\\" + prefix + "_Drummer_" + job.who + "_" + std::to_string(job.outfit);
-      pack.archive().Add(d.rocker + ".ske", sk.guitar);
-      pack.archive().Add(d.drum + ".ske", sk.drummer);
-      d.left = sk.left;
-      d.right = sk.right;
+      pack.archive().Add(d.rocker + ".ske", built.guitar);
+      pack.archive().Add(d.drum + ".ske", built.drummer);
+      d.left = built.left;
+      d.right = built.right;
       d.like = like;
       skeletons_done[key] = d;
     }
@@ -736,19 +753,27 @@ ImportResult ImportGh3(const SourceFiles& files, const std::filesystem::path& wo
         texts.outfit + " " + std::to_string(job.outfit) +
         (job.colour == 1 ? "" : " \xC2\xB7 " + texts.style + " " + std::to_string(job.colour));
     const std::string who_lower = LowerAscii(job.who);
-    pack.Define({{"id", prefix + "_" + base},
-                 {"name", job.name + " (" + short_name + ", " + variant + ")"},
-                 {"mesh", mesh},
-                 {"body_skeleton", d.rocker},
-                 {"body_skeleton2", d.drum},
-                 {"skeleton_id", LowerAscii(prefix) + "_rocker_" + who_lower + "_" + std::to_string(job.outfit)},
-                 {"stick_left", Fixed6(d.left)},
-                 {"stick_right", Fixed6(d.right)},
-                 {"like", d.like},
-                 {"game", id},
-                 {"group", who_lower},
-                 {"group_name", job.name},
-                 {"variant", variant}});
+    std::vector<std::pair<std::string, std::string>> fields = {
+        {"id", prefix + "_" + base},
+        {"name", job.name + " (" + short_name + ", " + variant + ")"},
+        {"mesh", mesh},
+        {"body_skeleton", d.rocker},
+        {"body_skeleton2", d.drum},
+        {"skeleton_id", LowerAscii(prefix) + "_rocker_" + who_lower + "_" + std::to_string(job.outfit)},
+        {"stick_left", Fixed6(d.left)},
+        {"stick_right", Fixed6(d.right)},
+        {"like", d.like},
+        {"game", id},
+        {"group", who_lower},
+        {"group_name", job.name},
+        {"variant", variant}};
+    if (!cloth.clt.empty()) {
+      fields.insert(fields.end(), {{"cloth", mesh},
+                                   {"cloth_coll_skeleton", gh::kHairCollisionSkeleton},
+                                   {"cloth_coll_bones", cloth.collision_bones}});
+      ++result.with_hair;
+    }
+    pack.Define(fields);
     ++result.characters;
   }
   if (progress) progress(done, int(jobs.size()));

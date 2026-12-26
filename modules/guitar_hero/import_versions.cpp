@@ -26,6 +26,12 @@ constexpr Bump kBumps[] = {
     // the face. World Tour's 2 and 3 were steps on the way, never released.
     {SourceGame::kGhwt, ImportKind::kCharacters, 4},
     {SourceGame::kGhm, ImportKind::kCharacters, 3},
+    // GH III's own bones for hair, pendants and cords move: they came in still.
+    {SourceGame::kGh3, ImportKind::kCharacters, 2},
+    {SourceGame::kGha, ImportKind::kCharacters, 2},
+    // The cord at Izzy's hand and what hangs from Eddie's forearm move.
+    {SourceGame::kGh5, ImportKind::kCharacters, 2},
+    {SourceGame::kBh, ImportKind::kCharacters, 2},
     // The stage's spotlights and the band's shadows, which the venues of World Tour's era were imported without.
     {SourceGame::kGhwt, ImportKind::kVenues, 2},
     {SourceGame::kGhm, ImportKind::kVenues, 2},

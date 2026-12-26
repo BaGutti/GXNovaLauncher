@@ -22,6 +22,12 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   has them.
 - Settings: Bounced light (`kBouncedLight`), by ray tracing, likewise.
 - Fixed: the graphics settings changed in the game's own menu were undone at the next start from a launcher left open.
+- Guitar Hero III's and GH Aerosmith's characters: their hair, pendants, belts and cords move (Casey's ponytail, the
+  cord at Izzy's wrist), as those of the later games do. GH III has 15 bones of its own for them, under other names
+  than Warriors of Rock's, so everything they carry had been hung stiff from the body. Import those games' characters
+  again to get it (DLC > Import marks them).
+- The cord at Izzy's hand and what hangs from Eddie's forearm move too, in Guitar Hero 5 and Band Hero: what hangs from
+  the hands and the forearms was kept stiff. Import those games' characters again to get it.
 - Settings > Graphics: a Ray tracing row under Ambient occlusion, for a game that sets `game::kAmbientOcclusionRays`
   (NativeXRenderer's `native_x_renderer_ao_rays`, D-next-13): off by default, 8 rays a pixel when on.
 
