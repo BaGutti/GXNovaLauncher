@@ -1364,6 +1364,15 @@ void ReloadGameRows(Settings& s) {
   const Options read = OptionsFromConfig(config, s.primary_dpi);
   s.o.toggles = read.toggles;
   s.o.choices = read.choices;
+  // The launcher's own rows that a game's menu has too (GH Warriors of Rock's Graphics section).
+  s.o.native_aa = read.native_aa;
+  s.o.anisotropic = read.anisotropic;
+  s.o.shadow_quality = read.shadow_quality;
+  s.o.ambient_occlusion = read.ambient_occlusion;
+  s.o.ambient_occlusion_rays = read.ambient_occlusion_rays;
+  s.o.reflections = read.reflections;
+  s.o.bounced_light = read.bounced_light;
+  s.o.texture_detail = read.texture_detail;
   // The module's own (Guitar Hero: the highway's picture and its darkening, which GH Warriors of Rock's menu changes).
   LoadModuleOptions(config, s.exe_dir);
 }
