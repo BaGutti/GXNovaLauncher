@@ -20,7 +20,7 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   offer FSR 3.1 and DLSS, which NativeXRenderer does not have there.
 - Settings: Reflections (`kReflections`), the floor's and shiny materials' by ray tracing, in the games whose renderer
   has them.
-- Settings: Bounced light (`kBouncedLight`), by ray tracing, likewise.
+- Settings: Bounced light (`kBouncedLight`), by ray tracing, likewise, in four levels.
 - Fixed: the graphics settings changed in the game's own menu were undone at the next start from a launcher left open.
 - Guitar Hero III's and GH Aerosmith's characters: their hair, pendants, belts and cords move (Casey's ponytail, the
   cord at Izzy's wrist), as those of the later games do. GH III has 15 bones of its own for them, under other names

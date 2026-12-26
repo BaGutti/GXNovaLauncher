@@ -1193,12 +1193,12 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
       row.title = t_.bounced_light;
       row.sub = t_.bounced_light_hint;
       row.help = t_.bounced_light_help;
-      row.values = {t_.off, t_.on};
-      row.tags = {"", t_.experimental};
-      row.tag_accent = {false, false};
-      row.index = o.bounced_light ? 1 : 0;
+      row.values = {t_.off, t_.sharpness_low, t_.sharpness_medium, t_.sharpness_high, "Ultra"};
+      row.tags = {"", t_.experimental, t_.experimental, t_.experimental, t_.experimental};
+      row.tag_accent = {false, false, false, false, false};
+      row.index = std::clamp(o.bounced_light, 0, 4);
       row.default_index = 0;
-      row.apply = [&o](int index) { o.bounced_light = index == 1; };
+      row.apply = [&o](int index) { o.bounced_light = index; };
       push(std::move(row));
     }
     // The main 3D view's textures sharper (3.31, native_x_renderer_texture_lod_bias), locked with Xenos.

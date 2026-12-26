@@ -778,7 +778,11 @@ Options OptionsFromConfig(const Config& c, unsigned primary_dpi) {
     o.ambient_occlusion_rays = GetDouble(c, "native_x_renderer_ao_rays", 0.0) >= 1.0;
   }
   if (game::kReflections) o.reflections = GetDouble(c, "native_x_renderer_reflections", 0.0) > 0.0;
-  if (game::kBouncedLight) o.bounced_light = GetDouble(c, "native_x_renderer_bounced_light", 0.0) > 0.0;
+  if (game::kBouncedLight) {
+    // A strength written by hand to the nearest level; any light at all is not off.
+    const double strength = std::clamp(GetDouble(c, "native_x_renderer_bounced_light", 0.0), 0.0, 4.0);
+    o.bounced_light = strength > 0.0 ? std::max(1, int(std::lround(strength))) : 0;
+  }
   if (game::kTextureDetail) {
     double bias = std::strtod(GetString(c, "native_x_renderer_texture_lod_bias").c_str(), nullptr);
     o.texture_detail = bias <= -0.75 ? 2 : bias <= -0.25 ? 1 : 0;
@@ -1644,7 +1648,7 @@ bool SaveOptions(const Settings& s) {
       f << "native_x_renderer_ao_rays = " << (o.ambient_occlusion_rays ? kAmbientOcclusionRayCount : 0) << "\n";
     }
     if (game::kReflections) f << "native_x_renderer_reflections = " << (o.reflections ? "1.0" : "0.0") << "\n";
-    if (game::kBouncedLight) f << "native_x_renderer_bounced_light = " << (o.bounced_light ? "1.0" : "0.0") << "\n";
+    if (game::kBouncedLight) f << "native_x_renderer_bounced_light = " << o.bounced_light << ".0\n";
     // The main 3D view's textures sharper (launcher 3.31), in mip levels.
     if (game::kTextureDetail) {
       f << "native_x_renderer_texture_lod_bias = "

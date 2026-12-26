@@ -189,7 +189,7 @@ struct Options {
   // native_x_renderer_ao_rays (game::kAmbientOcclusionRays): kAmbientOcclusionRayCount a pixel, or 0.
   bool ambient_occlusion_rays = false;
   bool reflections = false;  // native_x_renderer_reflections (game::kReflections): 1 or 0
-  bool bounced_light = false;  // native_x_renderer_bounced_light (game::kBouncedLight): 1 or 0
+  int bounced_light = 0;  // native_x_renderer_bounced_light (game::kBouncedLight): 0 off, 1..4 its strength
   // native_x_renderer_texture_lod_bias (launcher 3.31, game::kTextureDetail): 0 = 0, 1 = -0.5, 2 = -1.
   int texture_detail = 0;
   // native_x_renderer_upscaler_lod_bias (launcher 3.31, game::kTextureDetail): with DLSS or FSR 3.1, one more texture
