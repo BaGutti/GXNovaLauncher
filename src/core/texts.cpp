@@ -807,6 +807,10 @@ const Texts kEnglish = {
         "(XeGTAO). A step finer than Low.|A finer shading of the whole scene, the band included (XeGTAO). About "
         "1.3 ms a frame at 3440x1440 on an RTX 4070 Ti.|A finer shading of the whole scene, the band included "
         "(XeGTAO). The finest and the heaviest.",
+    .ambient_occlusion_rays = "Ray tracing",
+    .ambient_occlusion_rays_hint = "Shadows in corners that the picture alone does not show.",
+    .ambient_occlusion_rays_help = "Ambient occlusion with rays through the scene: shelves, pillars and the crowd also get shadows from what the picture hides. Dark scenes get a little darker. It needs a graphics card with ray tracing; on another one nothing changes. About 2 to 3 ms a frame at 1920x1080 on an RX 9070 XT.",
+    .ambient_occlusion_rays_needs = "Needs Ambient occlusion on Low or higher",
     .texture_detail = "Texture detail",
     .texture_detail_hint = "Sharper textures on the stage, the band and the crowd.",
     .texture_detail_help =
@@ -1968,6 +1972,10 @@ const Texts kGerman = {
         "feinere Schattierung der ganzen Szene, die Band eingeschlossen (XeGTAO). Etwa 1,3 ms pro Bild bei "
         "3440x1440 auf einer RTX 4070 Ti.|Eine feinere Schattierung der ganzen Szene, die Band eingeschlossen "
         "(XeGTAO). Am feinsten und am aufwendigsten.",
+    .ambient_occlusion_rays = "Raytracing",
+    .ambient_occlusion_rays_hint = "Schatten in Ecken, die das Bild allein nicht zeigt.",
+    .ambient_occlusion_rays_help = "Umgebungsverdeckung mit Strahlen durch die Szene: Regale, Säulen und das Publikum bekommen auch Schatten von dem, was das Bild verdeckt. Dunkle Szenen werden etwas dunkler. Braucht eine Grafikkarte mit Raytracing; auf einer anderen ändert sich nichts. Etwa 2 bis 3 ms pro Bild bei 1920x1080 auf einer RX 9070 XT.",
+    .ambient_occlusion_rays_needs = "Braucht Umgebungsverdeckung auf Niedrig oder höher",
     .texture_detail = "Texturdetails",
     .texture_detail_hint = "Schärfere Texturen auf Bühne, Band und Publikum.",
     .texture_detail_help =
@@ -3127,6 +3135,10 @@ const Texts kFrench = {
         "(XeGTAO). Un cran plus fin que Faible.|Un ombrage plus fin de toute la scène, groupe compris (XeGTAO). "
         "Environ 1,3 ms par image en 3440x1440 sur une RTX 4070 Ti.|Un ombrage plus fin de toute la scène, "
         "groupe compris (XeGTAO). Le plus fin et le plus lourd.",
+    .ambient_occlusion_rays = "Ray tracing",
+    .ambient_occlusion_rays_hint = "Des ombres dans les coins que l'image seule ne montre pas.",
+    .ambient_occlusion_rays_help = "L'occlusion ambiante avec des rayons à travers la scène : les étagères, les piliers et le public reçoivent aussi des ombres de ce que l'image cache. Les scènes sombres le deviennent un peu plus. Demande une carte graphique avec ray tracing ; sur une autre, rien ne change. Environ 2 à 3 ms par image en 1920x1080 sur une RX 9070 XT.",
+    .ambient_occlusion_rays_needs = "Demande l'occlusion ambiante sur Basse ou plus",
     .texture_detail = "Détail des textures",
     .texture_detail_hint = "Des textures plus nettes sur la scène, le groupe et le public.",
     .texture_detail_help =
@@ -4287,6 +4299,10 @@ const Texts kSpanish = {
         "escena, banda incluida (XeGTAO). Un paso más fino que Baja.|Un sombreado más fino de toda la escena, "
         "banda incluida (XeGTAO). Unos 1,3 ms por imagen a 3440x1440 en una RTX 4070 Ti.|Un sombreado más fino "
         "de toda la escena, banda incluida (XeGTAO). El más fino y el más pesado.",
+    .ambient_occlusion_rays = "Ray tracing",
+    .ambient_occlusion_rays_hint = "Sombras en rincones que la imagen sola no muestra.",
+    .ambient_occlusion_rays_help = "Oclusión ambiental con rayos por la escena: los estantes, las columnas y el público también reciben sombras de lo que la imagen tapa. Las escenas oscuras quedan un poco más oscuras. Necesita una tarjeta gráfica con ray tracing; en otra no cambia nada. Unos 2 a 3 ms por imagen a 1920x1080 en una RX 9070 XT.",
+    .ambient_occlusion_rays_needs = "Necesita la oclusión ambiental en Baja o más",
     .texture_detail = "Detalle de texturas",
     .texture_detail_hint = "Texturas más nítidas en el escenario, la banda y el público.",
     .texture_detail_help =
@@ -5445,6 +5461,10 @@ const Texts kItalian = {
         "la scena, band compresa (XeGTAO). Un passo più fine di Bassa.|Un'ombreggiatura più fine di tutta la "
         "scena, band compresa (XeGTAO). Circa 1,3 ms per fotogramma a 3440x1440 su una RTX 4070 "
         "Ti.|Un'ombreggiatura più fine di tutta la scena, band compresa (XeGTAO). La più fine e la più pesante.",
+    .ambient_occlusion_rays = "Ray tracing",
+    .ambient_occlusion_rays_hint = "Ombre negli angoli che la sola immagine non mostra.",
+    .ambient_occlusion_rays_help = "Occlusione ambientale con raggi attraverso la scena: scaffali, colonne e pubblico ricevono ombre anche da ciò che l'immagine nasconde. Le scene scure diventano un po' più scure. Richiede una scheda grafica con ray tracing; su un'altra non cambia nulla. Circa 2-3 ms per fotogramma a 1920x1080 su una RX 9070 XT.",
+    .ambient_occlusion_rays_needs = "Richiede l'occlusione ambientale su Bassa o più",
     .texture_detail = "Dettaglio delle texture",
     .texture_detail_hint = "Texture più nitide su palco, band e pubblico.",
     .texture_detail_help =

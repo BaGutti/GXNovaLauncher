@@ -1150,6 +1150,27 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
       row.apply = [&o](int index) { o.ambient_occlusion = index; };
       push(std::move(row));
     }
+    // Its rays through the scene (native_x_renderer_ao_rays), locked while the occlusion is the game's own.
+    if (game::kAmbientOcclusionRays && o.native) {
+      OptionRow row;
+      row.id = "ambient_occlusion_rays";
+      row.title = t_.ambient_occlusion_rays;
+      row.sub = t_.ambient_occlusion_rays_hint;
+      row.help = t_.ambient_occlusion_rays_help;
+      row.values = {t_.off, t_.on};
+      row.tags = {"", t_.experimental};
+      row.tag_accent = {false, false};
+      row.index = o.ambient_occlusion_rays ? 1 : 0;
+      row.default_index = 0;
+      if (o.ambient_occlusion == 0) {
+        row.locked = true;
+        row.locked_value = t_.off;
+        row.sub = t_.ambient_occlusion_rays_needs;
+      }
+      row.apply = [&o](int index) { o.ambient_occlusion_rays = index == 1; };
+      row.child = true;  // under Ambient occlusion
+      push(std::move(row));
+    }
     // The main 3D view's textures sharper (3.31, native_x_renderer_texture_lod_bias), locked with Xenos.
     if (game::kTextureDetail) {
       OptionRow row;

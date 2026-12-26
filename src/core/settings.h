@@ -48,6 +48,8 @@ enum Upscaler : int { kUpscaleOff, kUpscaleFsr1, kUpscaleNis, kUpscaleFsr3, kUps
 // highway still shows artifacts and the stage ghosts at camera cuts). The options file's
 // native_x_renderer_frame_generation is then kept as it is, for tests by hand.
 inline constexpr bool kFrameGenerationRow = false;
+// The rays a pixel of Settings > Graphics' ray tracing under the ambient occlusion.
+inline constexpr int kAmbientOcclusionRayCount = 8;
 
 // DLSS's model (Settings > Graphics > Upscaling > DLSS model, launcher 3.24, game::kHasDlssModel; NativeXRenderer's
 // native_x_renderer_dlss_model, D156): Transformer, NVIDIA's own choice for each mode (render preset 0), Transformer K,
@@ -184,6 +186,8 @@ struct Options {
   // native_x_renderer_ao (launcher 3.31, game::kAmbientOcclusion): 0 = off (the game's own), 1-4 = low, medium, high,
   // ultra.
   int ambient_occlusion = 0;
+  // native_x_renderer_ao_rays (game::kAmbientOcclusionRays): kAmbientOcclusionRayCount a pixel, or 0.
+  bool ambient_occlusion_rays = false;
   // native_x_renderer_texture_lod_bias (launcher 3.31, game::kTextureDetail): 0 = 0, 1 = -0.5, 2 = -1.
   int texture_detail = 0;
   // native_x_renderer_upscaler_lod_bias (launcher 3.31, game::kTextureDetail): with DLSS or FSR 3.1, one more texture

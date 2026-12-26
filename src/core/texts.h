@@ -823,6 +823,11 @@ struct Texts {
   const char* ambient_occlusion;
   const char* ambient_occlusion_hint;
   const char* ambient_occlusion_help;
+  // Its ray tracing (game::kAmbientOcclusionRays).
+  const char* ambient_occlusion_rays;
+  const char* ambient_occlusion_rays_hint;
+  const char* ambient_occlusion_rays_help;
+  const char* ambient_occlusion_rays_needs;
   const char* texture_detail;
   const char* texture_detail_hint;
   const char* texture_detail_help;

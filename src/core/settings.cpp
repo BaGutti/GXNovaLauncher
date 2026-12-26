@@ -107,6 +107,7 @@ void ResetGraphics(Options& o) {
   o.anisotropic = defaults.anisotropic;
   o.shadow_quality = defaults.shadow_quality;
   o.ambient_occlusion = defaults.ambient_occlusion;
+  o.ambient_occlusion_rays = defaults.ambient_occlusion_rays;
   o.texture_detail = defaults.texture_detail;
   o.upscaler_texture_detail = defaults.upscaler_texture_detail;
   ResetToggles(o, {game::ToggleGroup::kUpscaling});
@@ -770,6 +771,9 @@ Options OptionsFromConfig(const Config& c, unsigned primary_dpi) {
   if (game::kAmbientOcclusion) {
     const std::string ao = GetString(c, "native_x_renderer_ao");
     o.ambient_occlusion = ao == "low" ? 1 : ao == "medium" ? 2 : ao == "high" ? 3 : ao == "ultra" ? 4 : 0;
+  }
+  if (game::kAmbientOcclusionRays) {
+    o.ambient_occlusion_rays = GetDouble(c, "native_x_renderer_ao_rays", 0.0) >= 1.0;
   }
   if (game::kTextureDetail) {
     double bias = std::strtod(GetString(c, "native_x_renderer_texture_lod_bias").c_str(), nullptr);
@@ -1620,6 +1624,10 @@ bool SaveOptions(const Settings& s) {
     if (game::kAmbientOcclusion) {
       static constexpr const char* kQualities[] = {"off", "low", "medium", "high", "ultra"};
       f << "native_x_renderer_ao = \"" << kQualities[std::clamp(o.ambient_occlusion, 0, 4)] << "\"\n";
+    }
+    // Its rays: no effect while the occlusion is off, or on a graphics card without ray tracing.
+    if (game::kAmbientOcclusionRays) {
+      f << "native_x_renderer_ao_rays = " << (o.ambient_occlusion_rays ? kAmbientOcclusionRayCount : 0) << "\n";
     }
     // The main 3D view's textures sharper (launcher 3.31), in mip levels.
     if (game::kTextureDetail) {
