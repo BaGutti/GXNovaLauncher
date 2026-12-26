@@ -65,6 +65,13 @@ constexpr double kLooseRadius = 0.03, kWallPush = 0.02;
 constexpr double kFaceReach = 0.02;  // pin_at_face: a particle this near the face holds its group there
 constexpr size_t kChainVertices = 12;  // own_joints: the fewest vertices of a chain of clothes that moves
 constexpr double kJointReach = 0.06, kJointBelow = 0.02;  // PinAtJoints: what a group's joint holds of it
+// The wrap: a distance added to each particle's, so that a vertex is shared between them. The particles are vertices of
+// the skin: without it half of the vertices went with one particle alone (a fifth in WoR's own files), and hair or a cord
+// bent only halfway between two of them, like the links of a chain.
+constexpr double kWrapSoft = 0.025;
+constexpr double kRingReach = 0.10;  // between two particles of one chain, up to where they are one lock
+constexpr double kJoinMore = 1.4;    // two groups' other joins: pairs up to this many times the closest one's distance
+constexpr double kInLine = 0.866;  // cos 30: how straight three particles are to be kept from folding
 constexpr double kGravity = -6.0, kClothPin = 0.4;
 constexpr double kDepth = 1.2, kSide = 0.10, kOver = 0.01, kUnder = 0.03, kReach = 0.05;
 // Clothes: a particle gets a wall only within this of a body vertex of the bones its chain hangs from.
@@ -249,7 +256,9 @@ struct VertexInfo {
 };
 
 // Every group of particles near one another without a pin, on a chain of an arm or with own_joints, is held at its
-// joint: the particles there, or the nearest one. A group with several chains (a flag whose bones all hang from the pelvis) hangs from the highest.
+// joint: the particles there, or the nearest one. A chain's rings of vertices are one group (GH III's Casey has them
+// 8 cm apart along the ponytail: held one by one, it moved as the links of a chain). A group with several chains (a
+// flag whose bones all hang from the pelvis) hangs from the highest.
 void PinAtJoints(const std::vector<HairVertex>& verts, const std::vector<size_t>& chosen,
                  const std::vector<Mat4>& worlds, std::vector<bool>& pinned) {
   const size_t k = chosen.size();
@@ -260,7 +269,10 @@ void PinAtJoints(const std::vector<HairVertex>& verts, const std::vector<size_t>
     seen[first] = true;
     for (size_t g = 0; g < group.size(); ++g) {
       for (size_t j = 0; j < k; ++j) {
-        if (seen[j] || !(Sq(verts[chosen[group[g]]].pos - verts[chosen[j]].pos) < Sq({1.9 * kSpacing, 0, 0}))) continue;
+        if (seen[j]) continue;
+        const HairVertex &a = verts[chosen[group[g]]], &b = verts[chosen[j]];
+        const double reach = a.chain >= 0 && a.chain == b.chain ? kRingReach : 1.9 * kSpacing;
+        if (!(Sq(a.pos - b.pos) < reach * reach)) continue;
         seen[j] = true;
         group.push_back(j);
       }
@@ -415,6 +427,15 @@ bool WritePiece(Bytes& out, std::string& report, const PieceKind& kind, const st
       pinned[low] = true;
       continue;
     }
+    // The closest pair and the ones about as close: a single edge is a hinge, where hair and cords folded.
+    for (size_t a = 0; a < k; ++a) {
+      if (find(a) != g) continue;
+      for (size_t b = 0; b < k; ++b) {
+        if (find(b) != find(bb) || D[a][b] > kJoinMore * best || (pinned[a] && pinned[b])) continue;
+        if (side[a] && side[b] && side[a] != side[b]) continue;
+        edges.insert({std::min(a, b), std::max(a, b)});
+      }
+    }
     edges.insert({std::min(ba, bb), std::max(ba, bb)});
     group[find(ba)] = find(bb);
   }
@@ -440,6 +461,19 @@ bool WritePiece(Bytes& out, std::string& report, const PieceKind& kind, const st
       if (hops[y] < 0) {
         hops[y] = hops[x] + 1;
         dq.push_back(y);
+      }
+    }
+  }
+  // What keeps a lock from folding: an edge between two particles on either side of a free one, about in line with it.
+  // With the neighbours' edges alone nothing resisted a bend, and long hair hung in straight links with sharp corners.
+  // After `adj` and the masses, which are of the neighbours'.
+  for (size_t i = 0; i < k; ++i) {
+    if (pinned[i]) continue;
+    for (size_t a : adj[i]) {
+      for (size_t b : adj[i]) {
+        if (a >= b || (pinned[a] && pinned[b])) continue;
+        const V3 u = Q[a] - Q[i], v = Q[b] - Q[i];
+        if (Dot(u, v) < -kInLine * std::sqrt(Sq(u) * Sq(v))) edges.insert({a, b});
       }
     }
   }
@@ -599,7 +633,7 @@ bool WritePiece(Bytes& out, std::string& report, const PieceKind& kind, const st
     out.resize(out.size() + 12, 0);
   }
   if (out.size() - at != size) Fail("a cloth piece's simulation block came out the wrong size");
-  // The wrap: each vertex on its 3 nearest particles.
+  // The wrap: each vertex on 3 particles.
   std::vector<std::vector<size_t>> by_mesh(meshes.size());
   for (size_t vi = 0; vi < verts.size(); ++vi) by_mesh[verts[vi].mesh].push_back(vi);
   const uint32_t recs_at = 0x20 + 0x10 * uint32_t(meshes.size());
@@ -616,10 +650,19 @@ bool WritePiece(Bytes& out, std::string& report, const PieceKind& kind, const st
       const HairVertex& hv = verts[vi];
       std::vector<double> d(k);
       for (size_t j = 0; j < k; ++j) d[j] = std::sqrt(Sq(Q[j] - hv.pos));
-      std::vector<size_t> near = ArgSort(d);
-      near.resize(std::min<size_t>(3, k));
+      // The nearest, and the nearest two of the ones it is tied to (a pinned one: of the pinned ones too): never another
+      // strand's.
+      std::vector<size_t> near;
+      for (size_t j : ArgSort(d)) {
+        if (!near.empty() && !(pinned[near[0]] && pinned[j]) &&
+            std::find(adj[near[0]].begin(), adj[near[0]].end(), j) == adj[near[0]].end()) {
+          continue;
+        }
+        near.push_back(j);
+        if (near.size() == 3) break;
+      }
       std::vector<double> w;
-      for (size_t j : near) w.push_back(1.0 / ((d[j] + 1e-3) * (d[j] + 1e-3)));
+      for (size_t j : near) w.push_back(1.0 / ((d[j] + kWrapSoft) * (d[j] + kWrapSoft)));
       double sum = 0;
       for (double x : w) sum += x;
       for (double& x : w) x /= sum;

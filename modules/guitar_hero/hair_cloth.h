@@ -31,8 +31,9 @@ struct HairCloth {
 // pieces. Control_Hair over the vertices weighted to the accessory bones whose chains hang from the head; with
 // `clothes`, Control_Torso and Control_Leg over the chains hanging from the torso, the arms and the legs that carry
 // clothes (30 vertices at least, a quarter of them at 0.5 or more on the chain). Particles from the vertices every
-// 2.5 cm, pinned on the scalp (hair) or where the vertex is mostly on the body (clothes); edges to their neighbours;
-// a wall box a free particle; each vertex wrapped on its 3 nearest particles. A mesh moves with one piece only.
+// 2.5 cm, pinned on the scalp (hair) or where the vertex is mostly on the body (clothes); edges to their neighbours,
+// and across a particle between two about in line with it, which keep a lock from folding;
+// a wall box a free particle; each vertex wrapped on 3 particles near it. A mesh moves with one piece only.
 //
 // `hair_follows_head`: no wall on the torso for the hair. A wall keeps its particle on one side of its body bone, so the
 // ends of long hair, walled on the chest and the collars, stayed there while a singer's head turned (Ozzy's up to 83

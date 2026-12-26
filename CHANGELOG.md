@@ -29,6 +29,10 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   again to get it (DLC > Import marks them).
 - The cord at Izzy's hand and what hangs from Eddie's forearm move too, in Guitar Hero 5 and Band Hero: what hangs from
   the hands and the forearms was kept stiff. Import those games' characters again to get it.
+- The imported characters' hair, clothes and cords bend in a curve and swing as one lock, instead of in straight links
+  like a chain's: a chain's rings of vertices are held at its top only and joined all around, an edge across each
+  particle resists folding, and a vertex is shared by the particles near it. Import the characters of every game again
+  to get it.
 - Settings > Graphics: a Ray tracing row under Ambient occlusion, for a game that sets `game::kAmbientOcclusionRays`
   (NativeXRenderer's `native_x_renderer_ao_rays`, D-next-13): off by default, 8 rays a pixel when on.
 

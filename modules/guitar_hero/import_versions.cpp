@@ -32,6 +32,15 @@ constexpr Bump kBumps[] = {
     // The cord at Izzy's hand and what hangs from Eddie's forearm move.
     {SourceGame::kGh5, ImportKind::kCharacters, 2},
     {SourceGame::kBh, ImportKind::kCharacters, 2},
+    // Hair, clothes and cords bend in a curve, not in straight links.
+    {SourceGame::kGh3, ImportKind::kCharacters, 3},
+    {SourceGame::kGha, ImportKind::kCharacters, 3},
+    {SourceGame::kGhwt, ImportKind::kCharacters, 5},
+    {SourceGame::kGhm, ImportKind::kCharacters, 4},
+    {SourceGame::kGh5, ImportKind::kCharacters, 3},
+    {SourceGame::kBh, ImportKind::kCharacters, 3},
+    {SourceGame::kGhvh, ImportKind::kCharacters, 2},
+    {SourceGame::kGhsh, ImportKind::kCharacters, 2},
     // The stage's spotlights and the band's shadows, which the venues of World Tour's era were imported without.
     {SourceGame::kGhwt, ImportKind::kVenues, 2},
     {SourceGame::kGhm, ImportKind::kVenues, 2},
