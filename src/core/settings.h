@@ -188,6 +188,7 @@ struct Options {
   int ambient_occlusion = 0;
   // native_x_renderer_ao_rays (game::kAmbientOcclusionRays): kAmbientOcclusionRayCount a pixel, or 0.
   bool ambient_occlusion_rays = false;
+  bool reflections = false;  // native_x_renderer_reflections (game::kReflections): 1 or 0
   // native_x_renderer_texture_lod_bias (launcher 3.31, game::kTextureDetail): 0 = 0, 1 = -0.5, 2 = -1.
   int texture_detail = 0;
   // native_x_renderer_upscaler_lod_bias (launcher 3.31, game::kTextureDetail): with DLSS or FSR 3.1, one more texture

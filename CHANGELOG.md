@@ -18,6 +18,7 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   kept the pages from answering anything else. A game that sets neither sees no change.
 - On Linux the texts no longer speak of Windows (its default device, its volume, its language), and Upscaling does not
   offer FSR 3.1 and DLSS, which NativeXRenderer does not have there.
+- Settings: Reflections (`kReflections`), the floor's by ray tracing, in the games whose renderer has them.
 - Settings > Graphics: a Ray tracing row under Ambient occlusion, for a game that sets `game::kAmbientOcclusionRays`
   (NativeXRenderer's `native_x_renderer_ao_rays`, D-next-13): off by default, 8 rays a pixel when on.
 

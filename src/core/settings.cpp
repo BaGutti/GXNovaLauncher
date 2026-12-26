@@ -108,6 +108,7 @@ void ResetGraphics(Options& o) {
   o.shadow_quality = defaults.shadow_quality;
   o.ambient_occlusion = defaults.ambient_occlusion;
   o.ambient_occlusion_rays = defaults.ambient_occlusion_rays;
+  o.reflections = defaults.reflections;
   o.texture_detail = defaults.texture_detail;
   o.upscaler_texture_detail = defaults.upscaler_texture_detail;
   ResetToggles(o, {game::ToggleGroup::kUpscaling});
@@ -775,6 +776,7 @@ Options OptionsFromConfig(const Config& c, unsigned primary_dpi) {
   if (game::kAmbientOcclusionRays) {
     o.ambient_occlusion_rays = GetDouble(c, "native_x_renderer_ao_rays", 0.0) >= 1.0;
   }
+  if (game::kReflections) o.reflections = GetDouble(c, "native_x_renderer_reflections", 0.0) > 0.0;
   if (game::kTextureDetail) {
     double bias = std::strtod(GetString(c, "native_x_renderer_texture_lod_bias").c_str(), nullptr);
     o.texture_detail = bias <= -0.75 ? 2 : bias <= -0.25 ? 1 : 0;
@@ -1629,6 +1631,7 @@ bool SaveOptions(const Settings& s) {
     if (game::kAmbientOcclusionRays) {
       f << "native_x_renderer_ao_rays = " << (o.ambient_occlusion_rays ? kAmbientOcclusionRayCount : 0) << "\n";
     }
+    if (game::kReflections) f << "native_x_renderer_reflections = " << (o.reflections ? "1.0" : "0.0") << "\n";
     // The main 3D view's textures sharper (launcher 3.31), in mip levels.
     if (game::kTextureDetail) {
       f << "native_x_renderer_texture_lod_bias = "

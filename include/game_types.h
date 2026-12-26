@@ -391,6 +391,8 @@ inline constexpr bool kAmbientOcclusion = false;
 // Under it, a Ray tracing row (NativeXRenderer's native_x_renderer_ao_rays): the occlusion with rays through the 3D
 // view's scene too. False: no row, and the options file gains no key.
 inline constexpr bool kAmbientOcclusionRays = false;
+// A Reflections row (NativeXRenderer's native_x_renderer_reflections, its D-next-14): the floor reflects the scene.
+inline constexpr bool kReflections = false;
 // Settings > Graphics' Texture detail row (launcher 3.31, NativeXRenderer's native_x_renderer_texture_lod_bias): the
 // main 3D view's textures as the resolution gives them, a half or a whole mip level sharper. Only where NativeXRenderer
 // finds the game's views. False: no row, and the options file gains no key.

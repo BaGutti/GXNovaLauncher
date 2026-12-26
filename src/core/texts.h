@@ -828,6 +828,9 @@ struct Texts {
   const char* ambient_occlusion_rays_hint;
   const char* ambient_occlusion_rays_help;
   const char* ambient_occlusion_rays_needs;
+  const char* reflections;  // game::kReflections
+  const char* reflections_hint;
+  const char* reflections_help;
   const char* texture_detail;
   const char* texture_detail_hint;
   const char* texture_detail_help;
