@@ -50,6 +50,9 @@ enum Upscaler : int { kUpscaleOff, kUpscaleFsr1, kUpscaleNis, kUpscaleFsr3, kUps
 inline constexpr bool kFrameGenerationRow = false;
 // The rays a pixel of Settings > Graphics' ray tracing under the ambient occlusion.
 inline constexpr int kAmbientOcclusionRayCount = 8;
+// The bounced light's four levels, in native_x_renderer_bounced_light's strength: 0.75, 1.5, 2.25 and 3 (Ultra). At 4,
+// the renderer's most, a brightly lit stage turned white. The game's own menu has the same (src/settings_menu.cpp).
+inline constexpr double kBouncedLightStep = 0.75;
 
 // DLSS's model (Settings > Graphics > Upscaling > DLSS model, launcher 3.24, game::kHasDlssModel; NativeXRenderer's
 // native_x_renderer_dlss_model, D156): Transformer, NVIDIA's own choice for each mode (render preset 0), Transformer K,
@@ -189,7 +192,8 @@ struct Options {
   // native_x_renderer_ao_rays (game::kAmbientOcclusionRays): kAmbientOcclusionRayCount a pixel, or 0.
   bool ambient_occlusion_rays = false;
   bool reflections = false;  // native_x_renderer_reflections (game::kReflections): 1 or 0
-  int bounced_light = 0;  // native_x_renderer_bounced_light (game::kBouncedLight): 0 off, 1..4 its strength
+  // native_x_renderer_bounced_light (game::kBouncedLight): 0 off, 1..4 its level, each kBouncedLightStep of strength.
+  int bounced_light = 0;
   bool ray_shadows = false;  // native_x_renderer_ray_shadows (game::kRayShadows): 1 or 0
   // native_x_renderer_texture_lod_bias (launcher 3.31, game::kTextureDetail): 0 = 0, 1 = -0.5, 2 = -1.
   int texture_detail = 0;
