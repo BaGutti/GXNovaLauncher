@@ -3,7 +3,7 @@
 GXNova Launcher's versions (`include/launcher_version.h`), newest first. Each game shows its own version beside it.
 Versions up to 3.46.0 were released as RecompLauncher. The paths in older entries are of the tree as it was then.
 
-## Unreleased
+## 4.3.0
 
 - Controls: MIDI drum kits (games with `game::kHasDrums`, and an SDK with `src/hid/sdl3/midi_input.cpp`, which the launcher
   compiles too). Each MIDI input is a device of the list; its page has a switch to play drums with it (off by default; it
