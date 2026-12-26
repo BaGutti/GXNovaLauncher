@@ -20,6 +20,7 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   offer FSR 3.1 and DLSS, which NativeXRenderer does not have there.
 - Settings: Reflections (`kReflections`), the floor's and shiny materials' by ray tracing, in the games whose renderer
   has them.
+- Settings: Bounced light (`kBouncedLight`), by ray tracing, likewise.
 - Settings > Graphics: a Ray tracing row under Ambient occlusion, for a game that sets `game::kAmbientOcclusionRays`
   (NativeXRenderer's `native_x_renderer_ao_rays`, D-next-13): off by default, 8 rays a pixel when on.
 

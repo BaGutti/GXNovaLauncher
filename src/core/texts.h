@@ -831,6 +831,9 @@ struct Texts {
   const char* reflections;  // game::kReflections
   const char* reflections_hint;
   const char* reflections_help;
+  const char* bounced_light;  // game::kBouncedLight
+  const char* bounced_light_hint;
+  const char* bounced_light_help;
   const char* texture_detail;
   const char* texture_detail_hint;
   const char* texture_detail_help;
