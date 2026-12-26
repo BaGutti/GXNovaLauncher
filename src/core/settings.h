@@ -49,7 +49,7 @@ enum Upscaler : int { kUpscaleOff, kUpscaleFsr1, kUpscaleNis, kUpscaleFsr3, kUps
 // native_x_renderer_frame_generation is then kept as it is, for tests by hand.
 inline constexpr bool kFrameGenerationRow = false;
 // The rays a pixel of Settings > Graphics' ray tracing under the ambient occlusion.
-inline constexpr int kAmbientOcclusionRayCount = 8;
+inline constexpr int kAmbientOcclusionRayCount = 4;
 // The bounced light's four levels, in native_x_renderer_bounced_light's strength: 0.75, 1.5, 2.25 and 3 (Ultra). At 4,
 // the renderer's most, a brightly lit stage turned white. The game's own menu has the same (src/settings_menu.cpp).
 inline constexpr double kBouncedLightStep = 0.75;

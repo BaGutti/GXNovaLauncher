@@ -34,7 +34,7 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   particle resists folding, and a vertex is shared by the particles near it. Import the characters of every game again
   to get it.
 - Settings > Graphics: a Ray tracing row under Ambient occlusion, for a game that sets `game::kAmbientOcclusionRays`
-  (NativeXRenderer's `native_x_renderer_ao_rays`, D-next-13): off by default, 8 rays a pixel when on.
+  (NativeXRenderer's `native_x_renderer_ao_rays`, D-next-13): off by default, 4 rays a pixel when on.
 
 ## 4.2.0
 
