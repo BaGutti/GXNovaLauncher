@@ -2905,6 +2905,8 @@ void ImportVenues(SourceGame game, const SourceFiles& files, const std::filesyst
     } else {
       defs += "crowd_config=crowd_config_nojiggle_2x_1536_xenon\n";
     }
+    // GH Metallica's stages in the round (their LevelZones' in_the_round): its six round songs play on them there.
+    if (ghm && (Lower(w.zone) == "z_meadowlands" || Lower(w.zone) == "z_forum")) defs += "in_the_round=1\n";
     if (rc.visualizer) defs += "visualizer=1\n";
     if (!w.tone_map.empty()) defs += "tone_map=" + w.tone_map + "\n";
     if (w.jumbotron) defs += std::string("jumbotron=") + jumbotron + "\n";

@@ -39,6 +39,8 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
     numbering of that game's alone, take the nearest camera of the ones every stage has.
 - Guitar Hero: Lemmy sings World Tour's Overkill without his bass, which floated beside him: that song's captures hold the
   microphone. GH Metallica's characters ask to be imported again (version 4).
+- Guitar Hero: GH Metallica's Meadowlands and The Forum are written with `in_the_round=1`, for a game to set their stage
+  in the round in its six songs. GHWoRRecomp knows the two by name as well, so they are not to be imported again.
 - Guitar Hero: two of the lights in the venues of World Tour, GH Metallica, GH Van Halen and GH Smash Hits; these venues ask
   to be imported again (version 3 of the venues' importer).
   - A spotlight whose snapshot has no range or no radius no longer lights the stage: it covered all of it, and three at
