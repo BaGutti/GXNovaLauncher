@@ -39,8 +39,11 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
     numbering of that game's alone, take the nearest camera of the ones every stage has.
 - Guitar Hero: Lemmy sings World Tour's Overkill without his bass, which floated beside him: that song's captures hold the
   microphone. GH Metallica's characters ask to be imported again (version 4).
-- Guitar Hero: two of the lights in the venues of World Tour, GH Metallica, GH Van Halen and GH Smash Hits; these venues ask
-  to be imported again (version 3 of the venues' importer).
+- Guitar Hero: the lights in the venues of World Tour, GH Metallica, GH Van Halen and GH Smash Hits; these venues ask to be
+  imported again (version 4 of the venues' importer).
+  - The spotlights no longer burn a light-colored floor (Heilm's Keep's white tiles). Those games add a light's color to the
+    floor as it is, and the game these venues go to adds 4 times it, multiplied by the floor's texture: the same over a
+    dark floor, up to 4 times as much over a white one. The importer measures each stage's floor and lowers the light by it.
   - A spotlight whose snapshot has no range or no radius no longer lights the stage: it covered all of it, and three at
     a time turned the floor white in The Forum's strobe (GH Metallica). Since 4.2.0, which lit these venues' spotlights.
   - A light with a pattern in its beam or on the floor that names no scale for it gets 1, as in its own game: the beam
