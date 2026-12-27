@@ -168,6 +168,10 @@ struct CloneHeroSurvey {
 CloneHeroSurvey SurveyCloneHero(const std::vector<std::filesystem::path>& roots, const std::filesystem::path& folder,
                                 const std::atomic<bool>& cancel, const std::filesystem::path& only = {});
 
+// The versions of what converts and measures the own songs, as one text: a change in any of them changes it, and is what
+// makes a song worth converting again without a change in its files.
+std::string CloneHeroVersions();
+
 // What a scan converts when the player chose (the scan's window): the songs whose folders are here (CloneHeroFolderKey;
 // a gone song's: taken out). The others that changed stay as they were; a new song not chosen is not added.
 struct CloneHeroChoice {

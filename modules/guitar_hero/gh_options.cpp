@@ -132,6 +132,13 @@ void LoadModuleOptions(const Config& c, const std::filesystem::path& exe_dir) {
     o.import_offer_seen = GetBool(c, "launcher_import_offer_seen", false);
     o.ghwtde_folder = GetEscapedString(c, "launcher_ghwtde_folder");
     o.clonehero_folders = SplitList(GetEscapedString(c, "launcher_clonehero_folders"), '|');
+    o.import_ignored = SplitList(GetEscapedString(c, "launcher_import_ignored"), '|');
+    o.clonehero_checked = GetEscapedString(c, "launcher_clonehero_checked");
+    o.import_sources.clear();
+    for (const std::string& entry : SplitList(GetEscapedString(c, "launcher_import_sources"), '|')) {
+      const size_t eq = entry.find('=');
+      if (eq != std::string::npos && eq + 1 < entry.size()) o.import_sources[entry.substr(0, eq)] = entry.substr(eq + 1);
+    }
     o.custom_lists.clear();
     for (const std::string& entry : SplitList(GetEscapedString(c, "imported_character_lists"), '|')) {
       const size_t eq = entry.find('=');
@@ -238,6 +245,11 @@ void SaveModuleOptions(std::ostream& f) {
     f << "launcher_import_offer_seen = " << (o.import_offer_seen ? "true" : "false") << "\n";
     f << "launcher_ghwtde_folder = \"" << Escaped(o.ghwtde_folder) << "\"\n";
     f << "launcher_clonehero_folders = \"" << Escaped(JoinList(o.clonehero_folders)) << "\"\n";
+    f << "launcher_import_ignored = \"" << Escaped(JoinList(o.import_ignored)) << "\"\n";
+    f << "launcher_clonehero_checked = \"" << Escaped(o.clonehero_checked) << "\"\n";
+    std::vector<std::string> sources;
+    for (const auto& [id, path] : o.import_sources) sources.push_back(id + "=" + path);
+    f << "launcher_import_sources = \"" << Escaped(JoinList(sources)) << "\"\n";
     // Custom > Characters' lists: each a group of its own in the game's menu.
     std::vector<std::string> lists;
     for (const GuitarHeroOptions::CustomList& list : o.custom_lists) {

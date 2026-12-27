@@ -59,6 +59,7 @@ void GuitarHero::OpenRescan(fs::path only, std::vector<fs::path> under, std::set
     return;
   }
   if (songs_changes_job_) songs_changes_job_->cancel = true;
+  if (outdated_songs_job_) outdated_songs_job_->cancel = true;
   auto job = std::make_unique<RescanJob>();
   job->only = std::move(only);
   job->under = std::move(under);

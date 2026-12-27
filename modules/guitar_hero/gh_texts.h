@@ -636,6 +636,24 @@ struct GuitarHeroTexts {
   const char* sl_help_songs;
   const char* sl_help_off;
   const char* sl_help_play;
+
+  // PLAY's notice of what a newer importer converts better (page_import_notice.cpp).
+  const char* in_title;
+  const char* in_text;
+  const char* in_news[7];  // what it brings, in ImportNews's order (import_versions.h)
+  const char* in_from;     // %s: a disc image or a folder
+  const char* in_no_source;
+  const char* in_choose;
+  const char* in_other;
+  const char* in_note_discs;
+  const char* in_note;
+  const char* in_ignore;
+  const char* in_later;
+  const char* in_convert;
+  const char* in_working;
+  const char* in_step;  // %d of %d
+  const char* in_done;
+  const char* in_cancelled;
 };
 
 // In the language of the launcher's texts; a text it lacks is the English one.

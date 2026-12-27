@@ -3879,6 +3879,14 @@ CloneHeroResult ScanCloneHero(const std::vector<fs::path>& roots, const fs::path
   return ScanSongs(roots, folder, how);
 }
 
+std::string CloneHeroVersions() {
+  std::string out;
+  for (const int v : {kConverterVersion, kRockBandVersion, kWtdeVersion, kAudioMeasureVersion, kWtdeMeasureVersion}) {
+    out += (out.empty() ? "" : ".") + std::to_string(v);
+  }
+  return out;
+}
+
 CloneHeroSurvey SurveyCloneHero(const std::vector<fs::path>& roots, const fs::path& folder,
                                 const std::atomic<bool>& cancel, const fs::path& only) {
   CloneHeroSurvey survey;

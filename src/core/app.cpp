@@ -234,7 +234,7 @@ bool App::Busy() const {
          game_running_ || update_check_.valid() || updating || dlc_scan_.valid() || dlc_listing_.valid() ||
          dlc_freeing_.valid() || dlc_free_confirm_ || dlc_search_.valid() ||
          dlc_install_.Get().state == DlcInstall::State::kRunning || mic_meter_.stream || midi_ || preparing_ ||
-         mod_packs_scan_.valid() || mod_pack_adding_.valid() ||
+         mod_packs_scan_.valid() || mod_pack_adding_.valid() || background_saving_.valid() || background_pictures_ ||
          mod_pack_preparation_.Get().state == ModPackPreparation::State::kRunning ||
          !module_->BusyWith().empty() ||
          launcher::GameInputStatus() == launcher::GameInputState::kInstalling ||
@@ -271,6 +271,7 @@ std::string App::BusyReasons() const {
   add(mod_packs_scan_.valid() || mod_pack_adding_.valid() ||
           mod_pack_preparation_.Get().state == ModPackPreparation::State::kRunning,
       "the mod packs");
+  add(background_saving_.valid() || background_pictures_, "the background's pictures");
   for (const char* name : module_->BusyWith()) add(true, name);
   add(mic_meter_.stream != nullptr, "the microphone's meter");
   add(midi_ != nullptr, "a MIDI kit's page");
@@ -354,6 +355,7 @@ void App::ReleaseAchievementIcons() {
 
 void App::ReleaseTextures() {
   ReleaseBackdrop();
+  ReleaseBackgroundThumbs();
   ReleaseAchievementIcons();
   ui::gfx::DestroyTexture(game_icon_);
   game_icon_ = ImTextureID_Invalid;
@@ -518,6 +520,11 @@ void App::WaitForTasks() {
   WaitLogged(profile_games_loading_, "the profile's games");
   WaitLogged(mod_packs_scan_, "the Mods folder's reading");
   WaitLogged(mod_pack_adding_, "a mod pack's addition");
+  if (background_pictures_) {
+    background_pictures_->cancel = true;
+    WaitLogged(background_pictures_->done, "the background's pictures");
+  }
+  WaitLogged(background_saving_, "the background's copy");
   module_->WaitForTasks();
   // A preparation stops between its reads and writes, its file left unwritten.
   if (mod_pack_preparation_.Get().state == ModPackPreparation::State::kRunning) {
@@ -669,6 +676,7 @@ void App::FrameContents(ImVec2 size) {
   PollUpdates();
   PollDlc();
   PollModPacks();
+  PollBackgrounds();
   module_->Poll();
   ImGuiViewport* viewport = ImGui::GetMainViewport();
   ImGui::SetNextWindowPos(viewport->Pos);
@@ -924,6 +932,7 @@ void App::FrameContents(ImVec2 size) {
   // Not while the Mods folder is read or a pack added: the game would read enabled.txt before the reading cleans it,
   // or mount a pack being replaced. Play waits for them (PollModPacks starts it), the Play page saying so.
   // An import of characters too: its pack is put in place at its end.
+  if (result_ == Result::kPlay && module_->AsksBeforePlay()) result_ = Result::kNone;
   if (result_ == Result::kPlay) module_->PreparePlay();
   if (game::kHasModPacks && result_ == Result::kPlay &&
       (mod_packs_scan_.valid() || mod_pack_adding_.valid() || module_->HoldsPlay())) {
