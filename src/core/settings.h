@@ -43,6 +43,13 @@ inline constexpr const char* kNativeAntialiasingNames[] = {"smaa", "fxaa", "off"
 //   its antialiasing too (D47-D49, D116), at the screen's resolution; the quality is their mode
 //   (native_x_renderer_antialiasing: fsr_native / dlaa, fsr_quality / dlss_quality...). DLSS needs an NVIDIA RTX GPU;
 //   elsewhere NativeXRenderer falls back to SMAA.
+// kUpscaleFsr3 is FSR 3.1 on Windows; elsewhere FSR 4 (NativeXRenderer's D-next-29), with its library beside the game.
+#ifdef _WIN32
+inline constexpr const char* kTemporalFsrName = "FSR 3.1";
+#else
+inline constexpr const char* kTemporalFsrName = "FSR 4";
+#endif
+bool OffersTemporalFsr();
 enum Upscaler : int { kUpscaleOff, kUpscaleFsr1, kUpscaleNis, kUpscaleFsr3, kUpscaleDlss, kUpscalerCount };
 // The Frame generation row (launcher 3.11): hidden for now in every game (Gustavo, 2026-11-04: GH Metallica's note
 // highway still shows artifacts and the stage ghosts at camera cuts). The options file's

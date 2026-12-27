@@ -836,9 +836,9 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
       row.subs = {t_.scaling_off_sub, t_.scaling_fsr_sub, t_.scaling_nis_sub};
       // A game that does not offer them (game::kOffersTemporalUpscalers) shows the one its options file chose, while it
       // is in use.
-      if (game::kHasDlaa && (game::kOffersTemporalUpscalers || o.upscaler == kUpscaleFsr3)) {
+      if (game::kHasDlaa && (OffersTemporalFsr() || o.upscaler == kUpscaleFsr3)) {
         upscalers.push_back(kUpscaleFsr3);
-        row.values.push_back("AMD FSR 3.1");
+        row.values.push_back(std::string("AMD ") + kTemporalFsrName);
         row.subs.push_back(t_.scaling_fsr3_sub);
       }
       if (game::kHasDlaa && (game::kOffersTemporalUpscalers || o.upscaler == kUpscaleDlss)) {
@@ -1076,7 +1076,7 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
         row.locked = true;
         row.locked_value = row.values[size_t(row.index)];
         char note[96];
-        std::snprintf(note, sizeof(note), t_.done_by, o.upscaler == kUpscaleDlss ? "DLSS" : "FSR 3.1");
+        std::snprintf(note, sizeof(note), t_.done_by, o.upscaler == kUpscaleDlss ? "DLSS" : kTemporalFsrName);
         row.lock_note = note;
         row.sub = t_.antialiasing_by_upscaler;
       }

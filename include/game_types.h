@@ -325,7 +325,7 @@ inline constexpr DlcMode kDlcMode = DlcMode::kInstall;
 // Off, FSR 1 and NIS only, and FSR 3.1 or DLSS stays an option of the options file (native_x_renderer_antialiasing =
 // fsr_native, dlaa, fsr_quality, dlss_quality...): the row shows it while it is the one in use, the launcher writes it
 // back as it is, and it goes once the player chooses another.
-// Outside Windows NativeXRenderer has neither.
+// Outside Windows NativeXRenderer has neither; its FSR 4 is offered where its library is (OffersTemporalFsr).
 #ifdef _WIN32
 inline constexpr bool kOffersTemporalUpscalers = true;
 #else

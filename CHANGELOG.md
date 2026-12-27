@@ -17,7 +17,8 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   and the game's `hid.sdl.mappings_file` is read. An adapter whose empty port reads as a stick held all the way over
   kept the pages from answering anything else. A game that sets neither sees no change.
 - On Linux the texts no longer speak of Windows (its default device, its volume, its language), and Upscaling does not
-  offer FSR 3.1 and DLSS, which NativeXRenderer does not have there.
+  offer FSR 3.1 and DLSS, which NativeXRenderer does not have there; it offers FSR 4 where its library
+  (`amd_fidelityfx_upscaler_vk.so`) is beside the game.
 - Settings: Reflections (`kReflections`), the floor's and shiny materials' by ray tracing, in the games whose renderer
   has them.
 - Settings: Bounced light (`kBouncedLight`), by ray tracing, likewise, in four levels.

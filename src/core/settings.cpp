@@ -1244,6 +1244,19 @@ Size TemporalInputSize(int upscaler, Size output, double image_aspect, int quali
   return {int(std::lround(size.first * scale)), int(std::lround(size.second * scale))};
 }
 
+bool OffersTemporalFsr() {
+#ifdef _WIN32
+  return game::kOffersTemporalUpscalers;
+#else
+  static const bool there = [] {
+    const char* folder = SDL_GetBasePath();
+    std::error_code error;
+    return folder && std::filesystem::exists(std::filesystem::path(folder) / "amd_fidelityfx_upscaler_vk.so", error);
+  }();
+  return there;
+#endif
+}
+
 bool SceneLowerable() { return game::kLowResolutions && game::kHasDlaa; }
 bool LowersScene(const Options& o) { return SceneLowerable() && o.lower_scene; }
 

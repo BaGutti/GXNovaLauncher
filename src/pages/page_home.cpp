@@ -230,7 +230,7 @@ void App::HomePage(ImVec2 size) {
     }
     std::string image;
     if (o.native && o.upscaler != kUpscaleOff) {
-      const char* const upscalers[] = {"", "FSR 1", "NIS", "FSR 3.1", "DLSS"};
+      const char* const upscalers[] = {"", "FSR 1", "NIS", kTemporalFsrName, "DLSS"};
       const char* const qualities[] = {t_.quality_native,      t_.quality_ultra,       t_.quality_quality,
                                        t_.quality_balanced,    t_.quality_performance, t_.quality_ultra_performance};
       static_assert(std::size(upscalers) == kUpscalerCount && std::size(qualities) == kUpscaleQualityCount);
