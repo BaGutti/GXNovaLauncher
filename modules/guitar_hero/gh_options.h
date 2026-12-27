@@ -16,7 +16,7 @@ namespace launcher {
 struct GuitarHeroOptions {
   // The Mods tab's Highway section (game::kHighwayPreview, launcher 3.30), game::kHighwayGallery's cvars: the folder of
   // pictures (its default, game::kHighwayGallery.folder in the game's user data folder, set by LoadModuleOptions), the
-  // picture ("" the game's own, kHighwayRandom a random one at each song), a random one among the favorites only, the
+  // picture ("" the game's own, kHighwayRandom a random one at each song, kHighwayDark a black one), a random one among the favorites only, the
   // favorites (file names), the darkening of every picture (kHighwayDims' values) and each picture's own (a file name
   // and its value), and the gallery's recent pictures (launcher_highway_recent, the newest first).
   std::string highway_folder;
@@ -82,6 +82,8 @@ GuitarHeroOptions& GhOptions();
 // picture's and each one's ("off" as it is, "auto" as much as a picture is bright, a brightness in percent); how many
 // recent pictures are kept.
 inline constexpr const char* kHighwayRandom = "<random>";
+// The black highway, in the games that have it in the gallery (game::kHighwayGallery.dark_entry).
+inline constexpr const char* kHighwayDark = "<dark>";
 inline constexpr const char* kHighwayDims[] = {"off", "auto", "90", "80", "70", "60", "50", "40"};
 inline constexpr size_t kHighwayRecentCount = 12;
 // Launcher 3.39: the Highway section's pictures (the gallery, the folder, the darkening), where the game reads them

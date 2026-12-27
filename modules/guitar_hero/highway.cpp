@@ -369,7 +369,7 @@ void Pictures::List(const std::filesystem::path& folder) {
 }
 
 const Texture* Pictures::Large(std::string_view name) {
-  if (name.empty()) return nullptr;
+  if (name.empty() || name.front() == '<') return nullptr;  // "<dark>" is no file
   std::string key(name);
   large_order_.remove(key);
   large_order_.push_front(key);
@@ -539,7 +539,7 @@ void Draw(const ImRect& area, const GameTextures& game, const Texture* picture, 
   // console's length, k times that over a longer one), moving with the notes.
   {
     const Texture& texture = picture ? *picture : game.Get(Part::kHighway);
-    const float tint = look.dark ? 0.0f : (picture ? look.brightness : 1.0f);
+    const float tint = look.dark ? 0.0f : look.brightness;
     const ImU32 color = Tint(IM_COL32_WHITE, tint, look.opacity);
     constexpr int kStrips = 64;
     const double tiles = double(a.tiling) * k;
