@@ -837,6 +837,9 @@ struct Texts {
   const char* ray_shadows;  // game::kRayShadows
   const char* ray_shadows_hint;
   const char* ray_shadows_help;
+  const char* dust;  // game::kDust
+  const char* dust_hint;
+  const char* dust_help;
   const char* texture_detail;
   const char* texture_detail_hint;
   const char* texture_detail_help;

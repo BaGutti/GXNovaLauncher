@@ -195,6 +195,7 @@ struct Options {
   // native_x_renderer_bounced_light (game::kBouncedLight): 0 off, 1..4 its level, each kBouncedLightStep of strength.
   int bounced_light = 0;
   bool ray_shadows = false;  // native_x_renderer_ray_shadows (game::kRayShadows): 1 or 0
+  int dust = 0;              // native_x_renderer_dust (game::kDust): 0 off, 1 low, 2 high
   // native_x_renderer_texture_lod_bias (launcher 3.31, game::kTextureDetail): 0 = 0, 1 = -0.5, 2 = -1.
   int texture_detail = 0;
   // native_x_renderer_upscaler_lod_bias (launcher 3.31, game::kTextureDetail): with DLSS or FSR 3.1, one more texture

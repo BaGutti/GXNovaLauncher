@@ -1216,6 +1216,19 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
       row.apply = [&o](int index) { o.ray_shadows = index == 1; };
       push(std::move(row));
     }
+    // The dust in the 3D view's lights (native_x_renderer_dust).
+    if (game::kDust && o.native) {
+      OptionRow row;
+      row.id = "dust";
+      row.title = t_.dust;
+      row.sub = t_.dust_hint;
+      row.help = t_.dust_help;
+      row.values = {t_.off, t_.sharpness_low, t_.sharpness_high};
+      row.index = std::clamp(o.dust, 0, 2);
+      row.default_index = 0;
+      row.apply = [&o](int index) { o.dust = index; };
+      push(std::move(row));
+    }
     // The main 3D view's textures sharper (3.31, native_x_renderer_texture_lod_bias), locked with Xenos.
     if (game::kTextureDetail) {
       OptionRow row;
