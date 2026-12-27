@@ -91,6 +91,10 @@ void LoadModuleOptions(const Config& c, const std::filesystem::path& exe_dir) {
     const game::HighwayGallery& gallery = game::kHighwayGallery;
     o.highway_folder = GetEscapedString(c, gallery.folder_cvar);
     o.highway_image = GetEscapedString(c, gallery.image_cvar);
+    // The style's row of before: it was black over any picture.
+    if (gallery.dark_entry && gallery.style_cvar && GetString(c, gallery.style_cvar) == gallery.dark_style) {
+      o.highway_image = kHighwayDark;
+    }
     o.highway_random_favorites = GetString(c, gallery.random_from_cvar) == "favorites";
     o.highway_favorites = SplitList(GetEscapedString(c, gallery.favorites_cvar), '|');
     const std::string dim = GetString(c, gallery.dim_cvar);
@@ -200,7 +204,7 @@ void LoadModuleOptions(const Config& c, const std::filesystem::path& exe_dir) {
 
 void SaveModuleOptions(std::ostream& f) {
   const GuitarHeroOptions& o = GhOptions();
-  // The Highway gallery (launcher 3.30): the folder of pictures, the one chosen ("" the game's own, "<random>"), where
+  // The Highway gallery (launcher 3.30): the folder of pictures, the one chosen ("" the game's own, "<random>", "<dark>"), where
   // a random one comes from, the favorites, the darkenings (every picture's, each one's).
   if (kHighwayPictures) {
     const game::HighwayGallery& gallery = game::kHighwayGallery;

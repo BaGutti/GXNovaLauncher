@@ -346,6 +346,7 @@ void GuitarHero::HighwayRows(SettingsRows& rows) {
       std::snprintf(sub, sizeof(sub), gt().highway_image_sub, int(list.size()), favorites);
       row.sub = list.empty() ? std::string(gt().highway_image_sub_empty) : std::string(sub);
       row.help = gt().highway_image_help;
+      if (game::kHighwayGallery.dark_entry) row.help += std::string(" ") + gt().highway_dark_help;
       row.values = {HighwayImageLabel()};
       row.icon = Icon::kChevronRight;
       row.activate = [this] { OpenHighwayGallery(); };

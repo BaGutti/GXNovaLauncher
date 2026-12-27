@@ -3,6 +3,13 @@
 GXNova Launcher's versions (`include/launcher_version.h`), newest first. Each game shows its own version beside it.
 Versions up to 3.46.0 were released as RecompLauncher. The paths in older entries are of the tree as it was then.
 
+## Unreleased
+
+- Guitar Hero, Customize > Highway: the community's dark highway is an entry of the pictures' gallery, after the game's
+  own and Random, in place of a row of its own (`HighwayGallery::dark_entry`, false by default: a game that sets it takes
+  `"<dark>"` as its picture, and drops its style row). A settings file with the old row's `dark` starts with it.
+- The highway's preview darkens Star Power's color with the picture's darkening too, as the game does.
+
 ## 4.3.0
 
 - Controls: MIDI drum kits (games with `game::kHasDrums`, and an SDK with `src/hid/sdl3/midi_input.cpp`, which the launcher

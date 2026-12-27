@@ -147,7 +147,7 @@ struct HighwayGallery {
   const char* image_dims_cvar;  // name:value separated by |
   const wchar_t* folder;        // the default folder's name in the game's user data folder
   // The rows the preview follows (game::kChoices' cvars, percentages): the scale, the length, the perspective, the
-  // opacity; the style's and its value for the black highway.
+  // opacity; the style's and its value for the black highway (with dark_entry, no row but the key of older files).
   const char* scale_cvar;
   const char* length_cvar;
   const char* perspective_cvar;
@@ -162,6 +162,9 @@ struct HighwayGallery {
   const char* hidden_cvar = nullptr;
   // The row that narrows or widens the highway at the same height (game::kChoices' cvar, percentages); null: none.
   const char* width_cvar = nullptr;
+  // Launcher next: the black highway is an entry of the gallery, after Original and Random (image_cvar "<dark>", which
+  // the game draws), in place of the style's row. A file with style_cvar at dark_style is read as that entry.
+  bool dark_entry = false;
 };
 
 // The preview's assets in the installed game (launcher 3.30): a Neversoft pak (CHNK-compressed; launcher 3.34: or one

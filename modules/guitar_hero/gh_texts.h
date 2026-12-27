@@ -21,6 +21,8 @@ struct GuitarHeroTexts {
   const char* highway_image_help;
   const char* highway_original;
   const char* highway_random;
+  const char* highway_dark;
+  const char* highway_dark_help;  // after highway_image_help
   const char* highway_random_from;
   const char* highway_random_from_sub;
   const char* highway_random_from_help;
@@ -45,6 +47,7 @@ struct GuitarHeroTexts {
   const char* gallery_random_all;
   const char* gallery_random_favorites;
   const char* gallery_original;
+  const char* gallery_dark;
   const char* gallery_no_favorites_title;
   const char* gallery_no_favorites;
   const char* gallery_no_recent_title;
