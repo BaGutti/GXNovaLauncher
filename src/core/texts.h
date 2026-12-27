@@ -849,6 +849,9 @@ struct Texts {
   const char* soft_bloom;  // game::kSoftBloom
   const char* soft_bloom_hint;
   const char* soft_bloom_help;
+  const char* highlights;  // game::kHighlights
+  const char* highlights_hint;
+  const char* highlights_help;
   const char* hd_textures;  // game::kHdTextures
   const char* hd_textures_hint;
   const char* hd_textures_help;

@@ -26,6 +26,7 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 - Settings: Smoke in the lights (`kSmoke`, NativeXRenderer's `native_x_renderer_smoke`), likewise.
 - Settings: Lens blur (`kLensBlur`, NativeXRenderer's `native_x_renderer_depth_of_field`), likewise.
 - Settings: Wide bloom (`kSoftBloom`, NativeXRenderer's `native_x_renderer_bloom`): off, low or high.
+- Settings: Light detail (`kHighlights`, NativeXRenderer's `native_x_renderer_highlights`): off, low or high.
 - Settings: HD textures (`kHdTextures`, NativeXRenderer's `native_x_renderer_hd_textures`): off or on.
 - Fixed: the graphics settings changed in the game's own menu were undone at the next start from a launcher left open.
 - Guitar Hero III's and GH Aerosmith's characters: their hair, pendants, belts and cords move (Casey's ponytail, the

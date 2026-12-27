@@ -1268,6 +1268,19 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
       row.apply = [&o](int index) { o.soft_bloom = index; };
       push(std::move(row));
     }
+    // The scene drawn in floats, what is above white kept (native_x_renderer_highlights).
+    if (game::kHighlights && o.native) {
+      OptionRow row;
+      row.id = "highlights";
+      row.title = t_.highlights;
+      row.sub = t_.highlights_hint;
+      row.help = t_.highlights_help;
+      row.values = {t_.off, t_.sharpness_low, t_.sharpness_high};
+      row.index = std::clamp(o.highlights, 0, 2);
+      row.default_index = 0;
+      row.apply = [&o](int index) { o.highlights = index; };
+      push(std::move(row));
+    }
     // The game's textures from a pack of larger ones (native_x_renderer_hd_textures).
     if (game::kHdTextures && o.native) {
       OptionRow row;

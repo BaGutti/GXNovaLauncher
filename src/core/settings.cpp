@@ -116,6 +116,7 @@ void ResetGraphics(Options& o) {
   o.lens_blur = defaults.lens_blur;
   o.hd_textures = defaults.hd_textures;
   o.soft_bloom = defaults.soft_bloom;
+  o.highlights = defaults.highlights;
   o.texture_detail = defaults.texture_detail;
   o.upscaler_texture_detail = defaults.upscaler_texture_detail;
   ResetToggles(o, {game::ToggleGroup::kUpscaling});
@@ -797,6 +798,10 @@ Options OptionsFromConfig(const Config& c, unsigned primary_dpi) {
     const double bloom = GetDouble(c, "native_x_renderer_bloom", 0.0);
     o.soft_bloom = bloom <= 0.0 ? 0 : bloom < 1.25 ? 1 : 2;
   }
+  if (game::kHighlights) {
+    const double highlights = GetDouble(c, "native_x_renderer_highlights", 0.0);
+    o.highlights = highlights <= 0.0 ? 0 : highlights < 1.25 ? 1 : 2;
+  }
   if (game::kHdTextures) o.hd_textures = GetBool(c, "native_x_renderer_hd_textures", false);
   if (game::kLensBlur) {
     const double blur = GetDouble(c, "native_x_renderer_depth_of_field", 0.0);
@@ -1407,6 +1412,7 @@ void ReloadGameRows(Settings& s) {
   s.o.lens_blur = read.lens_blur;
   s.o.hd_textures = read.hd_textures;
   s.o.soft_bloom = read.soft_bloom;
+  s.o.highlights = read.highlights;
   s.o.texture_detail = read.texture_detail;
   // The module's own (Guitar Hero: the highway's picture and its darkening, which GH Warriors of Rock's menu changes).
   LoadModuleOptions(config, s.exe_dir);
@@ -1689,6 +1695,10 @@ bool SaveOptions(const Settings& s) {
     if (game::kSoftBloom) {
       const char* bloom = o.soft_bloom == 2 ? "1.5" : o.soft_bloom == 1 ? "1.0" : "0.0";
       f << "native_x_renderer_bloom = " << bloom << "\n";
+    }
+    if (game::kHighlights) {
+      const char* highlights = o.highlights == 2 ? "1.5" : o.highlights == 1 ? "1.0" : "0.0";
+      f << "native_x_renderer_highlights = " << highlights << "\n";
     }
     if (game::kHdTextures) {
       f << "native_x_renderer_hd_textures = " << (o.hd_textures ? "true" : "false") << "\n";
