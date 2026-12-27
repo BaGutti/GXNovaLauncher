@@ -580,6 +580,7 @@ struct Converted {
   std::string vocals_why;                                 // why the song has no vocals
   bool own_face = false;                                  // the singer's face is Rock Band's own
   size_t notes_cut = 0;                                   // notes past kMaxTrackNotes left out (CapNotes)
+  std::map<std::string, CustomSection> whole;             // the sections CapNotes cut, as they were
 };
 
 // E "section <name>" (or "[section <name>]"), its name, or nothing.
@@ -1337,7 +1338,7 @@ Converted Convert(const Source& source, const Ini& ini, const std::string& id, i
         const double span = (map.Ms(t->notes.back().tick) - map.Ms(t->notes.front().tick)) / 1000.0;
         *rate = span > 1.0 ? double(t->notes.size()) / span : 1.0;
       }
-      out.notes_cut += CapNotes(out.song.sections, key);
+      out.notes_cut += CapNotes(out.song.sections, key, &out.whole);
     }
   }
 
@@ -1885,6 +1886,7 @@ struct Work {
   bool same_files = false;       // its files as the library's block says (an older converter's or audio measure)
   bool reuse_audio = false;      // rebuilt, its audio's numbers taken from the block of before
   int converter_was = 0, rock_band_was = 0, measured_was = 0;  // what the block of before was made by (0: not known)
+  bool notes_known = false;      // the block of before says, or its pak shows, that no note was left out (Classify)
   bool skip = false;             // a new song not chosen this time: left for the next scan
   std::string left_line;         // a song left out before, not chosen: its line of left_out.txt, kept
 
@@ -1944,6 +1946,15 @@ std::string PakFileOf(const Block& b) {
   return host;
 }
 
+// The pak with every note of a song that has more in a part than the game's arrays hold (its file_full line:
+// charts\<id>_full_song.pak.z|<size>), without "charts\"; empty for the others.
+std::string WholePakFileOf(const Block& b) {
+  std::string host = b.Get("file_full");
+  host.erase(std::min(host.find('|'), host.size()));
+  if (host.starts_with("charts\\")) host.erase(0, 7);
+  return host;
+}
+
 // Whether a file of charts\ is a song's pak (either kind).
 bool IsPakName(const std::string& lower) {
   return lower.ends_with("_song.pak.xen") || lower.ends_with("_song.pak.z");
@@ -1959,6 +1970,46 @@ Bytes PackPak(const Bytes& pak) {
   for (int i = 0; i < 4; ++i) out.push_back(uint8_t(pak.size() >> (8 * i)));
   out.insert(out.end(), z.begin(), z.end());
   return out;
+}
+
+// A song's pak written in charts\, compressed (`<name>_song.pak.z`; the game inflates it when it opens it) or, when that
+// is not smaller, as it is (`<name>_song.pak.xen`); the other kind of before taken away. Its place beside library.txt,
+// then, compressed, the pak's own size (the game lists it without opening it).
+std::string WritePak(const fs::path& charts, const std::string& name, const Bytes& pak) {
+  const Bytes packed = PackPak(pak);
+  const std::string raw_name = name + "_song.pak.xen", packed_name = name + "_song.pak.z";
+  if (packed.empty()) WriteWhole(charts / PathOf(raw_name), pak.data(), pak.size());
+  else WriteWhole(charts / PathOf(packed_name), packed.data(), packed.size());
+  std::error_code ec;
+  fs::remove(charts / PathOf(packed.empty() ? packed_name : raw_name), ec);
+  return "charts\\" + (packed.empty() ? raw_name : packed_name + "|" + std::to_string(pak.size()));
+}
+
+// Whether a pak of charts\ ends a part at the game's limit: of a scan before the converter wrote the whole chart beside
+// it, which only said so in its log. A section of the .note is its name, its count, its elements' type and their size;
+// a guitar's, a bass's or drums' notes at exactly kMaxTrackNotes were cut.
+bool CutAtLimit(const fs::path& path) {
+  Bytes pak;
+  try {
+    pak = ReadBytes(path);
+  } catch (const std::exception&) {
+    return false;
+  }
+  if (pak.size() > 8 && std::memcmp(pak.data(), "GXZ1", 4) == 0) pak = gh::InflateRaw(std::span(pak).subspan(8));
+  static const std::set<uint32_t> kInstruments = [] {
+    std::set<uint32_t> keys;
+    for (const char* part : {"guitar", "bass", "drums"}) {
+      for (const char* diff : kDiffs) keys.insert(gh::Key(std::string(part) + diff + "instrument"));
+    }
+    return keys;
+  }();
+  for (size_t at = 0; at + 16 <= pak.size(); ++at) {  // a section starts anywhere: elements of 6 or 7 bytes before it
+    if (pak[at + 7] == uint8_t(kMaxTrackNotes) && gh::BE32(pak, at + 4) == kMaxTrackNotes &&
+        kInstruments.count(gh::BE32(pak, at))) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // The stamp a scan by converter `converter` (and, for a Rock Band song, its reader `rock_band`) wrote: the versions,
@@ -2012,6 +2063,7 @@ void SetVersions(Block& b, const Work& w, int converter, int rock_band, int meas
   SetLine(b, "audio_files", w.audio_stamp);
   SetLine(b, "converter", std::to_string(converter));
   if (w.rock_band) SetLine(b, "rock_band", std::to_string(rock_band));
+  if (w.notes_known && b.Get("notes_past").empty()) SetLine(b, "notes_past", "0");
   SetLine(b, "audio_measure", std::to_string(measured));
 }
 
@@ -2208,6 +2260,21 @@ void LookHead(Work& w, bool ini) {
   }
 }
 
+// Whether a song has more notes in a part than the game's arrays hold and its whole chart is not beside the other one:
+// its file is gone, or an earlier launcher converted it. A pak without the notes_past line is read once (the next
+// library says it); one of less than four minutes is not (8,191 notes would be 34 a second all along).
+bool NeedsWholeChart(Work& w, const fs::path& charts) {
+  if (w.wtde) return false;  // its own converter cuts them, and writes no second chart
+  const Block& o = *w.old;
+  if (const std::string past = o.Get("notes_past"); !past.empty()) {
+    w.notes_known = true;
+    std::error_code ec;
+    return past != "0" && !fs::is_regular_file(charts / PathOf(WholePakFileOf(o)), ec);
+  }
+  w.notes_known = Number(o.Get("duration"), 0) < 240 || !CutAtLimit(charts / PathOf(PakFileOf(o)));
+  return !w.notes_known;
+}
+
 // Then: whether it changed since the last scan and why. `left`: the songs left out before.
 void Classify(Work& w, const fs::path& charts, const DrumScan& drums, const LeftOuts& left) {
   w.chart_stamp = PartStamp(w, w.of_chart);
@@ -2254,6 +2321,8 @@ void Classify(Work& w, const fs::path& charts, const DrumScan& drums, const Left
     w.reason = same_audio ? CloneHeroReason::kChart : CloneHeroReason::kAudio;
   } else if (!pak) {
     w.reason = CloneHeroReason::kChart;
+  } else if (NeedsWholeChart(w, charts)) {  // before the converter's: chosen without asking (OnByDefault)
+    w.reason = CloneHeroReason::kLongChart;
   } else if (converter < w.Converter() || (w.rock_band && rock_band < kRockBandVersion)) {
     w.reason = CloneHeroReason::kConverter;
   } else if (measured < w.Measure()) {
@@ -2268,8 +2337,8 @@ void Classify(Work& w, const fs::path& charts, const DrumScan& drums, const Left
     w.reason = CloneHeroReason::kChart;  // its drummer's hits: the notes made again
   }
   // The audio's numbers of before serve a rebuild of the notes: the same audio (measured as the block says).
-  w.reuse_audio = (w.reason == CloneHeroReason::kChart || w.reason == CloneHeroReason::kConverter) && same_audio &&
-                  AudioMeasured(o);
+  w.reuse_audio = (w.reason == CloneHeroReason::kChart || w.reason == CloneHeroReason::kConverter ||
+                   w.reason == CloneHeroReason::kLongChart) && same_audio && AudioMeasured(o);
 }
 
 // A song left as it is this time (not chosen, or the scan cancelled before it): its block of before, the parts' lines
@@ -2341,17 +2410,9 @@ void AddRockBand(Block& b, const Work& w, int channels) {
   }
 }
 
-// A song's pak written beside the library, compressed (the game inflates it when it opens it); the other kind of before
-// taken away. Its line file=: its place there, and, compressed, the pak's own size (the game lists it without opening it).
+// A song's pak written beside the library (WritePak). Its line file=: the game's name for it, then its place there.
 std::string WritePakFile(const fs::path& charts, const std::string& id, const Bytes& pak) {
-  const std::string file = id + "_song.pak.xen";
-  const Bytes packed = PackPak(pak);
-  const std::string host = packed.empty() ? file : id + "_song.pak.z";
-  if (packed.empty()) WriteWhole(charts / PathOf(host), pak.data(), pak.size());
-  else WriteWhole(charts / PathOf(host), packed.data(), packed.size());
-  std::error_code ec;
-  fs::remove(charts / PathOf(packed.empty() ? id + "_song.pak.z" : file), ec);
-  return "data\\songs\\" + file + "|charts\\" + host + (packed.empty() ? "" : "|" + std::to_string(pak.size()));
+  return "data\\songs\\" + id + "_song.pak.xen|" + WritePak(charts, id, pak);
 }
 
 // The four digits of a year in `s`, or nothing.
@@ -2602,7 +2663,7 @@ void Make(Work& w, const fs::path& charts, const DrumScan& scan, WtdeTools& tool
     if (scan.cancel && *scan.cancel) return;
   }
   Converted c;
-  Bytes pak;
+  Bytes pak, whole;  // `whole`: with the notes past the game's arrays, for a song that has them
   try {
     std::vector<RockBandFace> faces;
     if (w.rock_band) faces = ReadRockBandFaces(ReadRockBandFace(*w.rock_band));
@@ -2613,10 +2674,14 @@ void Make(Work& w, const fs::path& charts, const DrumScan& scan, WtdeTools& tool
           Utf8Of(w.folder).c_str());
     }
     if (c.notes_cut) {
-      Log("clone hero: %s: %d notes past the game's %d a part left out", Utf8Of(w.folder).c_str(),
-          int(c.notes_cut), int(kMaxTrackNotes));
+      Log("clone hero: %s: %d notes past the game's %d a part: a second chart has them",
+          Utf8Of(w.folder).c_str(), int(c.notes_cut), int(kMaxTrackNotes));
     }
     if (c.parts & (kChartGuitar | kChartBass | kChartDrums)) pak = CustomSongPak(c.song);
+    if (c.notes_cut && !pak.empty()) {
+      for (auto& [name, section] : c.whole) c.song.sections[name] = std::move(section);
+      whole = CustomSongPak(c.song);
+    }
   } catch (const std::exception& e) {
     w.LeaveOut("chart", e.what());
     return;
@@ -2626,6 +2691,7 @@ void Make(Work& w, const fs::path& charts, const DrumScan& scan, WtdeTools& tool
     return;
   }
   const std::string file = WritePakFile(charts, w.id, pak);
+  const std::string file_full = whole.empty() ? std::string() : WritePak(charts, w.id + "_full", whole);
 
   std::string year = YearOf(Get(w.ini, "year"));
   if (year.empty()) year = YearOf(Get(source.song, "year"));
@@ -2689,8 +2755,10 @@ void Make(Work& w, const fs::path& charts, const DrumScan& scan, WtdeTools& tool
   b.Add("folder", Utf8Of(w.folder));
   b.Add("chart", w.hash);
   b.Add("stamp", w.stamp);
+  b.Add("notes_past", std::to_string(c.notes_cut));  // before SetVersions, which says 0 where nothing does
   SetVersions(b, w, kConverterVersion, kRockBandVersion, w.reuse_audio ? w.measured_was : kAudioMeasureVersion);
   b.Add("file", file);
+  if (!file_full.empty()) b.Add("file_full", file_full);  // what the game plays; `file` is for one of before
   for (const auto& [name, span] : w.stems) {
     const std::string playback = w.stems.size() == 1 ? "song" : name;
     if (playback != name) b.Add("drum_stem", "1");
@@ -3730,7 +3798,10 @@ CloneHeroResult ScanSongs(const std::vector<fs::path>& roots, const fs::path& fo
 
     std::vector<const Block*> library = f.elsewhere;
     std::set<std::string> files;
-    for (const Block* b : library) files.insert(LowerAscii(PakFileOf(*b)));
+    auto keep_whole = [&](const Block& b) {
+      if (const std::string whole = WholePakFileOf(b); !whole.empty()) files.insert(LowerAscii(whole));
+    };
+    for (const Block* b : library) files.insert(LowerAscii(PakFileOf(*b))), keep_whole(*b);
     std::string left = only.empty() ? std::string() : LeftOutElsewhere(folder, only_key);
     for (Work& w : works) {
       if (w.skip) {
@@ -3742,6 +3813,7 @@ CloneHeroResult ScanSongs(const std::vector<fs::path>& roots, const fs::path& fo
       } else if (w.made) {
         library.push_back(&*w.made);
         files.insert(LowerAscii(PakFileOf(*w.made)));
+        keep_whole(*w.made);
         RememberId(ids, w.made->Get("chart"), w.made->Get("id"));
         if (!w.reuse) ++result.converted;
         else if (w.changed) ++result.pending;
@@ -3763,6 +3835,7 @@ CloneHeroResult ScanSongs(const std::vector<fs::path>& roots, const fs::path& fo
     }
     for (const Block* b : keep) {
       if (files.insert(LowerAscii(PakFileOf(*b))).second) library.push_back(b);
+      keep_whole(*b);
     }
     result.songs = int(library.size());
     result.cancelled = cancelled;

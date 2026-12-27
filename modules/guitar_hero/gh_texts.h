@@ -511,8 +511,8 @@ struct GuitarHeroTexts {
   const char* rs_up_to_date;       // %s: the songs
   const char* rs_why;
   const char* rs_where;
-  const char* rs_reason[7];        // CloneHeroReason's order
-  const char* rs_reason_text[7];   // what is read for each
+  const char* rs_reason[8];        // CloneHeroReason's order
+  const char* rs_reason_text[8];   // what is read for each
   const char* rs_convert[2];       // the button: %s songs
   const char* rs_nothing;
   const char* rs_rest;

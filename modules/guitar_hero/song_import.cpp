@@ -4844,12 +4844,18 @@ std::vector<uint8_t> SongBankKey(std::string_view name) { return FsbKey(name); }
 
 uint32_t CustomMarkerKey(const std::u16string& name) { return QsKey(SectionName(name)); }
 
-size_t CapNotes(std::map<std::string, CustomSection>& sections, const std::string& key) {
+size_t CapNotes(std::map<std::string, CustomSection>& sections, const std::string& key,
+                std::map<std::string, CustomSection>* whole) {
   const auto notes = sections.find(key + "instrument");
   if (notes == sections.end() || !notes->second.size) return 0;
   CustomSection& n = notes->second;
   const size_t count = n.data.size() / n.size;
   if (count <= kMaxTrackNotes) return 0;
+  if (whole) {
+    for (const char* part : {"instrument", "starpower", "tapping"}) {
+      if (const auto it = sections.find(key + part); it != sections.end()) (*whole)[it->first] = it->second;
+    }
+  }
   const uint32_t last = gh::BE32(n.data, (kMaxTrackNotes - 1) * n.size);
   n.data.resize(kMaxTrackNotes * n.size);
   for (const char* other : {"starpower", "tapping"}) {

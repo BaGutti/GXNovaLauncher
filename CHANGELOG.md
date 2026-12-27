@@ -9,6 +9,10 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   own and Random, in place of a row of its own (`HighwayGallery::dark_entry`, false by default: a game that sets it takes
   `"<dark>"` as its picture, and drops its style row). A settings file with the old row's `dark` starts with it.
 - The highway's preview darkens Star Power's color with the picture's darkening too, as the game does.
+- Guitar Hero: a song with more than 8,191 notes in a part (whole albums, long medleys) gets a second chart with all of
+  them (`charts\<id>_full_song.pak.z`, `file_full` and `notes_past` in the library), for a game that has room for them;
+  one that has not reads the first as before. Songs converted before are offered again as "Long songs that were cut
+  short". By shreddingvegeta.
 
 ## 4.3.0
 

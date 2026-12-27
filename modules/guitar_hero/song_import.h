@@ -202,9 +202,12 @@ struct CustomSong {
 // with more crashed the game as it loaded (a 15-minute solo medley's 9,252 notes). So a
 // section keeps the first kMaxTrackNotes (one under, in case the game adds an entry of its own), and the star power
 // phrases and tap spans that start after the last note kept are left out with them. Every section's entries start with
-// their time in ms (big-endian). `key`: the part and its difficulty ("guitarexpert"). The notes left out.
+// their time in ms (big-endian). `key`: the part and its difficulty ("guitarexpert"). The notes left out. `whole` takes
+// the sections as they were: a game that has room for them plays those (its src/long_charts.cpp;
+// the second pak clonehero_import.cpp's Make writes).
 constexpr size_t kMaxTrackNotes = 8191;
-size_t CapNotes(std::map<std::string, CustomSection>& sections, const std::string& key);
+size_t CapNotes(std::map<std::string, CustomSection>& sections, const std::string& key,
+                std::map<std::string, CustomSection>* whole = nullptr);
 
 // The key of a song's bank named `name` ("<song>_1"): GH5's and Warriors of Rock's banks are encrypted with their name's.
 std::vector<uint8_t> SongBankKey(std::string_view name);
