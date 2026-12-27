@@ -3,7 +3,7 @@
 GXNova Launcher's versions (`include/launcher_version.h`), newest first. Each game shows its own version beside it.
 Versions up to 3.46.0 were released as RecompLauncher. The paths in older entries are of the tree as it was then.
 
-## Unreleased
+## 4.4.0
 
 - Guitar Hero, Customize > Highway: the community's dark highway is an entry of the pictures' gallery, after the game's
   own and Random, in place of a row of its own (`HighwayGallery::dark_entry`, false by default: a game that sets it takes
