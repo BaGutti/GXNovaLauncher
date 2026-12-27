@@ -843,6 +843,9 @@ struct Texts {
   const char* smoke;  // game::kSmoke
   const char* smoke_hint;
   const char* smoke_help;
+  const char* lens_blur;  // game::kLensBlur
+  const char* lens_blur_hint;
+  const char* lens_blur_help;
   const char* texture_detail;
   const char* texture_detail_hint;
   const char* texture_detail_help;

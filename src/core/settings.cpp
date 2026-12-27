@@ -113,6 +113,7 @@ void ResetGraphics(Options& o) {
   o.ray_shadows = defaults.ray_shadows;
   o.dust = defaults.dust;
   o.smoke = defaults.smoke;
+  o.lens_blur = defaults.lens_blur;
   o.texture_detail = defaults.texture_detail;
   o.upscaler_texture_detail = defaults.upscaler_texture_detail;
   ResetToggles(o, {game::ToggleGroup::kUpscaling});
@@ -790,6 +791,10 @@ Options OptionsFromConfig(const Config& c, unsigned primary_dpi) {
     const double smoke = GetDouble(c, "native_x_renderer_smoke", 0.0);
     o.smoke = smoke <= 0.0 ? 0 : smoke < 0.75 ? 1 : 2;
   }
+  if (game::kLensBlur) {
+    const double blur = GetDouble(c, "native_x_renderer_depth_of_field", 0.0);
+    o.lens_blur = blur <= 0.0 ? 0 : blur < 1.25 ? 1 : 2;
+  }
   if (game::kBouncedLight) {
     // A strength written by hand to the nearest level; any light at all is not off.
     const double strength = std::clamp(GetDouble(c, "native_x_renderer_bounced_light", 0.0), 0.0, 4.0);
@@ -1392,6 +1397,7 @@ void ReloadGameRows(Settings& s) {
   s.o.ray_shadows = read.ray_shadows;
   s.o.dust = read.dust;
   s.o.smoke = read.smoke;
+  s.o.lens_blur = read.lens_blur;
   s.o.texture_detail = read.texture_detail;
   // The module's own (Guitar Hero: the highway's picture and its darkening, which GH Warriors of Rock's menu changes).
   LoadModuleOptions(config, s.exe_dir);
@@ -1671,6 +1677,10 @@ bool SaveOptions(const Settings& s) {
     if (game::kRayShadows) f << "native_x_renderer_ray_shadows = " << (o.ray_shadows ? "1.0" : "0.0") << "\n";
     if (game::kDust) f << "native_x_renderer_dust = " << o.dust << ".0" << "\n";
     if (game::kSmoke) f << "native_x_renderer_smoke = " << (o.smoke == 2 ? "1.0" : o.smoke == 1 ? "0.5" : "0.0") << "\n";
+    if (game::kLensBlur) {
+      f << "native_x_renderer_depth_of_field = " << (o.lens_blur == 2 ? "1.5" : o.lens_blur == 1 ? "1.0" : "0.0")
+        << "\n";
+    }
     // The main 3D view's textures sharper (launcher 3.31), in mip levels.
     if (game::kTextureDetail) {
       f << "native_x_renderer_texture_lod_bias = "

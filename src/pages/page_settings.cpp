@@ -1242,6 +1242,19 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
       row.apply = [&o](int index) { o.smoke = index; };
       push(std::move(row));
     }
+    // The depth of field as through a lens (native_x_renderer_depth_of_field).
+    if (game::kLensBlur && o.native) {
+      OptionRow row;
+      row.id = "lens_blur";
+      row.title = t_.lens_blur;
+      row.sub = t_.lens_blur_hint;
+      row.help = t_.lens_blur_help;
+      row.values = {t_.off, t_.sharpness_low, t_.sharpness_high};
+      row.index = std::clamp(o.lens_blur, 0, 2);
+      row.default_index = 0;
+      row.apply = [&o](int index) { o.lens_blur = index; };
+      push(std::move(row));
+    }
     // The main 3D view's textures sharper (3.31, native_x_renderer_texture_lod_bias), locked with Xenos.
     if (game::kTextureDetail) {
       OptionRow row;
