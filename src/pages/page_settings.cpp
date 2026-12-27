@@ -1255,6 +1255,19 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
       row.apply = [&o](int index) { o.lens_blur = index; };
       push(std::move(row));
     }
+    // The game's bloom spread farther (native_x_renderer_bloom).
+    if (game::kSoftBloom && o.native) {
+      OptionRow row;
+      row.id = "soft_bloom";
+      row.title = t_.soft_bloom;
+      row.sub = t_.soft_bloom_hint;
+      row.help = t_.soft_bloom_help;
+      row.values = {t_.off, t_.sharpness_low, t_.sharpness_high};
+      row.index = std::clamp(o.soft_bloom, 0, 2);
+      row.default_index = 0;
+      row.apply = [&o](int index) { o.soft_bloom = index; };
+      push(std::move(row));
+    }
     // The game's textures from a pack of larger ones (native_x_renderer_hd_textures).
     if (game::kHdTextures && o.native) {
       OptionRow row;

@@ -846,6 +846,9 @@ struct Texts {
   const char* lens_blur;  // game::kLensBlur
   const char* lens_blur_hint;
   const char* lens_blur_help;
+  const char* soft_bloom;  // game::kSoftBloom
+  const char* soft_bloom_hint;
+  const char* soft_bloom_help;
   const char* hd_textures;  // game::kHdTextures
   const char* hd_textures_hint;
   const char* hd_textures_help;

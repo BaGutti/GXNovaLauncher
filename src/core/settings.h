@@ -197,6 +197,7 @@ struct Options {
   bool ray_shadows = false;  // native_x_renderer_ray_shadows (game::kRayShadows): 1 or 0
   int dust = 0;              // native_x_renderer_dust (game::kDust): 0 off, 1 low, 2 high
   int smoke = 0;             // native_x_renderer_smoke (game::kSmoke): 0 off, 1 low (0.5), 2 high (1.0)
+  int soft_bloom = 0;        // native_x_renderer_bloom (game::kSoftBloom): 0 off, 1 low (1.0), 2 high (1.5)
   bool hd_textures = false;  // native_x_renderer_hd_textures (game::kHdTextures)
   int lens_blur = 0;         // native_x_renderer_depth_of_field (game::kLensBlur): 0 off, 1 low (1.0), 2 high (1.5)
   // native_x_renderer_texture_lod_bias (launcher 3.31, game::kTextureDetail): 0 = 0, 1 = -0.5, 2 = -1.
