@@ -994,6 +994,23 @@ struct Texts {
   const char* native_only;
   const char* launcher_glyphs;
   const char* launcher_glyphs_help;
+  // Settings > General > Background (page_background.cpp).
+  const char* background;
+  const char* background_help;
+  const char* background_choose;
+  const char* background_original;
+  const char* background_own;
+  const char* background_warrior;  // %s: a character
+  const char* background_characters;
+  const char* background_venues;
+  const char* background_original_text;
+  const char* background_own_text;
+  const char* background_art_text;
+  const char* background_another;
+  const char* background_in_use;
+  const char* background_foot;
+  const char* background_unreadable;
+  const char* background_unwritable;
   const char* framerate_warn;
   const char* online_warn;
   const char* vsync_affects;

@@ -108,7 +108,7 @@ void GuitarHero::ReadCharacterSources() {
   const std::filesystem::path ghwtde =
       own_.ghwtde_folder.empty() ? std::filesystem::path() : std::filesystem::path(Wide(own_.ghwtde_folder));
   const uint32_t language = language_;
-  character_scan_ = std::async(std::launch::async, [exe_dir, store, ghwtde, language] {
+  character_scan_ = std::async(std::launch::async, [exe_dir, store, ghwtde, language, last = own_.import_sources] {
     std::vector<CharacterSource> out;
     const std::vector<profiles::GameInfo> games = store.found ? profiles::Games(store) : std::vector<profiles::GameInfo>{};
     for (const SourceGameInfo& info : SourceGames()) {
@@ -202,6 +202,16 @@ void GuitarHero::ReadCharacterSources() {
         check(ImportKind::kVenues, source.own_venues > 0, pack_versions);
         check(ImportKind::kHighways, source.own_highways > 0, pack_versions);
         check(ImportKind::kSongs, source.songs > 0, song_versions);
+      }
+      // Behind and its files not found: where it was last imported from, a disc image or a folder (PLAY's notice).
+      if (const auto it = last.find(info.id); !source.outdated.empty() && source.found.empty() && it != last.end()) {
+        const std::filesystem::path path(Wide(it->second));
+        std::error_code missing;
+        if (std::filesystem::is_regular_file(path, missing) ? HasGame(*DiscSource(path), info.game)
+            : std::filesystem::is_directory(path, missing)  ? HasGame(*FolderSource(path), info.game)
+                                                            : false) {
+          source.last = path;
+        }
       }
       out.push_back(std::move(source));
     }
@@ -352,7 +362,8 @@ void GuitarHero::PollCharacters() {
         own_.ghwtde_folder = *chosen;
         Changed();
       }
-      StartImport(character_dialog_game_, path);
+      // Asked for by PLAY's notice: it imports it with the rest.
+      if (!TakeNoticeSource(character_dialog_game_, path)) StartImport(character_dialog_game_, path);
     }
   }
   if (character_scan_.valid() && character_scan_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
@@ -409,7 +420,12 @@ void GuitarHero::PollCharacters() {
           "%.1f s (%llu bytes), %d with moving hair, %d left out",
           info.name, r.characters, r.venues, r.encores, r.highways, r.songs, seconds, (unsigned long long)r.bytes,
           r.with_hair, int(r.skipped.size()));
-      character_pack_to_enable_ = PackFolderName(info.game);
+      // PLAY's notice leaves a pack that was off as it was.
+      if (!import_notice_.working || import_notice_.pack_on) character_pack_to_enable_ = PackFolderName(info.game);
+      if (character_import_->game != SourceGame::kGhwtde) {
+        own_.import_sources[info.id] = character_import_->source;
+        Changed();
+      }
       // GHWT:DE: lists from the folders under the chosen one (Custom > Characters, Gustavo 2026-12-10).
       if (character_import_->game == SourceGame::kGhwtde) {
         SuggestCustomLists(r.folders, std::filesystem::path(Wide(character_import_->source)));

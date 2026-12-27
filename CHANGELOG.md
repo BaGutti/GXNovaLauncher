@@ -3,6 +3,23 @@
 GXNova Launcher's versions (`include/launcher_version.h`), newest first. Each game shows its own version beside it.
 Versions up to 3.46.0 were released as RecompLauncher. The paths in older entries are of the tree as it was then.
 
+## Unreleased
+
+- Settings > General > Background: the picture behind the launcher. The launcher's own (as before), a picture of the
+  player's (PNG or JPEG, any size; a copy scaled to 5120x2880 at most is kept in `userdata\launcher`), or the game's own
+  art, read from the installed game and said to be of lower resolution. A game lists its art in `game::kBackdropArt`
+  (`game_types.h`; none by default, and the choice is then without it) and its module reads it (`Module::ReadBackdropArt`).
+  Written as `launcher_background`, only when it is not the launcher's own.
+- Guitar Hero: when Play is pressed and a newer importer converts something of the player's better (a game imported from
+  its disc, GHWT:DE's characters, the player's own songs), a window says what it is and what the new version brings, and
+  offers to convert it before playing (Convert now), to ask the next time the launcher opens (Remind me later) or not to
+  ask until another version (Ignore). A game imported again brings the kinds its import had, and a pack that was off stays
+  off. The own songs are compared in the background after the launcher opens, once for each version when none is behind.
+  Play never waits for any of it. Each entry of `kBumps` says what it brings (`ImportNews`).
+- `Module::AsksBeforePlay`: a module may ask something in a window of its own before the game starts.
+- Guitar Hero: where each game was last imported from is kept (`launcher_import_sources`), for the notice to import it
+  again without asking for its disc image.
+
 ## 4.4.0
 
 - Guitar Hero, Customize > Highway: the community's dark highway is an entry of the pictures' gallery, after the game's

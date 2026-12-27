@@ -297,6 +297,9 @@ struct Options {
   bool save_backups = true;     // launcher_save_backups: the saves backed up at Play when they changed (Settings > Saves)
   int save_backups_kept = 10;   // launcher_save_backups_kept: the automatic backups kept (1-50)
   int ui_glyphs = 0;            // launcher_glyphs (GXNova): the buttons drawn as the controller's (0), Xbox's (1), PlayStation's (2)
+  // launcher_background (Settings > General > Background, page_background.cpp): empty, the launcher's own picture; "own",
+  // the player's; else one of game::kBackdropArt, by its id.
+  std::string background;
   int64_t last_update_check = 0;  // launcher_last_update_check: when a check last answered (Unix time); 0 = never
   bool ui_fullscreen = true;    // launcher_ui_fullscreen: the launcher's window (fullscreen by default)
   bool ui_maximized = false;    // launcher_ui_maximized

@@ -52,6 +52,8 @@ struct Image {
   bool mips = false;  // the file has smaller copies of it too
 };
 Image DecodeTexture(std::span<const uint8_t> texture, uint32_t key);
+// The same of an .img file, a menu's picture: one 40-byte entry at its start, its data from 0x1000.
+Image DecodeImg(std::span<const uint8_t> img);
 // A volume of one channel of 8 bits from the same dictionary (the engine's noise), by rows and then layers; empty when it
 // is not there or another kind.
 struct Volume {

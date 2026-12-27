@@ -167,6 +167,22 @@ struct HighwayGallery {
   bool dark_entry = false;
 };
 
+// Launcher next: a picture of the game's own files that the launcher's background can be (game.h's kBackdropArt;
+// Settings > General > Background): an .img of one of its paks, read from the player's copy.
+struct BackdropArt {
+  const char* id;         // in the launcher's options
+  const char* name;       // shown under it, a name that is the same in every language
+  const wchar_t* pak;     // relative to the game's files
+  uint32_t key;           // the .img entry's full name key
+  bool venue = false;     // a place, else a character: its group in the gallery
+  bool other = false;     // the same character's other form (the launcher says "warrior" after its name)
+  // The part that stays in view when the window's shape cuts it, across and down (0-1).
+  float focus_x = 0.5f, focus_y = 0.5f;
+  // Its shape as the game draws it, when it is not its pixels' (a 1024 x 512 one over the whole 16:9 screen); 0: its
+  // pixels'.
+  float aspect = 0.0f;
+};
+
 // The preview's assets in the installed game (launcher 3.30): a Neversoft pak (CHNK-compressed; launcher 3.34: or one
 // raw deflate stream, with its .pab beside it as Guitar Hero III's engine keeps them), the texture dictionary in it,
 // and the textures by their keys (the dictionary's keys); and the highway's shape, the game's own values (in the game's
@@ -418,6 +434,9 @@ inline constexpr HighwayScene kHighwayScene{};
 // (named kGameVenuesName), a switch per venue, those switched off written to kGameVenuesOffCvar ('|' between their
 // ids). The game leaves them out of its venue lists and of the venues it picks itself. Empty: no group.
 inline constexpr std::span<const GameVenue> kGameVenues{};
+// Settings > General > Background: the game's own pictures it offers (the Guitar Hero module reads them). Empty: the
+// launcher's own picture and the player's.
+inline constexpr std::span<const BackdropArt> kBackdropArt{};
 // Settings > General's streamer mode: no rows without an on_cvar.
 inline constexpr StreamerMode kStreamer{};
 inline constexpr const char* kGameVenuesName = "";

@@ -589,6 +589,23 @@ const GuitarHeroTexts kEnglish = {
     .sl_help_songs = "Only this game's own downloads can move. World Tour's and Guitar Hero 5's are already apart in the song list.",
     .sl_help_off = "What you choose is kept for each song: a package you switch off or move to another folder keeps its place.",
     .sl_help_play = "The change is in the game the next time you play. Your packages are never modified.",
+
+    .in_title = "The launcher now converts this better",
+    .in_text = "You imported this with an earlier version. Do you want to convert it again before you play?",
+    .in_news = {"", "Eddie's drill in Intruder / (Oh) Pretty Woman, for whoever plays the guitar.", "Hair and beards that move as they should.", "Each character with the size and the heels its author gave it.", "The stages' own spotlights and the band's shadows.", "The guests' animations and cameras, as on the disc.", "The guests' animations and each song's cameras, the round stage's too."},
+    .in_from = "From %s",
+    .in_no_source = "Its files were not found: choose where they are.",
+    .in_choose = "Choose…",
+    .in_other = "Another…",
+    .in_note_discs = "Each game is read again from your own files, which can take a minute or more.",
+    .in_note = "What you do not convert keeps working as it does now. Remind me later asks again the next time you open the launcher; Ignore, only when there is a newer version.",
+    .in_ignore = "Ignore",
+    .in_later = "Remind me later",
+    .in_convert = "Convert now",
+    .in_working = "Converting…",
+    .in_step = "%d of %d",
+    .in_done = "Conversion finished",
+    .in_cancelled = "Conversion cancelled",
 };
 
 const GuitarHeroTexts kGerman = {
@@ -1173,6 +1190,23 @@ const GuitarHeroTexts kGerman = {
     .sl_help_songs = "Nur die Downloads dieses Spiels lassen sich verschieben. Die von World Tour und Guitar Hero 5 stehen in der Songliste schon getrennt.",
     .sl_help_off = "Deine Wahl gilt für jeden einzelnen Song: Ein Paket, das du ausschaltest oder in einen anderen Ordner legst, behält seinen Platz.",
     .sl_help_play = "Die Änderung ist beim nächsten Spielstart im Spiel. Deine Pakete werden nie verändert.",
+
+    .in_title = "Der Launcher wandelt das jetzt besser um",
+    .in_text = "Du hast das mit einer früheren Version importiert. Möchtest du es vor dem Spielen neu umwandeln?",
+    .in_news = {"", "Eddies Bohrmaschine in Intruder / (Oh) Pretty Woman, für alle, die Gitarre spielen.", "Haare und Bärte, die sich richtig bewegen.", "Jede Figur mit der Größe und den Absätzen, die ihr Autor ihr gegeben hat.", "Die eigenen Scheinwerfer der Bühnen und die Schatten der Band.", "Die Animationen und Kameras der Gäste, wie auf der Disc.", "Die Animationen der Gäste und die Kameras jedes Songs, auch die der runden Bühne."},
+    .in_from = "Aus %s",
+    .in_no_source = "Die Dateien wurden nicht gefunden: Wähle, wo sie sind.",
+    .in_choose = "Auswählen…",
+    .in_other = "Andere…",
+    .in_note_discs = "Jedes Spiel wird erneut aus deinen eigenen Dateien gelesen, das kann eine Minute oder länger dauern.",
+    .in_note = "Was du nicht umwandelst, funktioniert weiter wie bisher. Später erinnern fragt beim nächsten Öffnen des Launchers wieder; Ignorieren erst, wenn es eine neuere Version gibt.",
+    .in_ignore = "Ignorieren",
+    .in_later = "Später erinnern",
+    .in_convert = "Jetzt umwandeln",
+    .in_working = "Wird umgewandelt…",
+    .in_step = "%d von %d",
+    .in_done = "Umwandlung fertig",
+    .in_cancelled = "Umwandlung abgebrochen",
 };
 
 const GuitarHeroTexts kFrench = {
@@ -1757,6 +1791,23 @@ const GuitarHeroTexts kFrench = {
     .sl_help_songs = "Seuls les téléchargements de ce jeu peuvent être déplacés. Ceux de World Tour et de Guitar Hero 5 sont déjà à part dans la liste.",
     .sl_help_off = "Ton choix est gardé pour chaque chanson : un paquet désactivé ou déplacé dans un autre dossier garde sa place.",
     .sl_help_play = "Le changement est dans le jeu à la prochaine partie. Tes paquets ne sont jamais modifiés.",
+
+    .in_title = "Le launcher convertit maintenant mieux ceci",
+    .in_text = "Tu l'as importé avec une version antérieure. Veux-tu le convertir à nouveau avant de jouer ?",
+    .in_news = {"", "La perceuse d'Eddie dans Intruder / (Oh) Pretty Woman, pour qui joue de la guitare.", "Des cheveux et des barbes qui bougent comme il faut.", "Chaque personnage avec la taille et les talons donnés par son auteur.", "Les projecteurs d'origine des scènes et les ombres du groupe.", "Les animations et les caméras des invités, comme sur le disque.", "Les animations des invités et les caméras de chaque chanson, celles de la scène ronde aussi."},
+    .in_from = "Depuis %s",
+    .in_no_source = "Ses fichiers n'ont pas été trouvés : choisis où ils sont.",
+    .in_choose = "Choisir…",
+    .in_other = "Autre…",
+    .in_note_discs = "Chaque jeu est relu depuis tes propres fichiers, ce qui peut prendre une minute ou plus.",
+    .in_note = "Ce que tu ne convertis pas continue de fonctionner comme maintenant. Me le rappeler redemande à la prochaine ouverture du launcher ; Ignorer, seulement quand il y a une version plus récente.",
+    .in_ignore = "Ignorer",
+    .in_later = "Me le rappeler",
+    .in_convert = "Convertir maintenant",
+    .in_working = "Conversion en cours…",
+    .in_step = "%d sur %d",
+    .in_done = "Conversion terminée",
+    .in_cancelled = "Conversion annulée",
 };
 
 const GuitarHeroTexts kSpanish = {
@@ -2341,6 +2392,23 @@ const GuitarHeroTexts kSpanish = {
     .sl_help_songs = "Solo se pueden mover las descargas de este juego. Las de World Tour y Guitar Hero 5 ya salen aparte en la lista.",
     .sl_help_off = "Lo que elijas se guarda para cada canción: un paquete que desactives o cambies de carpeta conserva su lugar.",
     .sl_help_play = "El cambio está en el juego la próxima vez que juegues. Tus paquetes nunca se modifican.",
+
+    .in_title = "El launcher ahora convierte esto mejor",
+    .in_text = "Lo importaste con una versión anterior. ¿Quieres convertirlo de nuevo antes de jugar?",
+    .in_news = {"", "El taladro de Eddie en Intruder / (Oh) Pretty Woman, para quien toque la guitarra.", "Cabello y barbas que se mueven como deben.", "Cada personaje con el tamaño y los tacones que le dio su autor.", "Los reflectores propios de los escenarios y las sombras de la banda.", "Las animaciones y las cámaras de los invitados, como en el disco.", "Las animaciones de los invitados y las cámaras de cada canción, también las del escenario redondo."},
+    .in_from = "Desde %s",
+    .in_no_source = "No se encontraron sus archivos: elige dónde están.",
+    .in_choose = "Elegir…",
+    .in_other = "Otro…",
+    .in_note_discs = "Cada juego se lee de nuevo desde tus propios archivos y puede tardar un minuto o más.",
+    .in_note = "Lo que no conviertas sigue funcionando como hasta ahora. Recordármelo después vuelve a preguntar la próxima vez que abras el launcher; Ignorar, solo cuando haya una versión más nueva.",
+    .in_ignore = "Ignorar",
+    .in_later = "Recordármelo después",
+    .in_convert = "Convertir ahora",
+    .in_working = "Convirtiendo…",
+    .in_step = "%d de %d",
+    .in_done = "Conversión terminada",
+    .in_cancelled = "Conversión cancelada",
 };
 
 const GuitarHeroTexts kItalian = {
@@ -2925,6 +2993,23 @@ const GuitarHeroTexts kItalian = {
     .sl_help_songs = "Si possono spostare solo i contenuti scaricati di questo gioco. Quelli di World Tour e Guitar Hero 5 sono già separati nell'elenco.",
     .sl_help_off = "La scelta vale per ogni canzone: un pacchetto disattivato o spostato in un'altra cartella mantiene il suo posto.",
     .sl_help_play = "La modifica è nel gioco la prossima volta che giochi. I tuoi pacchetti non vengono mai modificati.",
+
+    .in_title = "Ora il launcher converte meglio questi contenuti",
+    .in_text = "Li hai importati con una versione precedente. Vuoi riconvertirli prima di giocare?",
+    .in_news = {"", "Il trapano di Eddie in Intruder / (Oh) Pretty Woman, per chi suona la chitarra.", "Capelli e barbe che si muovono come devono.", "Ogni personaggio con la statura e i tacchi dati dal suo autore.", "I riflettori originali dei palchi e le ombre della band.", "Le animazioni e le telecamere degli ospiti, come sul disco.", "Le animazioni degli ospiti e le telecamere di ogni canzone, anche quelle del palco rotondo."},
+    .in_from = "Da %s",
+    .in_no_source = "I suoi file non sono stati trovati: scegli dove sono.",
+    .in_choose = "Scegli…",
+    .in_other = "Altro…",
+    .in_note_discs = "Ogni gioco viene riletto dai tuoi file e può richiedere un minuto o più.",
+    .in_note = "Quello che non converti continua a funzionare come adesso. Ricordamelo più tardi lo chiede di nuovo alla prossima apertura del launcher; Ignora, solo quando c'è una versione più recente.",
+    .in_ignore = "Ignora",
+    .in_later = "Ricordamelo più tardi",
+    .in_convert = "Converti ora",
+    .in_working = "Conversione in corso…",
+    .in_step = "%d di %d",
+    .in_done = "Conversione terminata",
+    .in_cancelled = "Conversione annullata",
 };
 
 }  // namespace
