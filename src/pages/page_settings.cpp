@@ -1229,6 +1229,19 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
       row.apply = [&o](int index) { o.dust = index; };
       push(std::move(row));
     }
+    // The smoke in its light beams (native_x_renderer_smoke).
+    if (game::kSmoke && o.native) {
+      OptionRow row;
+      row.id = "smoke";
+      row.title = t_.smoke;
+      row.sub = t_.smoke_hint;
+      row.help = t_.smoke_help;
+      row.values = {t_.off, t_.sharpness_low, t_.sharpness_high};
+      row.index = std::clamp(o.smoke, 0, 2);
+      row.default_index = 0;
+      row.apply = [&o](int index) { o.smoke = index; };
+      push(std::move(row));
+    }
     // The main 3D view's textures sharper (3.31, native_x_renderer_texture_lod_bias), locked with Xenos.
     if (game::kTextureDetail) {
       OptionRow row;

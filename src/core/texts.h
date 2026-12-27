@@ -840,6 +840,9 @@ struct Texts {
   const char* dust;  // game::kDust
   const char* dust_hint;
   const char* dust_help;
+  const char* smoke;  // game::kSmoke
+  const char* smoke_hint;
+  const char* smoke_help;
   const char* texture_detail;
   const char* texture_detail_hint;
   const char* texture_detail_help;

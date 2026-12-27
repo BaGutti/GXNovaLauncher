@@ -399,6 +399,8 @@ inline constexpr bool kBouncedLight = false;
 inline constexpr bool kRayShadows = false;
 // A Dust in the lights row (NativeXRenderer's native_x_renderer_dust, its D-next-22).
 inline constexpr bool kDust = false;
+// A Smoke in the lights row (NativeXRenderer's native_x_renderer_smoke, its D-next-23), which needs the ambient occlusion.
+inline constexpr bool kSmoke = false;
 // Settings > Graphics' Texture detail row (launcher 3.31, NativeXRenderer's native_x_renderer_texture_lod_bias): the
 // main 3D view's textures as the resolution gives them, a half or a whole mip level sharper. Only where NativeXRenderer
 // finds the game's views. False: no row, and the options file gains no key.
