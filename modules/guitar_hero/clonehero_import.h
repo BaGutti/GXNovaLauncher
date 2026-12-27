@@ -141,8 +141,9 @@ struct CloneHeroResult {
 
 // Why a scan would convert a song again, from its files' sizes and times alone: a new
 // song, its notes (or song.ini) changed, its audio changed, a newer converter of the notes, a newer measure of the
-// audio, a song left out before (tried again), a song whose folder is gone (taken out).
-enum class CloneHeroReason { kNew, kChart, kAudio, kConverter, kMeasure, kLeftOut, kGone, kCount };
+// audio, a song left out before (tried again), a song whose folder is gone (taken out), a song with more notes in a part
+// than the game's arrays hold whose whole chart is not there yet.
+enum class CloneHeroReason { kNew, kChart, kAudio, kConverter, kMeasure, kLeftOut, kGone, kLongChart, kCount };
 
 // A song a scan would convert again (or take out).
 struct CloneHeroPending {

@@ -48,7 +48,7 @@ bool Under(const std::wstring& folder, const std::wstring& root) {
 // could not be used, only when asked for (they are the costly bulk, or fail again).
 bool OnByDefault(CloneHeroReason r) {
   return r == CloneHeroReason::kNew || r == CloneHeroReason::kChart || r == CloneHeroReason::kAudio ||
-         r == CloneHeroReason::kGone;
+         r == CloneHeroReason::kGone || r == CloneHeroReason::kLongChart;
 }
 
 }  // namespace
