@@ -1255,6 +1255,19 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
       row.apply = [&o](int index) { o.lens_blur = index; };
       push(std::move(row));
     }
+    // The game's textures from a pack of larger ones (native_x_renderer_hd_textures).
+    if (game::kHdTextures && o.native) {
+      OptionRow row;
+      row.id = "hd_textures";
+      row.title = t_.hd_textures;
+      row.sub = t_.hd_textures_hint;
+      row.help = t_.hd_textures_help;
+      row.values = {t_.off, t_.on};
+      row.index = o.hd_textures ? 1 : 0;
+      row.default_index = 0;
+      row.apply = [&o](int index) { o.hd_textures = index == 1; };
+      push(std::move(row));
+    }
     // The main 3D view's textures sharper (3.31, native_x_renderer_texture_lod_bias), locked with Xenos.
     if (game::kTextureDetail) {
       OptionRow row;
