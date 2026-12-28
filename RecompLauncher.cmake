@@ -65,6 +65,7 @@ function(recomp_launcher_add_import_tool target)
       "${module}/gh_models.cpp"
       "${module}/gh_qb_files.cpp"
       "${module}/hair_cloth.cpp"
+      "${module}/hair_find.cpp"
       "${module}/highway_import.cpp"
       "${module}/import_versions.cpp"
       "${module}/qb_script.cpp"
@@ -326,8 +327,8 @@ function(recomp_launcher_add target)
     endif()
   endforeach()
   # MIDI drum kits, read as the SDK's SDL driver reads them (an SDK with its MIDI reader; without it the Controls page
-  # lists none).
-  if(EXISTS "${ARG_SDK_DIR}/src/hid/sdl3/midi_input.cpp")
+  # lists none). It reads them with WinMM: Windows only.
+  if(WIN32 AND EXISTS "${ARG_SDK_DIR}/src/hid/sdl3/midi_input.cpp")
     target_sources(${dll} PRIVATE "${ARG_SDK_DIR}/src/hid/sdl3/midi_input.cpp")
     target_include_directories(${dll} PRIVATE "${ARG_SDK_DIR}/src/hid/sdl3")
     target_link_libraries(${dll} PRIVATE winmm)

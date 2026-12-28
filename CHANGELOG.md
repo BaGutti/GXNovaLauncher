@@ -10,14 +10,15 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   Windows), and SDL's GPU API, stb_image and libcurl take the place of Direct3D 11, WIC and WinHTTP. A game includes
   `RecompLauncher.cmake` and calls `recomp_launcher_add` on every system, and gives `kLauncherExecutable` without `.exe`
   there. It needs libcurl's development files. Not there yet: updates from the launcher (the releases are for Windows),
-  the drum charts' AI (the songs get the charts made without it) and crash dumps (the system's core dump instead).
+  the drum charts' AI (the songs get the charts made without it), MIDI drum kits and crash dumps (the system's core
+  dump instead). The launcher's background takes JPEG, PNG, BMP and GIF pictures there.
 - Guitar Hero: `gh_import` (`tools/gh_import.cpp`, `recomp_launcher_add_import_tool`), the import of the other games and
   of the DLC folder from the command line, with the launcher's own importers.
 - The controllers a game ignores (`hid.sdl.gamepad_ignore` in its base settings file) are left out in the launcher too,
   and the game's `hid.sdl.mappings_file` is read. An adapter whose empty port reads as a stick held all the way over
   kept the pages from answering anything else. A game that sets neither sees no change.
-- On Linux the texts no longer speak of Windows (its default device, its volume, its language), and Upscaling does not
-  offer FSR 3.1 and DLSS, which NativeXRenderer does not have there.
+- On Linux the texts no longer speak of Windows (its default device, its volume, its language, its Explorer), and
+  Upscaling does not offer FSR 3.1 and DLSS, which NativeXRenderer does not have there.
 
 ## 4.5.0
 

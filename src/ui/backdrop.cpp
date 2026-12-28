@@ -132,9 +132,9 @@ Pixels Read(const Source& source, int width, int height, bool whole) {
 #else
 // The picture cut to the shape of `width` x `height` and scaled to it; with `whole`, in a window too wide for it, whole
 // at that height.
-Pixels Read(std::string_view file, int width, int height, bool whole) {
+Pixels Read(const Source& source, int width, int height, bool whole) {
   Pixels out;
-  const std::optional<launcher::Rgba> picture = launcher::DecodeAnyPicture(file);
+  const std::optional<launcher::Rgba> picture = launcher::DecodeAnyPicture(source.file);
   if (!picture) return out;
   const int w = picture->width, h = picture->height;
   out.aspect = float(w) / float(h);
@@ -142,8 +142,8 @@ Pixels Read(std::string_view file, int width, int height, bool whole) {
   const double scale = std::max(double(width) / double(w), double(height) / double(h));
   const int cut_w = std::min(w, int(double(width) / scale + 0.5));
   const int cut_h = std::min(h, int(double(height) / scale + 0.5));
-  launcher::Rgba scaled = launcher::ScalePart(*picture, int(float(w - cut_w) * kAnchorX), int(float(h - cut_h) * kAnchorY),
-                                              cut_w, cut_h, width, height);
+  launcher::Rgba scaled = launcher::ScalePart(*picture, int(float(w - cut_w) * source.anchor_x),
+                                              int(float(h - cut_h) * source.anchor_y), cut_w, cut_h, width, height);
   out.rgba = std::move(scaled.pixels);
   out.width = width;
   out.height = height;
