@@ -56,6 +56,12 @@ struct VocalChart {
   double rate = 0;                                       // the sung notes a second of singing
 };
 
+// Some charts without sung notes draw an animation with their lyrics: the same words again every few milliseconds, in
+// another color or place, a blank between, the line growing ("SUL", "SULFUR!"; "I", "I ONLY", "I ONLY DUG"), a phrase a
+// frame. Written as they are, no word would last long enough to be read or sung. This makes them the words as they come,
+// each once ("SUL-", "FUR!"), and takes the frames' phrases out. False, and nothing changed: the song is not animated.
+bool JoinLyricFrames(std::vector<VocalSource::Text>& texts, std::vector<VocalSource::Span>& phrases);
+
 VocalChart MakeVocalChart(const VocalSource& source);
 
 // The lyric font's characters (fontgrid_lyric_a1, ui_shared.pak), the space too.

@@ -19,6 +19,11 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 - `Module::AsksBeforePlay`: a module may ask something in a window of its own before the game starts.
 - Guitar Hero: where each game was last imported from is kept (`launcher_import_sources`), for the notice to import it
   again without asking for its disc image.
+- Guitar Hero, the player's own songs:
+  - Lyrics drawn as an animation (the same words again every few milliseconds, the line growing) become the words as they
+    come, each once, in phrases of their own.
+- Guitar Hero: the video screens of GH Van Halen's Berlin. The zone's textures had a key made with forward slashes, and the
+  band's cameras were not drawn on them (GH Smash Hits' London had the same key, and no screens).
 
 ## 4.4.0
 
