@@ -391,23 +391,23 @@ inline constexpr bool kAmbientOcclusion = false;
 // Under it, a Ray tracing row (NativeXRenderer's native_x_renderer_ao_rays): the occlusion with rays through the 3D
 // view's scene too. False: no row, and the options file gains no key.
 inline constexpr bool kAmbientOcclusionRays = false;
-// A Reflections row (NativeXRenderer's native_x_renderer_reflections, its D-next-14): the floor reflects the scene.
+// A Reflections row (NativeXRenderer's native_x_renderer_reflections, its D-next-17): the floor reflects the scene.
 inline constexpr bool kReflections = false;
-// A Bounced light row (NativeXRenderer's native_x_renderer_bounced_light, its D-next-16): lit surfaces light others.
+// A Bounced light row (NativeXRenderer's native_x_renderer_bounced_light, its D-next-19): lit surfaces light others.
 inline constexpr bool kBouncedLight = false;
-// A Ray-traced shadows row (NativeXRenderer's native_x_renderer_ray_shadows, its D-next-17).
+// A Ray-traced shadows row (NativeXRenderer's native_x_renderer_ray_shadows, its D-next-20).
 inline constexpr bool kRayShadows = false;
-// A Ray tracing quality row after them (NativeXRenderer's native_x_renderer_ray_quality, its D-next-33): how many rays
+// A Ray tracing quality row after them (NativeXRenderer's native_x_renderer_ray_quality, its D-next-36): how many rays
 // they send. False: no row, and the options file gains no key.
 inline constexpr bool kRayQuality = false;
 // The cvar of the switch of kToggles without which the ray tracing does nothing; while it is off the ray tracing's rows
 // say so. Null: none.
 inline constexpr const char* kRayTracingNeeds = nullptr;
-// A Dust in the lights row (NativeXRenderer's native_x_renderer_dust, its D-next-22).
+// A Dust in the lights row (NativeXRenderer's native_x_renderer_dust, its D-next-25).
 inline constexpr bool kDust = false;
-// A Smoke in the lights row (NativeXRenderer's native_x_renderer_smoke, its D-next-23), which needs the ambient occlusion.
+// A Smoke in the lights row (NativeXRenderer's native_x_renderer_smoke, its D-next-26), which needs the ambient occlusion.
 inline constexpr bool kSmoke = false;
-// A Lens blur row (NativeXRenderer's native_x_renderer_depth_of_field, its D-next-24): the game's hook gives the focus.
+// A Lens blur row (NativeXRenderer's native_x_renderer_depth_of_field, its D-next-27): the game's hook gives the focus.
 inline constexpr bool kLensBlur = false;
 // Settings > Graphics' Texture detail row (launcher 3.31, NativeXRenderer's native_x_renderer_texture_lod_bias): the
 // main 3D view's textures as the resolution gives them, a half or a whole mip level sharper. Only where NativeXRenderer

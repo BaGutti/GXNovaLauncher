@@ -43,7 +43,7 @@ inline constexpr const char* kNativeAntialiasingNames[] = {"smaa", "fxaa", "off"
 //   its antialiasing too (D47-D49, D116), at the screen's resolution; the quality is their mode
 //   (native_x_renderer_antialiasing: fsr_native / dlaa, fsr_quality / dlss_quality...). DLSS needs an NVIDIA RTX GPU;
 //   elsewhere NativeXRenderer falls back to SMAA.
-// kUpscaleFsr3 is FSR 3.1 on Windows; elsewhere FSR 4 (NativeXRenderer's D-next-29), with its library beside the game.
+// kUpscaleFsr3 is FSR 3.1 on Windows; elsewhere FSR 4 (NativeXRenderer's D-next-32), with its library beside the game.
 #ifdef _WIN32
 inline constexpr const char* kTemporalFsrName = "FSR 3.1";
 #else
