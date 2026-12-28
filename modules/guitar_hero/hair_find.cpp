@@ -289,6 +289,28 @@ FoundHair FindHair(Span skin, const Skeleton& s, const std::function<Image(uint3
     out.report = "no crown of the head found";
     return out;
   }
+  // A mesh with more of the crown than of the face is the hair's: its locks before the face, weighted to the face's
+  // bones, or to others under the head's, are no skin (Claire Walker's made her brown hair "the skin's color"). Unless
+  // nothing else is left to tell the skin by.
+  std::vector<size_t> of_crown(meshes.size()), of_skin(meshes.size());
+  {
+    for (size_t i = 0; i < tris.size(); ++i) {
+      of_crown[tris[i].mesh] += crown[i];
+      of_skin[tris[i].mesh] += skin_of[i];
+    }
+    size_t left_over = 0;
+    for (size_t m = 0; m < meshes.size(); ++m) left_over += of_crown[m] > of_skin[m] ? 0 : of_skin[m];
+    if (left_over >= 6) {
+      for (size_t i = 0; i < tris.size(); ++i) {
+        Triangle& t = tris[i];
+        if (of_crown[t.mesh] <= of_skin[t.mesh]) continue;
+        skin_of[i] = 0;
+        t.head += t.face;  // a ponytail on a bone of its own under the head's
+        t.face = 0;
+      }
+      skins = left_over;
+    }
+  }
   const V3 hair_color = MedianColor(tris, crown);
   const V3 skin_color = skins >= 6 ? MedianColor(tris, skin_of) : V3{999, 0, 0};
   if (Distance(hair_color, skin_color) < 18) {
@@ -347,7 +369,23 @@ FoundHair FindHair(Span skin, const Skeleton& s, const std::function<Image(uint3
     i.hair = i.fits && i.high > eye[1] && i.head / area > 0.15;
     if (i.hair) next.push_back(id);
   }
-  // And the islands of the color that touch one of those (their vertices in the same 4 mm).
+  // What shares its mesh with such hair, a mesh more of the crown than of the face, goes with it whatever its color:
+  // the ribbons on Chun-Li's buns, the other pigtail of Snow Miku. Never what holds the face.
+  std::map<uint32_t, uint32_t> mesh_of;
+  for (const Triangle& t : tris) mesh_of.emplace(t.island, t.mesh);
+  std::set<uint32_t> hair_meshes;
+  for (uint32_t id : next) {
+    if (const uint32_t m = mesh_of.at(id); of_crown[m] > of_skin[m]) hair_meshes.insert(m);
+  }
+  for (auto& [id, i] : islands) {
+    const double area = std::max(i.area, 1e-12);
+    const bool holds_face = i.face / area >= 0.25 || std::popcount(i.crossed) * 4 >= kLines;
+    if (i.fits || holds_face || !hair_meshes.contains(mesh_of.at(id))) continue;
+    i.fits = true;
+    i.hair = i.high > eye[1] && i.head / area > 0.15;
+    if (i.hair) next.push_back(id);
+  }
+  // And the islands that fit and touch one of those (their vertices in the same 4 mm).
   std::map<std::array<int, 3>, std::vector<uint32_t>> cells;
   std::map<uint32_t, std::set<uint32_t>> touching;
   for (size_t mi = 0; mi < meshes.size(); ++mi) {

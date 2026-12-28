@@ -3,7 +3,8 @@
 // hangs from (hair_cloth.h's MakeHairCloth finds it by those). Our own design.
 //
 // The crown's color in its texture, against the face's skin, says what color the hair is; then the mesh's islands (joined
-// by index) that are of that color, hang from the head and reach above the eyes, and those of the color that touch them.
+// by index) that are of that color, hang from the head and reach above the eyes, what shares a mesh with them (ribbons)
+// and what touches them.
 // When unsure, none: a character whose hair is still is as it was, and a scalp that moves is a defect.
 
 #pragma once
