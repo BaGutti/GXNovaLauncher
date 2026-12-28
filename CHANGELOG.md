@@ -5,6 +5,16 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 
 ## Unreleased
 
+- Play looks for missing files of the game first (a folder copied by hand, a tool that extracted part of it): a window
+  says how many are missing and where, and offers to install the game again from the disc image, which replaces its files
+  and leaves the saves and settings alone, or to play anyway. Under RecompLauncher it quits instead, and Set Up installs
+  them again. A game lists its folders and how many files its disc has in each in `game::kGameFolders` (`game_types.h`;
+  none by default, and nothing is looked for). It only counts them: a file whose contents are wrong is not found.
+- The setup step (`--prepare`) installs the game again when files are missing and a copy is given, and refuses a folder
+  that lacks some, saying which.
+- Installing the game over itself asks only for the space it needs, and when it is cancelled the files that were there
+  stay.
+- A dialog may have a third button (`ConfirmDialog::other_label`, X).
 - Settings > General > Background: the picture behind the launcher. The launcher's own (as before), a picture of the
   player's (PNG or JPEG, any size; a copy scaled to 5120x2880 at most is kept in `userdata\launcher`), or the game's own
   art, read from the installed game and said to be of lower resolution. A game lists its art in `game::kBackdropArt`

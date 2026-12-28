@@ -22,6 +22,7 @@
 #include "game.h"
 #include "launcher_log.h"
 #include "launcher_version.h"
+#include "prepare.h"
 #include "ui/backdrop.h"
 #include "ui/board.h"
 #include "ui/gfx.h"
@@ -216,6 +217,44 @@ bool App::RefusePlayWithoutSetup() {
   result_ = Result::kNone;
   start_error_ = t_.gx_setup_missing;
   start_error_code_.clear();
+  return true;
+}
+
+bool App::AsksAboutMissingFiles() {
+  if (missing_files_answered_) return false;
+  const std::filesystem::path root = GameDataRoot(exe_dir_);
+  const MissingFiles files = FindMissingFiles(root);
+  if (!files.missing) return false;
+  Log("Play: %d of the game's %d files are missing from %s (%s)", files.missing, files.total, LogText(root.wstring()).c_str(),
+      files.folders.c_str());
+  char text[1024];
+  std::snprintf(text, sizeof(text), t_.files_missing_text, files.missing, files.total, files.folders.c_str());
+  const auto play = [this] {
+    missing_files_answered_ = true;
+    result_ = Result::kPlay;
+  };
+  // Only the launcher's own assets\ is installed again, not a folder of --game_data_root.
+  if (root != exe_dir_ / "assets") {
+    AskConfirm(t_.files_missing_title, text, t_.files_missing_play, play);
+    return true;
+  }
+  const bool here = ModuleOn(gxnova::Module::kDiscInstall);
+  AskConfirm(t_.files_missing_title, std::string(text) + " " + (here ? t_.files_missing_install : t_.files_missing_setup),
+             here ? t_.files_missing_again : t_.files_missing_quit, [this, here] {
+               if (!here) {
+                 // RecompLauncher offers its Set Up again when the step's marker is not there (prepare.h).
+                 std::error_code ec;
+                 std::filesystem::remove(PreparedMarker(exe_dir_), ec);
+                 result_ = Result::kQuit;
+                 return;
+               }
+               installing_ = reinstalling_ = true;
+               iso_.reset();
+               install_error_.clear();
+               SetStep(InstallStep::kChooseIso);
+             });
+  confirm_.other_label = t_.files_missing_play;
+  confirm_.other = play;
   return true;
 }
 
@@ -932,6 +971,7 @@ void App::FrameContents(ImVec2 size) {
   // Not while the Mods folder is read or a pack added: the game would read enabled.txt before the reading cleans it,
   // or mount a pack being replaced. Play waits for them (PollModPacks starts it), the Play page saying so.
   // An import of characters too: its pack is put in place at its end.
+  if (result_ == Result::kPlay && AsksAboutMissingFiles()) result_ = Result::kNone;
   if (result_ == Result::kPlay && module_->AsksBeforePlay()) result_ = Result::kNone;
   if (result_ == Result::kPlay) module_->PreparePlay();
   if (game::kHasModPacks && result_ == Result::kPlay &&

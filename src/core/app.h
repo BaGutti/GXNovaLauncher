@@ -114,6 +114,9 @@ class App {
   void BackupSavesBeforePlay();
   // Play without the game's files under RecompLauncher (setup_missing_): refused, Home saying why. True when refused.
   bool RefusePlayWithoutSetup();
+  // Play with files of the game missing (install.h, FindMissingFiles): asks first, whether to install the game again
+  // (under RecompLauncher, to quit and set it up there) or to play anyway. True while it asks.
+  bool AsksAboutMissingFiles();
   // Play started the game (main.cpp): until its window shows, the launcher draws "Starting the game…" over its
   // page and takes no input.
   void GameStarted();
@@ -203,6 +206,9 @@ class App {
     // Optional: Cancel's own label ("Not now"; empty: "Cancel"), and what Cancel does besides closing.
     std::string cancel_label;
     std::function<void()> decline;
+    // Optional: a third button between them (X), and what it does.
+    std::string other_label;
+    std::function<void()> other;
     // The buttons: 2 (Cancel and the action), 1 (the action only; B and Escape do nothing) or 0 (none: a step that
     // runs, which its owner closes). `busy`: a turning ring in place of the icon.
     int buttons = 2;
@@ -692,6 +698,9 @@ class App {
   std::string Gigabytes(uint64_t bytes) const;
   std::filesystem::path exe_dir_;
   bool installing_ = false;
+  // The first run's screens to install the game again (AsksAboutMissingFiles): Back leaves them.
+  bool reinstalling_ = false;
+  bool missing_files_answered_ = false;  // Play anyway: not asked again until the launcher opens again
   // Under RecompLauncher (gxnova_mode.h), without the first run: the game's files are not there, so Play waits for the
   // game to be set up in RecompLauncher (Home says so).
   bool setup_missing_ = false;
