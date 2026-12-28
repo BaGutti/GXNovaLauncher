@@ -454,6 +454,11 @@ bool WritePiece(Bytes& out, std::string& report, const PieceKind& kind, const st
       }
     }
     if (owner == sets.size() || (wall_bones && !(std::sqrt(best) <= kWallReach))) continue;
+    if (from_model && std::sqrt(best) > kWallReach) {
+      // A pigtail's end: a wall of the head's would hold it to the head.
+      radius[i] = kLooseRadius;
+      continue;
+    }
     const int bone = sets[owner].first;
     if (head_bones && !head_bones->count(bone)) {
       radius[i] = kLooseRadius;
@@ -950,7 +955,7 @@ HairCloth MakeHairCloth(std::span<const uint8_t> skin, const Skeleton& s, bool c
 
 HairCloth MakeFoundHairCloth(std::span<const uint8_t> skin, const Skeleton& s, const FoundHair& found) {
   constexpr size_t kMostParticles = 800, kMostBytes = 320 * 1024, kFewestFree = 20;
-  constexpr double kLeastReach = 0.05;
+  constexpr double kLeastReach = 0.05, kHangReach = 0.06;
   HairCloth result;
   if (!found.count) {
     result.report = found.report;
@@ -995,7 +1000,8 @@ HairCloth MakeFoundHairCloth(std::span<const uint8_t> skin, const Skeleton& s, c
       if (!found.vertices[m.index][v]) {
         auto main = std::max_element(body.begin(), body.end(), [](const auto& a, const auto& b) { return a.second < b.second; });
         if (on_head(main->first)) {
-          skull.push_back(m.pos[v]);
+          // What is far from the head is an ornament on its hair, nothing to keep the hair out of.
+          if (Sq(m.pos[v] - centre) < 2.25 * found.radius * found.radius) skull.push_back(m.pos[v]);
         } else if (torso.count(main->first)) {
           auto it = std::find_if(sets.begin(), sets.end(), [&](const auto& x) { return x.first == main->first; });
           if (it == sets.end()) it = sets.insert(sets.end(), {main->first, {}});
@@ -1072,6 +1078,17 @@ HairCloth MakeFoundHairCloth(std::span<const uint8_t> skin, const Skeleton& s, c
       return result;
     }
     if (chosen.size() > kMostParticles) continue;
+    // A vertex's rigid share by how far it hangs from the pins, when that says less than its distance off the scalp: a
+    // ponytail falls close behind the neck, within the scalp's sphere, and stayed stiff although its particles moved.
+    std::vector<double> share = blend;
+    for (size_t i = 0; i < verts.size(); ++i) {
+      double nearest = std::numeric_limits<double>::infinity();
+      for (size_t j = 0; j < chosen.size(); ++j) {
+        if (pinned[j]) nearest = std::min(nearest, Sq(verts[i].pos - verts[chosen[j]].pos));
+      }
+      const double hang = std::max(0.0, std::sqrt(nearest) - spacing);
+      share[i] = std::min(share[i], std::clamp(1.0 - hang / kHangReach, kBlendFloor, 1.0));
+    }
     FoundPiece rules;
     rules.head = head;
     // Each vertex's particle (one is within `spacing`), and the particles the triangles join.
@@ -1100,7 +1117,7 @@ HairCloth MakeFoundHairCloth(std::span<const uint8_t> skin, const Skeleton& s, c
       Bytes out;
       for (uint32_t v : {1u, 0u, 0u, 0u}) PutU(out, v);
       std::string report;
-      if (!WritePiece(out, report, kind, held, key, blend, chosen, pinned, worlds, sets, meshes, true, nullptr, {},
+      if (!WritePiece(out, report, kind, held, key, share, chosen, pinned, worlds, sets, meshes, true, nullptr, {},
                       &head_bones, nullptr, &rules)) {
         result.report = found.report + "; nothing of it would move";
         return result;
