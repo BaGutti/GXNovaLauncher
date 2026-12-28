@@ -535,7 +535,7 @@ bool WritePiece(Bytes& out, std::string& report, const PieceKind& kind, const st
       }
     }
     if (owner == sets.size() || (wall_bones && !(std::sqrt(best) <= kWallReach))) continue;
-    if (from_model && std::sqrt(best) > kWallReach) {
+    if (found && std::sqrt(best) > kWallReach) {
       // A pigtail's end: a wall of the head's would hold it to the head.
       radius[i] = kLooseRadius;
       continue;
