@@ -467,6 +467,7 @@ extern "C" __declspec(dllexport) int __cdecl GXNovaRun(const GXNovaStart* start)
       width = work_width;
       height = work_height;
     }
+    launcher::UseBackground(settings.o.background, exe_dir);
     ui::PrefetchBackdrop(width, height);
   }
 

@@ -189,6 +189,11 @@ void App::SettingsBoard(const ImRect& window) {
   if (mods && module_->BoardOverlay(page_, ImRect(ImVec2(list_left, top), ImVec2(window.Max.x - Px(kMargin), bottom)))) {
     return;
   }
+  // General > Background: its gallery over the rows and the panel.
+  if (page_ == Page::kGame && backgrounds_.open) {
+    BackgroundsBoard(ImRect(ImVec2(list_left, top), ImVec2(window.Max.x - Px(kMargin), bottom)));
+    return;
+  }
   // A module off in this mode (gxnova_mode.h: under RecompLauncher, which does it): the section stays, its intro says
   // who does it now, and nothing else is drawn.
   const bool updates_off = page_ == Page::kUpdates && !ModuleOn(gxnova::Module::kUpdates);

@@ -1390,6 +1390,7 @@ Converted Convert(const Source& source, const Ini& ini, const std::string& id, i
   for (const auto& [a, b] : source.sing.phrases) voice.phrases.push_back({map.Ms(a), map.Ms(b)});
   for (const auto& [a, b] : source.sing.star) voice.star.push_back({map.Ms(a), map.Ms(b)});
   voice.beats = beats;
+  const bool animated = voice.notes.empty() && JoinLyricFrames(voice.texts, voice.phrases);
   VocalChart sung = MakeVocalChart(voice);
   if (!sung.sections.empty()) out.parts |= kChartVocals;
   out.vocals_rate = sung.rate;
@@ -1409,7 +1410,18 @@ Converted Convert(const Source& source, const Ini& ini, const std::string& id, i
     }
     return list;
   };
-  std::vector<Lyric> lyrics = timed(source.lyrics, source.vocals);
+  std::vector<Lyric> lyrics;
+  if (animated) {
+    for (const VocalSource::Text& t : voice.texts) {
+      Lyric y;
+      y.start = t.t;
+      y.text = t.text;
+      y.exact = false;
+      lyrics.push_back(std::move(y));
+    }
+  } else {
+    lyrics = timed(source.lyrics, source.vocals);
+  }
 
   // The show.
   ShowSong show;
@@ -1902,6 +1914,10 @@ struct Work {
   }
 };
 
+// The stems that launchers up to 4.4.0 did not read: their songs played without them, and one that cannot be read does
+// not leave its song out.
+bool IsExtraStem(std::string_view stem) { return stem == "keys" || stem == "vocals_2"; }
+
 const FileSpan* FileOf(const Work& w, const char* name) {
   const auto it = w.files.find(name);
   return it == w.files.end() ? nullptr : &it->second;
@@ -1913,7 +1929,7 @@ std::vector<std::pair<std::string, FileSpan>> Stems(const Work& w, std::string& 
   // Keep any future separated audio under launcher user data, outside the song folder, with basenames outside
   // this list and the game's stem list. Play the full song mix unless the player chose to generate the full set.
   static constexpr const char* kStems[] = {"song",    "guitar",  "bass",    "rhythm",  "drums", "drums_1", "drums_2",
-                                           "drums_3", "drums_4", "vocals",  "vocals_1", "crowd"};
+                                           "drums_3", "drums_4", "vocals",  "vocals_1", "vocals_2", "keys", "crowd"};
   static constexpr const char* kKinds[] = {"ogg", "opus", "mp3", "wav"};
   static constexpr const char* kOther[] = {"flac", "m4a", "wma", "aac"};
   std::vector<std::pair<std::string, FileSpan>> out;
@@ -1927,7 +1943,7 @@ std::vector<std::pair<std::string, FileSpan>> Stems(const Work& w, std::string& 
       continue;
     }
     for (const char* ext : kOther) {
-      if (bad.empty() && FileOf(w, (std::string(stem) + "." + ext).c_str())) bad = ext;
+      if (bad.empty() && !IsExtraStem(stem) && FileOf(w, (std::string(stem) + "." + ext).c_str())) bad = ext;
     }
   }
   if (!bad.empty()) return {};
@@ -2103,7 +2119,11 @@ std::string AudioKeyOf(const Work& w) {
       files.push_back({false, std::move(span)});
     }
   } else {
-    for (const auto& [name, span] : w.stems) files.push_back({w.stems.size() > 1 && name.starts_with("drums"), span});
+    // Without the extra stems: a song's record of before is found.
+    const bool several = std::count_if(w.stems.begin(), w.stems.end(), [](const auto& s) { return !IsExtraStem(s.first); }) > 1;
+    for (const auto& [name, span] : w.stems) {
+      if (!IsExtraStem(name)) files.push_back({several && name.starts_with("drums"), span});
+    }
   }
   return AudioKey(files);
 }
@@ -2568,6 +2588,22 @@ void MakeWtde(Work& w, const fs::path& charts, WtdeTools& tools, bool analyze) {
   w.made = std::move(b);
 }
 
+// The extra stems of another sample rate than the song's other files left out, instead of the song.
+void LeaveOtherRates(Work& w) {
+  const auto extra = [](const auto& s) { return IsExtraStem(s.first); };
+  if (w.stems.empty() || extra(w.stems[0]) || std::none_of(w.stems.begin(), w.stems.end(), extra)) return;
+  const auto rate = [](const FileSpan& span) {
+    const std::unique_ptr<AudioFile> file = AudioFile::Open(span);
+    return file ? file->rate() : 0;
+  };
+  const uint32_t first = rate(w.stems[0].second);
+  std::erase_if(w.stems, [&](const auto& s) {
+    if (!extra(s) || rate(s.second) == first) return false;
+    Log("clone hero: %s: its %s has another sample rate: left out", Utf8Of(w.folder).c_str(), s.first.c_str());
+    return true;
+  });
+}
+
 // Then: its chart converted and its audio measured.
 void Make(Work& w, const fs::path& charts, const DrumScan& scan, WtdeTools& tools, bool analyze = false) {
   if (w.reuse) {
@@ -2602,9 +2638,11 @@ void Make(Work& w, const fs::path& charts, const DrumScan& scan, WtdeTools& tool
   Audio audio;
   try {
     std::vector<SongFile> files;
+    LeaveOtherRates(w);
+    const bool bass = std::any_of(w.stems.begin(), w.stems.end(), [](const auto& s) { return s.first == "bass"; });
     for (const auto& [name, span] : w.stems) {
       // A song of one file plays it as its band's track (Make: "song"); the crowd is read for the length only.
-      const double weight = w.stems.size() == 1 ? 0.0 : loudness::StemWeightDb(name);
+      const double weight = w.stems.size() == 1 ? 0.0 : loudness::StemWeightDb(name, bass);
       files.push_back({span, {}, std::isinf(weight) ? -200.0f : float(weight)});
     }
     if (w.rock_band) {
@@ -3877,6 +3915,14 @@ CloneHeroResult ScanCloneHero(const std::vector<fs::path>& roots, const fs::path
 
 CloneHeroResult ScanCloneHero(const std::vector<fs::path>& roots, const fs::path& folder, const CloneHeroScan& how) {
   return ScanSongs(roots, folder, how);
+}
+
+std::string CloneHeroVersions() {
+  std::string out;
+  for (const int v : {kConverterVersion, kRockBandVersion, kWtdeVersion, kAudioMeasureVersion, kWtdeMeasureVersion}) {
+    out += (out.empty() ? "" : ".") + std::to_string(v);
+  }
+  return out;
 }
 
 CloneHeroSurvey SurveyCloneHero(const std::vector<fs::path>& roots, const fs::path& folder,

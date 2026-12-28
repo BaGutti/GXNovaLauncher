@@ -994,6 +994,23 @@ struct Texts {
   const char* native_only;
   const char* launcher_glyphs;
   const char* launcher_glyphs_help;
+  // Settings > General > Background (page_background.cpp).
+  const char* background;
+  const char* background_help;
+  const char* background_choose;
+  const char* background_original;
+  const char* background_own;
+  const char* background_warrior;  // %s: a character
+  const char* background_characters;
+  const char* background_venues;
+  const char* background_original_text;
+  const char* background_own_text;
+  const char* background_art_text;
+  const char* background_another;
+  const char* background_in_use;
+  const char* background_foot;
+  const char* background_unreadable;
+  const char* background_unwritable;
   const char* framerate_warn;
   const char* online_warn;
   const char* vsync_affects;
@@ -1217,6 +1234,15 @@ struct Texts {
   const char* gx_gameinput_by_hand;
   const char* gx_open_game_folder;
   const char* gx_setup_missing;
+  // Play with files of the game missing (App::AsksAboutMissingFiles).
+  const char* files_missing_title;
+  const char* files_missing_text;     // %d: the missing files, %d: the game's, %s: the folders
+  const char* files_missing_install;  // after the text
+  const char* files_missing_setup;    // after the text, under RecompLauncher
+  const char* files_missing_again;
+  const char* files_missing_quit;
+  const char* files_missing_play;
+  const char* files_missing_folder;  // the setup step's (prepare.cpp): %d missing, %d the game's, %s: the folders
   const char* gx_data_title;
   const char* gx_data_text;
   const char* gx_data_action;

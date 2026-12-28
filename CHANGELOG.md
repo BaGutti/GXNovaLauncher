@@ -8,6 +8,53 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 - World Tour: Definitive Edition's characters: the eyes of those with a cube map of their own (Guitar Hero 5's outfits,
   Warriors of Rock's Midori) are no longer white. DLC > Import offers to import them again. A game changes nothing.
 
+## 4.5.0
+
+- Play looks for missing files of the game first (a folder copied by hand, a tool that extracted part of it): a window
+  says how many are missing and where, and offers to install the game again from the disc image, which replaces its files
+  and leaves the saves and settings alone, or to play anyway. Under RecompLauncher it quits instead, and Set Up installs
+  them again. A game lists its folders and how many files its disc has in each in `game::kGameFolders` (`game_types.h`;
+  none by default, and nothing is looked for). It only counts them: a file whose contents are wrong is not found.
+- The setup step (`--prepare`) installs the game again when files are missing and a copy is given, and refuses a folder
+  that lacks some, saying which.
+- Installing the game over itself asks only for the space it needs, and when it is cancelled the files that were there
+  stay.
+- A dialog may have a third button (`ConfirmDialog::other_label`, X).
+- Settings > General > Background: the picture behind the launcher. The launcher's own (as before), a picture of the
+  player's (PNG or JPEG, any size; a copy scaled to 5120x2880 at most is kept in `userdata\launcher`), or the game's own
+  art, read from the installed game and said to be of lower resolution. A game lists its art in `game::kBackdropArt`
+  (`game_types.h`; none by default, and the choice is then without it) and its module reads it (`Module::ReadBackdropArt`).
+  Written as `launcher_background`, only when it is not the launcher's own.
+- Guitar Hero: when Play is pressed and a newer importer converts something of the player's better (a game imported from
+  its disc, GHWT:DE's characters, the player's own songs), a window says what it is and what the new version brings, and
+  offers to convert it before playing (Convert now), to ask the next time the launcher opens (Remind me later) or not to
+  ask until another version (Ignore). A game imported again brings the kinds its import had, and a pack that was off stays
+  off. The own songs are compared in the background after the launcher opens, once for each version when none is behind.
+  Play never waits for any of it. Each entry of `kBumps` says what it brings (`ImportNews`).
+- `Module::AsksBeforePlay`: a module may ask something in a window of its own before the game starts.
+- Guitar Hero: where each game was last imported from is kept (`launcher_import_sources`), for the notice to import it
+  again without asking for its disc image.
+- Guitar Hero: GH5's characters bring the 20 outfits that were left out for being in Warriors of Rock too (Lars 3 and 4,
+  Casey 3 and 4, Clive 2 to 4, Pandora 3 and 4, Eddie 2 to 4, Axel 3 and 4, Judy 4, Izzy 2 to 4, Johnny 3 and 4), as they
+  looked in GH5: 41 looks. A new import (GH5's characters, version 2).
+- Guitar Hero: the character looks past the game's cap (`game::kCharacterImportMaxLooks`) are marked "Left out" in DLC >
+  Import and DLC > Custom > Characters, with how many they are and why. Only the older pages said it.
+- Guitar Hero: the long hair of GHWT:DE's characters moves. Their mods carry no cloth, so the import finds the hair on the
+  model itself (the colors of the crown and of the skin, and what is joined to it) and makes the game's cloth of it; what
+  lies on the scalp or above the eyes stays with the head. A character without hair long enough, or whose hair cannot be
+  told apart, is as before. DLC > Custom > Characters: X on such a character keeps its hair still, or lets it move again
+  (`imported_characters_still`, the ids separated by `|`, read by the game). A new import (GHWT:DE's characters, version 3).
+- Guitar Hero: when the hair that moves shares its material with another mesh of the character, each mesh gets a copy of
+  its own, under another key (the game finds the hair's mesh by it).
+- Guitar Hero, the player's own songs:
+  - `keys`, and `vocals_2` in a song without `vocals`, are listed with the song's stems (they never played). One of
+    them that cannot be read is left out by itself, not the whole song.
+  - The rhythm guitar beside a bass is measured at the level of the band's track, where the game plays it.
+  - Lyrics drawn as an animation (the same words again every few milliseconds, the line growing) become the words as they
+    come, each once, in phrases of their own.
+- Guitar Hero: the video screens of GH Van Halen's Berlin. The zone's textures had a key made with forward slashes, and the
+  band's cameras were not drawn on them (GH Smash Hits' London had the same key, and no screens).
+
 ## 4.4.0
 
 - Guitar Hero, Customize > Highway: the community's dark highway is an entry of the pictures' gallery, after the game's

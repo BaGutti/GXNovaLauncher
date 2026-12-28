@@ -33,6 +33,8 @@ struct GuitarHeroOptions {
   // The Mods tab's Characters section (launcher next, game::kCharacterImport): the imported characters left out of the
   // game, by their id in the definitions (imported_characters_off, '|' between them).
   std::vector<std::string> imported_off;
+  // Those whose hair keeps still, though their import made it move (imported_characters_still, the same way).
+  std::vector<std::string> imported_still;
   // Mods > Instruments and Mods > Stage (GHWoRRecomp 2026-12-02): the imported guitars and basses and the imported
   // venues left out, by their ids (imported_instruments_off, imported_venues_off, '|' between them).
   std::vector<std::string> instruments_off;
@@ -53,6 +55,13 @@ struct GuitarHeroOptions {
   std::string ghwtde_folder;
   // Custom > Songs' folders of Clone Hero songs (UTF-8; launcher_clonehero_folders, '|' between them).
   std::vector<std::string> clonehero_folders;
+  // PLAY's notice of what a newer importer converts better (page_import_notice.cpp): what the player ignored, each with
+  // its version (launcher_import_ignored: "ghm/venues:4", "own-songs:..."); the converters' versions with which no own
+  // song was found behind, which are not compared again (launcher_clonehero_checked); and where each game was last
+  // imported from, to import it again without asking (launcher_import_sources, "id=path").
+  std::vector<std::string> import_ignored;
+  std::string clonehero_checked;
+  std::map<std::string, std::string> import_sources;
   // The downloaded World Tour songs' charts (game::kDlcCharts, dlc_charts.h): the songs the player had converted
   // (launcher_dlc_charts, made again without asking), and those left for later (launcher_dlc_charts_later).
   std::vector<std::string> dlc_charts;

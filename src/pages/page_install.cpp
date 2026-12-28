@@ -1,7 +1,7 @@
 // The first run (GXNova's redesign, WoR-Instalar-1 to -4): Welcome, Choose your ISO (and its checking, valid and
 // invalid states), the extraction, Ready, each a column over the game's picture with the steps in the top bar. The
-// launcher opens on them while the game's files are missing (GameInstalled); the ISO is checked and extracted by
-// install.cpp, off the UI thread.
+// launcher opens on them while the game's files are missing (GameInstalled), and Play from the second one when some are
+// (App::AsksAboutMissingFiles); the ISO is checked and extracted by install.cpp, off the UI thread.
 
 #include <SDL3/SDL_dialog.h>
 
@@ -463,7 +463,7 @@ void App::InstallScreen(ImVec2 size) {
       }
       if (extract || (a_hint && valid)) {
         uint64_t free = FreeSpace(exe_dir_);
-        uint64_t needed = iso_->image.total_bytes + 64ull * 1024 * 1024;
+        uint64_t needed = ExtractionSpace(iso_->image, exe_dir_ / "assets");
         if (free && free < needed) {
           install_error_ = Format(t_.no_space, Gigabytes(needed), Gigabytes(free));
         } else {
@@ -475,7 +475,13 @@ void App::InstallScreen(ImVec2 size) {
         }
       }
       if (PillButton("##back", ImVec2(x + PillWidth(main, t_.extract) + Px(18.0f), y), second, t_.back).pressed || back_pressed) {
-        SetStep(InstallStep::kWelcome);
+        if (reinstalling_) {
+          // The game is there, if not whole: back to Home, where Play asks again.
+          installing_ = reinstalling_ = false;
+          focus_page_ = true;
+        } else {
+          SetStep(InstallStep::kWelcome);
+        }
       }
       break;
     }
@@ -592,12 +598,12 @@ void App::InstallScreen(ImVec2 size) {
         if (profiles::Load().Current()) {
           result_ = Result::kPlay;
         }
-        installing_ = false;
+        installing_ = reinstalling_ = false;
       }
       second.key = PadButton::kX;
       if (PillButton("##review", ImVec2(x + PillWidth(main, t_.nav_play) + Px(18.0f), y), second, t_.review_settings).pressed ||
           x_pressed) {
-        installing_ = false;
+        installing_ = reinstalling_ = false;
         // The settings are not redrawn yet: Home until they are.
         Navigate(Page::kDisplay, false);
       }

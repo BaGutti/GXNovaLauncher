@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cwctype>
 #include <memory>
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -105,6 +106,33 @@ bool GameInstalled(const std::filesystem::path& exe_dir) {
          std::wstring(GetCommandLineW()).find(L"--game_data_root") != std::wstring::npos;
 }
 
+MissingFiles FindMissingFiles(const std::filesystem::path& root) {
+  constexpr std::span<const game::GameFolder> kFolders = game::kGameFolders;
+  constexpr int kNamed = 2;
+  MissingFiles found;
+  std::error_code ec;
+  if (!std::filesystem::is_directory(root, ec)) return found;
+  int folders = 0;
+  for (const game::GameFolder& folder : kFolders) {
+    found.total += folder.files;
+    int files = 0;
+    std::error_code walk;
+    for (std::filesystem::directory_iterator it(root / folder.path, walk), end;
+         !walk && it != end && files < folder.files; it.increment(walk)) {
+      std::error_code file;
+      if (it->is_regular_file(file)) ++files;
+    }
+    if (files >= folder.files) continue;
+    found.missing += folder.files - files;
+    if (++folders > kNamed) continue;
+    std::string name = folder.path;
+    std::replace(name.begin(), name.end(), '/', '\\');
+    found.folders += (folders > 1 ? ", " : "") + name;
+  }
+  if (folders > kNamed) found.folders += "...";
+  return found;
+}
+
 IsoCheck CheckIso(const std::filesystem::path& path) {
   IsoCheck check;
   check.path = path;
@@ -143,6 +171,19 @@ IsoCheck CheckIso(const std::filesystem::path& path) {
 uint64_t FreeSpace(const std::filesystem::path& path) {
   ULARGE_INTEGER available;
   return GetDiskFreeSpaceExW(path.c_str(), &available, nullptr, nullptr) ? available.QuadPart : 0;
+}
+
+uint64_t ExtractionSpace(const iso::Image& image, const std::filesystem::path& destination) {
+  uint64_t needed = 64ull << 20;
+  uint64_t replaced = 0;  // the largest file written beside the one it replaces
+  for (const iso::File& file : image.files) {
+    std::error_code ec;
+    const uint64_t size = std::filesystem::file_size(destination / FromUtf8(file.path), ec);
+    const uint64_t there = ec ? 0 : size;
+    if (!ec) replaced = std::max(replaced, file.size);
+    needed += file.size > there ? file.size - there : 0;
+  }
+  return needed + replaced;
 }
 
 Extraction::~Extraction() { Cancel(); }
@@ -185,6 +226,7 @@ void Extraction::Run(std::filesystem::path iso_path, iso::Image image, std::file
     return a_last != b_last ? b_last : a.offset < b.offset;  // otherwise in disc order, for sequential reads
   });
 
+  // What this extraction made: a file that was there before (the game installed again) stays if it is cancelled.
   std::vector<std::filesystem::path> written;
   std::filesystem::path partial;
   auto undo = [&] {
@@ -274,13 +316,14 @@ void Extraction::Run(std::filesystem::path iso_path, iso::Image image, std::file
     }
     CloseHandle(out.h);
     out.h = INVALID_HANDLE_VALUE;
+    const bool there = std::filesystem::exists(target, ec);
     if (!MoveFileExW(partial.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING)) {
       Fail(Utf8(target.wstring()), GetLastError());
       undo();
       return;
     }
     partial.clear();
-    written.push_back(target);
+    if (!there) written.push_back(target);
   }
   std::lock_guard lock(mutex_);
   progress_.current.clear();

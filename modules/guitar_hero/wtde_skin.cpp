@@ -542,7 +542,7 @@ std::set<uint32_t> WtdeCardTextures(const std::vector<Span>& skins) {
 }
 
 std::vector<uint8_t> WtdeSkinsToGh5(const std::vector<Span>& skins, uint32_t node_key, const std::vector<Mat4>& rebind,
-                                    double ratio) {
+                                    double ratio, bool own_materials) {
   if (skins.empty()) Fail("no skin");
   Parts p = Join(skins);
   std::vector<uint32_t> blends;
@@ -566,6 +566,23 @@ std::vector<uint8_t> WtdeSkinsToGh5(const std::vector<Span>& skins, uint32_t nod
   }
   for (Bytes& e : p.mats) {
     if (hair.count(BE32(e, 0))) PW(e, 0xA8, 9);
+  }
+  if (own_materials) {
+    std::set<uint32_t> used, keys;
+    for (const Bytes& e : p.mats) keys.insert(BE32(e, 0));
+    for (WtdeMesh& m : ordered) {
+      if (used.insert(m.material).second) continue;
+      const auto it = std::find_if(p.mats.begin(), p.mats.end(), [&](const Bytes& e) { return BE32(e, 0) == m.material; });
+      if (it == p.mats.end()) continue;
+      Bytes copy = *it;
+      uint32_t key = m.material;
+      while (!keys.insert(++key).second) {
+      }
+      PW(copy, 0, key);
+      p.mats.push_back(std::move(copy));
+      m.material = key;
+      used.insert(key);
+    }
   }
   const Span d = skins[0];
   const size_t s0 = p.skins[0].scene;
