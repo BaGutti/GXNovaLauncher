@@ -19,6 +19,11 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 - `Module::AsksBeforePlay`: a module may ask something in a window of its own before the game starts.
 - Guitar Hero: where each game was last imported from is kept (`launcher_import_sources`), for the notice to import it
   again without asking for its disc image.
+- Guitar Hero: GH5's characters bring the 20 outfits that were left out for being in Warriors of Rock too (Lars 3 and 4,
+  Casey 3 and 4, Clive 2 to 4, Pandora 3 and 4, Eddie 2 to 4, Axel 3 and 4, Judy 4, Izzy 2 to 4, Johnny 3 and 4), as they
+  looked in GH5: 41 looks. A new import (GH5's characters, version 2).
+- Guitar Hero: the character looks past the game's cap (`game::kCharacterImportMaxLooks`) are marked "Left out" in DLC >
+  Import and DLC > Custom > Characters, with how many they are and why. Only the older pages said it.
 
 ## 4.4.0
 

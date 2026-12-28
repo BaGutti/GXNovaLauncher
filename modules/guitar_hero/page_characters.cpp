@@ -342,6 +342,36 @@ void GuitarHero::SetLooksOn(const std::vector<std::string>& ids, bool on) {
   Changed();
 }
 
+const std::set<std::string>& GuitarHero::LooksLeftOut() {
+  // As the game reads them (GHWoRRecomp's src/imported_characters.cpp, kOurArchives).
+  static constexpr SourceGame kOrder[] = {SourceGame::kGh3, SourceGame::kGha, SourceGame::kGhwt, SourceGame::kGhm,
+                                          SourceGame::kGhsh, SourceGame::kGh5, SourceGame::kBh, SourceGame::kGhvh,
+                                          SourceGame::kGhwtde};
+  const double now = ImGui::GetTime();
+  if (looks_left_out_at_ >= 0.0 && now - looks_left_out_at_ < 0.5) return looks_left_out_;
+  looks_left_out_at_ = now;
+  looks_left_out_.clear();
+  const int most = game::kCharacterImportMaxLooks;
+  if (most <= 0 || !character_sources_ || !mod_packs_) return looks_left_out_;
+  const std::set<std::string_view> off(own_.imported_off.begin(), own_.imported_off.end());
+  int on = 0;
+  for (const SourceGame game : kOrder) {
+    const std::string folder = PackFolderName(game);
+    if (std::none_of(mod_packs_->packs.begin(), mod_packs_->packs.end(),
+                     [&](const ModPack& p) { return p.on && p.folder == folder; })) {
+      continue;
+    }
+    for (const CharacterSource& s : *character_sources_) {
+      if (s.game != game) continue;
+      for (const ImportedLook& l : s.looks) {
+        if (l.id.empty() || off.contains(l.id)) continue;
+        if (++on > most) looks_left_out_.insert(l.id);
+      }
+    }
+  }
+  return looks_left_out_;
+}
+
 void GuitarHero::PollCharacters() {
   if (!game::kCharacterImport || !game::kHasModPacks) {
     return;
