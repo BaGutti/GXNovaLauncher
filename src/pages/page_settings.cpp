@@ -1150,6 +1150,16 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
       row.apply = [&o](int index) { o.ambient_occlusion = index; };
       push(std::move(row));
     }
+    // A ray tracing row that is on without the switch the game's rays need (game::kRayTracingNeeds) says so.
+    auto rays_need = [&](OptionRow& row) {
+      if (!game::kRayTracingNeeds) return;
+      for (size_t j = 0; j < game::kToggles.size(); ++j) {
+        if (std::string_view(game::kToggles[j].cvar) != game::kRayTracingNeeds || o.toggles[j]) continue;
+        char needs[160];
+        std::snprintf(needs, sizeof(needs), t_.screen_effects_needs, own.toggles[j * 2]);
+        row.warn = needs;
+      }
+    };
     // Its rays through the scene (native_x_renderer_ao_rays), locked while the occlusion is the game's own.
     if (game::kAmbientOcclusionRays && o.native) {
       OptionRow row;
@@ -1168,6 +1178,7 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
         row.sub = t_.ambient_occlusion_rays_needs;
       }
       row.apply = [&o](int index) { o.ambient_occlusion_rays = index == 1; };
+      if (o.ambient_occlusion_rays && !row.locked) rays_need(row);
       row.child = true;  // under Ambient occlusion
       push(std::move(row));
     }
@@ -1184,6 +1195,7 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
       row.index = o.reflections ? 1 : 0;
       row.default_index = 0;
       row.apply = [&o](int index) { o.reflections = index == 1; };
+      if (o.reflections) rays_need(row);
       push(std::move(row));
     }
     // The bounced light by rays (native_x_renderer_bounced_light).
@@ -1199,6 +1211,7 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
       row.index = std::clamp(o.bounced_light, 0, 4);
       row.default_index = 0;
       row.apply = [&o](int index) { o.bounced_light = index; };
+      if (o.bounced_light > 0) rays_need(row);
       push(std::move(row));
     }
     // The ray-traced shadows (native_x_renderer_ray_shadows).
@@ -1214,6 +1227,28 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
       row.index = o.ray_shadows ? 1 : 0;
       row.default_index = 0;
       row.apply = [&o](int index) { o.ray_shadows = index == 1; };
+      if (o.ray_shadows) rays_need(row);
+      push(std::move(row));
+    }
+    // How many rays they send (native_x_renderer_ray_quality), locked while none is on.
+    if (game::kRayQuality && o.native) {
+      OptionRow row;
+      row.id = "ray_quality";
+      row.title = t_.ray_quality;
+      row.sub = t_.ray_quality_hint;
+      row.help = t_.ray_quality_help;
+      row.values = {t_.sharpness_low, t_.sharpness_medium, t_.sharpness_high, "Ultra"};
+      row.index = std::clamp(o.ray_quality, 0, 3);
+      row.default_index = 3;
+      if (!o.reflections && o.bounced_light == 0 && !o.ray_shadows &&
+          !(o.ambient_occlusion_rays && o.ambient_occlusion > 0)) {
+        row.locked = true;
+        row.locked_value = row.values[size_t(row.index)];
+        row.sub = t_.ray_quality_needs;
+      } else {
+        rays_need(row);
+      }
+      row.apply = [&o](int index) { o.ray_quality = index; };
       push(std::move(row));
     }
     // The dust in the 3D view's lights (native_x_renderer_dust).

@@ -111,6 +111,7 @@ void ResetGraphics(Options& o) {
   o.reflections = defaults.reflections;
   o.bounced_light = defaults.bounced_light;
   o.ray_shadows = defaults.ray_shadows;
+  o.ray_quality = defaults.ray_quality;
   o.dust = defaults.dust;
   o.smoke = defaults.smoke;
   o.lens_blur = defaults.lens_blur;
@@ -786,6 +787,13 @@ Options OptionsFromConfig(const Config& c, unsigned primary_dpi) {
   }
   if (game::kReflections) o.reflections = GetDouble(c, "native_x_renderer_reflections", 0.0) > 0.0;
   if (game::kRayShadows) o.ray_shadows = GetDouble(c, "native_x_renderer_ray_shadows", 0.0) > 0.0;
+  if (game::kRayQuality) {
+    const std::string quality = GetString(c, "native_x_renderer_ray_quality");
+    o.ray_quality = 3;  // all the rays, also for a value it does not know
+    for (int i = 0; i < 4; ++i) {
+      if (quality == kRayQualities[i]) o.ray_quality = i;
+    }
+  }
   if (game::kDust) {
     const double dust = GetDouble(c, "native_x_renderer_dust", 0.0);
     o.dust = dust <= 0.0 ? 0 : dust < 1.5 ? 1 : 2;
@@ -1420,6 +1428,7 @@ void ReloadGameRows(Settings& s) {
   s.o.reflections = read.reflections;
   s.o.bounced_light = read.bounced_light;
   s.o.ray_shadows = read.ray_shadows;
+  s.o.ray_quality = read.ray_quality;
   s.o.dust = read.dust;
   s.o.smoke = read.smoke;
   s.o.lens_blur = read.lens_blur;
@@ -1703,6 +1712,9 @@ bool SaveOptions(const Settings& s) {
       f << "native_x_renderer_bounced_light = " << strength << "\n";
     }
     if (game::kRayShadows) f << "native_x_renderer_ray_shadows = " << (o.ray_shadows ? "1.0" : "0.0") << "\n";
+    if (game::kRayQuality) {
+      f << "native_x_renderer_ray_quality = \"" << kRayQualities[std::clamp(o.ray_quality, 0, 3)] << "\"\n";
+    }
     if (game::kDust) f << "native_x_renderer_dust = " << o.dust << ".0" << "\n";
     if (game::kSmoke) f << "native_x_renderer_smoke = " << (o.smoke == 2 ? "1.0" : o.smoke == 1 ? "0.5" : "0.0") << "\n";
     if (game::kSoftBloom) {

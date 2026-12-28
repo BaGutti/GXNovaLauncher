@@ -397,6 +397,12 @@ inline constexpr bool kReflections = false;
 inline constexpr bool kBouncedLight = false;
 // A Ray-traced shadows row (NativeXRenderer's native_x_renderer_ray_shadows, its D-next-17).
 inline constexpr bool kRayShadows = false;
+// A Ray tracing quality row after them (NativeXRenderer's native_x_renderer_ray_quality, its D-next-33): how many rays
+// they send. False: no row, and the options file gains no key.
+inline constexpr bool kRayQuality = false;
+// The cvar of the switch of kToggles without which the ray tracing does nothing; while it is off the ray tracing's rows
+// say so. Null: none.
+inline constexpr const char* kRayTracingNeeds = nullptr;
 // A Dust in the lights row (NativeXRenderer's native_x_renderer_dust, its D-next-22).
 inline constexpr bool kDust = false;
 // A Smoke in the lights row (NativeXRenderer's native_x_renderer_smoke, its D-next-23), which needs the ambient occlusion.

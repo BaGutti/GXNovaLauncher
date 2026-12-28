@@ -61,6 +61,9 @@ inline constexpr int kAmbientOcclusionRayCount = 4;
 // the renderer's most, a brightly lit stage turned white. The game's own menu has the same (src/settings_menu.cpp).
 inline constexpr double kBouncedLightStep = 0.75;
 
+// native_x_renderer_ray_quality's values.
+inline constexpr const char* kRayQualities[] = {"low", "medium", "high", "ultra"};
+
 // DLSS's model (Settings > Graphics > Upscaling > DLSS model, launcher 3.24, game::kHasDlssModel; NativeXRenderer's
 // native_x_renderer_dlss_model, D156): Transformer, NVIDIA's own choice for each mode (render preset 0), Transformer K,
 // the first Transformer model in every mode (preset K, launcher 3.26: NVIDIA's own choice is K for DLAA, Quality and
@@ -202,6 +205,7 @@ struct Options {
   // native_x_renderer_bounced_light (game::kBouncedLight): 0 off, 1..4 its level, each kBouncedLightStep of strength.
   int bounced_light = 0;
   bool ray_shadows = false;  // native_x_renderer_ray_shadows (game::kRayShadows): 1 or 0
+  int ray_quality = 3;       // native_x_renderer_ray_quality (game::kRayQuality): kRayQualities' index
   int dust = 0;              // native_x_renderer_dust (game::kDust): 0 off, 1 low, 2 high
   int smoke = 0;             // native_x_renderer_smoke (game::kSmoke): 0 off, 1 low (0.5), 2 high (1.0)
   int soft_bloom = 0;        // native_x_renderer_bloom (game::kSoftBloom): 0 off, 1 low (1.0), 2 high (1.5)
