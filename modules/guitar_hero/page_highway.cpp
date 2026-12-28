@@ -1,6 +1,6 @@
 // The Mods tab's Highway section (launcher 3.30, Gustavo's "mods-galeria" mockup; game::kHighwayPreview): the preview of
 // the note highway at the rows' right, drawn from the installed game's own textures (no file of the game is shipped),
-// and the gallery of the player's pictures over it: All (Original, Random and the folder's pictures), Favorites (Random
+// and the gallery of the player's pictures over it: All (Original, Random, Dark and the folder's pictures), Favorites (Random
 // among them and the favorites) and Recent, a tall preview of the picture in focus, A uses it, X marks a favorite, Y
 // gives it its own darkening, LB / RB change the list, B closes it unchanged. highway.h reads the textures and the
 // pictures.
@@ -70,13 +70,22 @@ std::string DimName(const Texts& t, const GuitarHeroTexts& own, std::string_view
   return std::string(value) + " %";
 }
 
-// The gallery's tiles: "" Original, kHighwayRandom Random, or a picture's name.
+// The gallery's own entries, which are no picture of the folder: Original, Random and Dark.
+bool IsOwnEntry(std::string_view tile) { return tile.empty() || tile == kHighwayRandom || tile == kHighwayDark; }
+
+// The picture a highway is drawn with: none until its texture is read, but Dark, which has none.
+std::string_view Drawn(const highway::Texture* texture, std::string_view picture) {
+  return texture || picture == kHighwayDark ? picture : std::string_view();
+}
+
+// The gallery's tiles: "" Original, kHighwayRandom Random, kHighwayDark Dark, or a picture's name.
 std::vector<std::string> Tiles(const GuitarHeroOptions& own, const highway::Pictures& pictures, int filter) {
   std::vector<std::string> tiles;
   const auto& list = pictures.List();
   if (filter == 0) {
     tiles.push_back("");
     tiles.push_back(kHighwayRandom);
+    if (game::kHighwayGallery.dark_entry) tiles.push_back(kHighwayDark);
     for (const highway::Picture& p : list) {
       if (!IsHighwayHidden(own, p.name)) tiles.push_back(p.name);
     }
@@ -110,6 +119,7 @@ std::string GuitarHero::HighwayImageLabel() const {
   const std::string& image = own_.highway_image;
   if (image.empty()) return gt().highway_original;
   if (image == kHighwayRandom) return gt().highway_random;
+  if (image == kHighwayDark) return gt().highway_dark;
   // GXNova: as the gallery names it (no extension, an imported one's game apart).
   if (!app_.old_pages_) {
     std::string name = image;
@@ -137,7 +147,9 @@ highway::Look GuitarHero::HighwayLook(std::string_view picture) const {
   }
   look.opacity = float(Percent(o, g.opacity_cvar));
   look.dark = g.style_cvar && g.dark_style && ChoiceValue(o, g.style_cvar) == g.dark_style;
-  if (!picture.empty() && highway_pictures_) {
+  if (picture == kHighwayDark) {
+    look.brightness = 0.0f;  // the game's own texture, black
+  } else if (!picture.empty() && highway_pictures_) {
     const int at = highway_pictures_->Find(picture);
     const float luminance = at >= 0 ? highway_pictures_->List()[size_t(at)].luminance : 0.0f;
     std::string dim = HighwayImageDim(own_, picture);
@@ -182,8 +194,8 @@ void GuitarHero::PollHighwayFolder() {
   }
   if (chosen && !chosen->empty() && *chosen != own_.highway_folder) {
     own_.highway_folder = *chosen;
-    // A picture of the other folder is not in this one: the game's own until one is chosen (Random stays).
-    if (own_.highway_image != kHighwayRandom) own_.highway_image.clear();
+    // A picture of the other folder is not in this one: the game's own until one is chosen (Random and Dark stay).
+    if (!IsOwnEntry(own_.highway_image)) own_.highway_image.clear();
     Changed();
   }
 }
@@ -365,14 +377,14 @@ void GuitarHero::HighwayPanel(const ImRect& rect) {
       }
     }
     picture = pool.empty() ? std::string() : pool[size_t(ImGui::GetTime() / 3.0) % pool.size()];
-  } else if (!picture.empty() && (highway_pictures_->Find(picture) < 0 || IsHighwayHidden(own_, picture))) {
+  } else if (!IsOwnEntry(picture) && (highway_pictures_->Find(picture) < 0 || IsHighwayHidden(own_, picture))) {
     picture.clear();  // not in the folder: the game shows its own
   }
   const highway::Texture* texture = picture.empty() ? nullptr : highway_pictures_->Large(picture);
   if (highway_game_->Failed() || GameFilesFolder(exe_dir_).empty()) {
     DrawParagraph(kCaption, ImVec2(area.Min.x, area.GetCenter().y - Px(10.0f)), area.GetWidth(), 1.4f, col::kTextMuted,
                   gt().preview_no_game);
-  } else if (!picture.empty() && !texture) {
+  } else if (!IsOwnEntry(picture) && !texture) {
     // The picture still being read: the highway's place empty for these frames.
     DrawHighway(area, nullptr, HighwayLook({}), 10.0f);
   } else {
@@ -552,7 +564,7 @@ void GuitarHero::HighwayGalleryWindow() {
       if (give_focus && tile == want) ImGui::SetKeyboardFocusHere();
       ItemState state = Item("##tile", r);
       ImGui::PopID();
-      const int at = tile.empty() || tile == kHighwayRandom ? -1 : pictures.Find(tile);
+      const int at = IsOwnEntry(tile) ? -1 : pictures.Find(tile);
       const highway::Picture* picture = at >= 0 ? &list[size_t(at)] : nullptr;
       // Its face.
       if (tile.empty()) {
@@ -562,6 +574,9 @@ void GuitarHero::HighwayGalleryWindow() {
         FillRect(r, Fade(col::kFocus, 0.03f), 8.0f);
         DashedRect(r, col::kDashed, 8.0f);
         DrawIcon(Icon::kRefresh, ImVec2(r.GetCenter().x - Px(9.0f), r.GetCenter().y - Px(9.0f)), 18.0f, col::kTextMuted);
+      } else if (tile == kHighwayDark) {
+        FillRect(r, IM_COL32(0, 0, 0, 255), 8.0f);
+        StrokeRect(r, col::kHairline, 8.0f);
       } else if (picture && picture->thumbnail.id) {
         DrawRoundedTexture(picture->thumbnail.id, r, 8.0f);
       } else {
@@ -613,7 +628,7 @@ void GuitarHero::HighwayGalleryWindow() {
       if (state.pressed && !(picture && picture->unreadable)) {
         if (tile == kHighwayRandom) {
           own_.highway_random_favorites = gallery_.filter == 1;
-        } else if (!tile.empty()) {
+        } else if (!IsOwnEntry(tile)) {
           AddHighwayRecent(own_, tile);
         }
         own_.highway_image = tile;
@@ -657,7 +672,7 @@ void GuitarHero::HighwayGalleryWindow() {
     const highway::Texture* texture = picture.empty() ? nullptr : pictures.Large(picture);
     if (highway_game_->Ready()) {
       ImGui::GetWindowDrawList()->PushClipRect(preview.Min, preview.Max, true);
-      DrawHighway(preview, texture, HighwayLook(texture ? std::string_view(picture) : std::string_view()), 10.0f);
+      DrawHighway(preview, texture, HighwayLook(Drawn(texture, picture)), 10.0f);
       ImGui::GetWindowDrawList()->PopClipRect();
     }
     StrokeRect(preview, col::kHairline, 10.0f);
@@ -674,6 +689,9 @@ void GuitarHero::HighwayGalleryWindow() {
     } else if (*shown == kHighwayRandom) {
       name = gt().highway_random;
       rest = std::string(" \xC2\xB7 ") + (gallery_.filter == 1 ? gt().gallery_random_favorites : gt().gallery_random_all);
+    } else if (*shown == kHighwayDark) {
+      name = gt().highway_dark;
+      rest = std::string(" \xC2\xB7 ") + gt().gallery_dark;
     } else {
       name = *shown;
       const int at = pictures.Find(*shown);
@@ -705,7 +723,7 @@ void GuitarHero::HighwayGalleryWindow() {
   // X: a favorite; Y: its own darkening (as every picture's, off, automatic, 90 % to 40 %); B: closed unchanged.
   if (!first && shown) {
     const std::string tile = *shown;
-    const bool picture = !tile.empty() && tile != kHighwayRandom && pictures.Find(tile) >= 0;
+    const bool picture = !IsOwnEntry(tile) && pictures.Find(tile) >= 0;
     if (picture && ButtonPressed(PadButton::kX)) {
       ToggleHighwayFavorite(own_, tile);
       Changed();
@@ -771,7 +789,7 @@ std::string GuitarHero::ShownHighwayPicture() const {
       }
     }
     picture = pool.empty() ? std::string() : pool[size_t(ImGui::GetTime() / 3.0) % pool.size()];
-  } else if (!picture.empty() && (highway_pictures_->Find(picture) < 0 || IsHighwayHidden(own_, picture))) {
+  } else if (!IsOwnEntry(picture) && (highway_pictures_->Find(picture) < 0 || IsHighwayHidden(own_, picture))) {
     picture.clear();
   }
   return picture;
@@ -790,7 +808,7 @@ void GuitarHero::HighwayPreviewBoard(const ImRect& rect) {
                   area.GetWidth() - Px(40.0f), 1.4f, ink::kWarmQuiet, gt().preview_no_game);
   } else {
     draw->PushClipRect(area.Min, area.Max, true);
-    DrawHighway(area, texture, HighwayLook(texture ? std::string_view(picture) : std::string_view()), 14.0f);
+    DrawHighway(area, texture, HighwayLook(Drawn(texture, picture)), 14.0f);
     draw->PopClipRect();
   }
   PictureChip(rect.Min.x + Px(20.0f), rect.Min.y + Px(32.0f),
@@ -801,6 +819,8 @@ void GuitarHero::HighwayPreviewBoard(const ImRect& rect) {
       name = gt().highway_original;
     } else if (own_.highway_image == kHighwayRandom) {
       name = gt().highway_random;
+    } else if (own_.highway_image == kHighwayDark) {
+      name = gt().highway_dark;
     } else {
       SplitPictureName(own_.highway_image, name, game);
     }
@@ -866,7 +886,7 @@ void GuitarHero::HighwayGalleryBoard(const ImRect& area) {
   {
     int recent = 0;
     for (const std::string& name : own_.highway_recent) recent += pictures.Find(name) >= 0 && !IsHighwayHidden(own_, name);
-    int all = 2;
+    int all = game::kHighwayGallery.dark_entry ? 3 : 2;
     for (const highway::Picture& p : list) all += IsHighwayHidden(own_, p.name) ? 0 : 1;
     const std::string labels[3] = {gt().gx_gallery_all, gt().gx_gallery_favorites, gt().gx_gallery_recent};
     const int counts[3] = {all, favorites, recent};
@@ -980,7 +1000,7 @@ void GuitarHero::HighwayGalleryBoard(const ImRect& area) {
       if (give_focus && tile == want) ImGui::SetKeyboardFocusHere();
       const ItemState state = Item("##tile", r);
       ImGui::PopID();
-      const int at = tile.empty() || tile == kHighwayRandom ? -1 : pictures.Find(tile);
+      const int at = IsOwnEntry(tile) ? -1 : pictures.Find(tile);
       const highway::Picture* picture = at >= 0 ? &list[size_t(at)] : nullptr;
       ImDrawList* draw = ImGui::GetWindowDrawList();  // the tiles' list: clipped with them
       const bool in_use = tile == own_.highway_image &&
@@ -1009,6 +1029,10 @@ void GuitarHero::HighwayGalleryBoard(const ImRect& area) {
                     "<path d='M2 6h1.9c1.5 0 2.9.9 3.6 2.2'/><path d='M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8'/>"
                     "<path d='m18 14 4 4-4 4'/>",
                     ImVec2(pic.GetCenter().x - Px(20.0f), pic.GetCenter().y - Px(20.0f)), 40.0f, col::kAccent, 2.0f);
+      } else if (tile == kHighwayDark) {
+        name = gt().highway_dark;
+        FillRect(pic, Hex(0x000000), 10.0f);
+        StrokeRect(pic, Hex(0xFFFFFF, 30), 10.0f);
       } else {
         SplitPictureName(tile, name, game);
         if (picture && picture->thumbnail.id) {
@@ -1050,7 +1074,7 @@ void GuitarHero::HighwayGalleryBoard(const ImRect& area) {
       if (state.pressed && !(picture && picture->unreadable)) {
         if (tile == kHighwayRandom) {
           own_.highway_random_favorites = gallery_.filter == 1;
-        } else if (!tile.empty()) {
+        } else if (!IsOwnEntry(tile)) {
           AddHighwayRecent(own_, tile);
         }
         own_.highway_image = tile;
@@ -1077,7 +1101,7 @@ void GuitarHero::HighwayGalleryBoard(const ImRect& area) {
   ui::DrawPanel(panel, 24.0f);
   const ImRect inner(ImVec2(panel.Min.x + Px(28.0f), panel.Min.y + Px(28.0f)), ImVec2(panel.Max.x - Px(28.0f), panel.Max.y - Px(26.0f)));
   const std::string tile = shown ? *shown : own_.highway_image;
-  const bool is_picture = !tile.empty() && tile != kHighwayRandom && pictures.Find(tile) >= 0;
+  const bool is_picture = !IsOwnEntry(tile) && pictures.Find(tile) >= 0;
   {
     const float h = Px(400.0f);
     const float w = (inner.GetWidth() - Px(16.0f)) * 0.5f;
@@ -1097,7 +1121,7 @@ void GuitarHero::HighwayGalleryBoard(const ImRect& area) {
       shown_picture = tile;
     }
     const highway::Texture* texture = shown_picture.empty() ? nullptr : pictures.Large(shown_picture);
-    FillRect(left, Hex(0x140E0C), 12.0f);
+    FillRect(left, tile == kHighwayDark ? Hex(0x000000) : Hex(0x140E0C), 12.0f);
     if (texture && texture->id) {
       DrawRoundedTexture(texture->id, left, 12.0f);
     } else if (tile.empty()) {
@@ -1107,7 +1131,8 @@ void GuitarHero::HighwayGalleryBoard(const ImRect& area) {
     FillRect(right, Hex(0x140E0C), 12.0f);
     if (highway_game_->Ready()) {
       draw->PushClipRect(right.Min, right.Max, true);
-      DrawHighway(right, texture, HighwayLook(texture ? std::string_view(shown_picture) : std::string_view()), 12.0f);
+      DrawHighway(right, texture, HighwayLook(tile == kHighwayDark ? std::string_view(tile) : Drawn(texture, shown_picture)),
+                  12.0f);
       draw->PopClipRect();
     }
     PictureChip(left.Min.x + Px(10.0f), left.Min.y + Px(20.0f), gt().gx_gallery_picture, Hex(0x000000, 160), ink::kWhite);
@@ -1118,6 +1143,8 @@ void GuitarHero::HighwayGalleryBoard(const ImRect& area) {
       name = gt().highway_original;
     } else if (tile == kHighwayRandom) {
       name = gt().highway_random;
+    } else if (tile == kHighwayDark) {
+      name = gt().highway_dark;
     } else {
       SplitPictureName(tile, name, game);
     }
@@ -1131,6 +1158,7 @@ void GuitarHero::HighwayGalleryBoard(const ImRect& area) {
     y += LineHeight(kName) + Px(4.0f);
     std::string source = tile.empty() ? gt().gallery_original
                          : tile == kHighwayRandom ? (gallery_.filter == 1 ? gt().gallery_random_favorites : gt().gallery_random_all)
+                         : tile == kHighwayDark ? gt().gallery_dark
                          : game.empty()        ? std::string(gt().gx_gallery_your_folder)
                          : game == "World Tour" ? std::string("Guitar Hero World Tour")
                                                 : std::string("Guitar Hero: ") + game;
@@ -1176,7 +1204,7 @@ void GuitarHero::HighwayGalleryBoard(const ImRect& area) {
         if (k == 0 && shown) {
           if (tile == kHighwayRandom) {
             own_.highway_random_favorites = gallery_.filter == 1;
-          } else if (!tile.empty()) {
+          } else if (!IsOwnEntry(tile)) {
             AddHighwayRecent(own_, tile);
           }
           own_.highway_image = tile;

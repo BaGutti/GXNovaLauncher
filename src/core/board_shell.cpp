@@ -284,8 +284,31 @@ void App::ConfirmWindow(ImVec2 size) {
     const float height = Px(49.0f + 72.0f + 26.0f) + title_height + (text_height > 0.0f ? Px(14.0f) + text_height : 0.0f) +
                          buttons_height;
     const ImVec2 middle = window.GetCenter();
-    ImRect card(Snap(ImVec2(middle.x - Px(400.0f), middle.y - height * 0.5f)),
-                Snap(ImVec2(middle.x + Px(400.0f), middle.y + height * 0.5f)));
+    // The buttons first: three with long words may need a wider card.
+    const bool with_cancel = confirm_.buttons >= 2;
+    const bool with_other = with_cancel && !confirm_.other_label.empty();
+    PillSpec cancel_spec;
+    cancel_spec.has_key = true;
+    cancel_spec.key = PadButton::kB;
+    PillSpec other_spec;
+    other_spec.has_key = true;
+    other_spec.key = PadButton::kX;
+    PillSpec accept_spec;
+    accept_spec.look = PillLook::kPrimary;
+    accept_spec.glow = true;
+    accept_spec.pad = 32.0f;
+    accept_spec.font = 22.0f;
+    accept_spec.has_key = true;
+    accept_spec.key = PadButton::kA;
+    // The main one has the ring while nothing shows the focus (Enter presses it).
+    accept_spec.halo = !GImGui->NavCursorVisible;
+    const std::string cancel_label = confirm_.cancel_label.empty() ? std::string(t_.cancel) : confirm_.cancel_label;
+    const float cancel_width = with_cancel ? PillWidth(cancel_spec, cancel_label) + Px(18.0f) : 0.0f;
+    const float other_width = with_other ? PillWidth(other_spec, confirm_.other_label) + Px(18.0f) : 0.0f;
+    const float accept_width = confirm_.buttons > 0 ? PillWidth(accept_spec, confirm_.action) : 0.0f;
+    const float half = std::max(Px(400.0f), (cancel_width + other_width + accept_width) * 0.5f + padding);
+    ImRect card(Snap(ImVec2(middle.x - half, middle.y - height * 0.5f)),
+                Snap(ImVec2(middle.x + half, middle.y + height * 0.5f)));
     DrawShadow(card, 28.0f, 40.0f, 120.0f, Hex(0x000000, 179));
     // Not the design's #0B0B0C: over the picture that gives #0D0B0C, which something outside the launcher turns black on
     // some PCs (palette.h, kGhostFill).
@@ -302,10 +325,11 @@ void App::ConfirmWindow(ImVec2 size) {
       DrawIcon(confirm_.icon, ImVec2(disc.x - Px(17.0f), disc.y - Px(17.0f)), 34.0f, col::kAccent, 2.0f);
     }
     y += Px(72.0f + 26.0f);
-    y += DrawParagraph(kTitle, ImVec2(card.Min.x + padding, y), inner, 1.2f, col::kText, confirm_.title, true, 0.5f);
+    const float text_x = middle.x - inner * 0.5f;
+    y += DrawParagraph(kTitle, ImVec2(text_x, y), inner, 1.2f, col::kText, confirm_.title, true, 0.5f);
     if (text_height > 0.0f) {
       y += Px(14.0f);
-      y += DrawParagraph(kText, ImVec2(card.Min.x + padding, y), inner, 1.5f, Hex(0xCFC4BE), confirm_.text, true, 0.5f);
+      y += DrawParagraph(kText, ImVec2(text_x, y), inner, 1.5f, Hex(0xCFC4BE), confirm_.text, true, 0.5f);
     }
     y += Px(36.0f);
     // No buttons: a step that runs; its owner changes or closes the dialog. The veil and the keys do nothing meanwhile.
@@ -316,35 +340,23 @@ void App::ConfirmWindow(ImVec2 size) {
       ImGui::PopStyleVar(3);
       return;
     }
-    const bool with_cancel = confirm_.buttons >= 2;
-    PillSpec cancel_spec;
-    cancel_spec.has_key = true;
-    cancel_spec.key = PadButton::kB;
-    PillSpec accept_spec;
-    accept_spec.look = PillLook::kPrimary;
-    accept_spec.glow = true;
-    accept_spec.pad = 32.0f;
-    accept_spec.font = 22.0f;
-    accept_spec.has_key = true;
-    accept_spec.key = PadButton::kA;
-    // The main one has the ring while nothing shows the focus (Enter presses it).
-    accept_spec.halo = !GImGui->NavCursorVisible;
-    const std::string cancel_label = confirm_.cancel_label.empty() ? std::string(t_.cancel) : confirm_.cancel_label;
-    const float cancel_width = with_cancel ? PillWidth(cancel_spec, cancel_label) + Px(18.0f) : 0.0f;
-    const float accept_width = PillWidth(accept_spec, confirm_.action);
-    const float x = middle.x - (cancel_width + accept_width) * 0.5f;
+    const float x = middle.x - (cancel_width + other_width + accept_width) * 0.5f;
     bool cancel = with_cancel && PillButton("##confirm_cancel", ImVec2(x, y), cancel_spec, cancel_label).pressed;
     if (first && with_cancel) {
-      ImGui::SetKeyboardFocusHere();
+      ImGui::SetKeyboardFocusHere(with_other ? 1 : 0);  // the main button, past the third one
     }
-    bool accept = PillButton("##confirm_action", ImVec2(x + cancel_width, y), accept_spec, confirm_.action).pressed;
+    bool other = with_other && PillButton("##confirm_other", ImVec2(x + cancel_width, y), other_spec, confirm_.other_label).pressed;
+    bool accept =
+        PillButton("##confirm_action", ImVec2(x + cancel_width + other_width, y), accept_spec, confirm_.action).pressed;
     if (first && !with_cancel) {
       ImGui::SetItemDefaultFocus();
     }
     std::vector<Hint> hints = {{HintKey::kA, confirm_.action.c_str()}};
+    if (with_other) hints.push_back({HintKey::kX, confirm_.other_label.c_str()});
     if (with_cancel) hints.push_back({HintKey::kB, cancel_label.c_str()});
     const BarPress press = BottomBar(window, hints, 72.0f, 30.0f, false);
     if (press.pressed && press.key == HintKey::kA) accept = true;
+    if (with_other && ((press.pressed && press.key == HintKey::kX) || ButtonPressed(PadButton::kX))) other = true;
     if (press.pressed && press.key == HintKey::kB && with_cancel) cancel = true;
     // Enter while nothing shows the focus (the mouse asked): ImGui's own presses the focused button only when it shows.
     if (!GImGui->NavCursorVisible &&
@@ -358,10 +370,12 @@ void App::ConfirmWindow(ImVec2 size) {
           ImGui::GetIO().MousePos.y < window.Max.y - Px(80.0f)))) {
       cancel = true;
     }
-    if (first) accept = cancel = false;
+    if (first) accept = cancel = other = false;
     confirm_.opened = true;
-    if (accept || cancel) {
-      std::function<void()> action = accept ? std::move(confirm_.accept) : std::move(confirm_.decline);
+    if (accept || cancel || other) {
+      std::function<void()> action = accept  ? std::move(confirm_.accept)
+                                     : other ? std::move(confirm_.other)
+                                             : std::move(confirm_.decline);
       confirm_ = ConfirmDialog{};
       ImGui::CloseCurrentPopup();
       if (action) action();

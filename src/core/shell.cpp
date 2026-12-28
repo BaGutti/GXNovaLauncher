@@ -509,6 +509,9 @@ std::vector<App::Hint> App::PageHints() const {
   if (info_.open) {
     return {{HintKey::kB, t_.close}};
   }
+  if (backgrounds_.open) {
+    return {{HintKey::kA, t_.hint_choose}, {HintKey::kX, t_.background_another}, {HintKey::kB, t_.close}};
+  }
   if (std::optional<Hints> own = module_->WindowHints()) return *own;
   if (text_sheet_.open) {
     // With a controller A types (the on-screen keyboard, whose Done saves).

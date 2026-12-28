@@ -25,6 +25,16 @@ std::filesystem::path GameFilesFolder(const std::filesystem::path& exe_dir);
 // folder), else GameFilesFolder.
 std::filesystem::path GameDataRoot(const std::filesystem::path& exe_dir);
 
+// The files the disc has and `root` lacks, in the folders the game lists (game::kGameFolders): folders copied by hand,
+// extracted by a tool that left some out, or files removed since. Nothing missing when the game lists none, or when
+// `root` is not a folder (a package or an image as --game_data_root). It counts, it reads no file: a few milliseconds.
+struct MissingFiles {
+  int missing = 0;
+  int total = 0;        // the disc's, in those folders
+  std::string folders;  // the first of the folders that lack some, "..." after them when there are more
+};
+MissingFiles FindMissingFiles(const std::filesystem::path& root);
+
 struct IsoCheck {
   enum class Result {
     kValid,
@@ -47,6 +57,10 @@ IsoCheck CheckIso(const std::filesystem::path& path);
 
 // Free bytes on the volume of `path`, or 0 if unknown.
 uint64_t FreeSpace(const std::filesystem::path& path);
+
+// What extracting `image` into `destination` needs: less when the game is there already, whose files are replaced one by
+// one.
+uint64_t ExtractionSpace(const iso::Image& image, const std::filesystem::path& destination);
 
 class Extraction {
  public:

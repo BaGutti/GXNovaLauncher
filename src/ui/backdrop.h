@@ -1,11 +1,21 @@
-// GXNova's background: the game's picture (art/background.jpg, IDR_ART_PICTURE), wider than 16:9, covering the window
-// and fitted to its pixels.
+// GXNova's background: the game's picture (art/background.jpg, IDR_ART_PICTURE), wider than 16:9, or the one the player
+// chose (Settings > General), covering the window and fitted to its pixels.
 
 #pragma once
 
 #include <imgui_internal.h>
 
+#include <filesystem>
+#include <string_view>
+
 namespace ui {
+
+// A picture file (JPEG, PNG) in place of the game's own, and the part of it that stays in view when the window's shape
+// cuts it (0 its left or top edge, 1 its right or bottom); an empty path, or a file that is not there: the game's. Read
+// here, so that the file can be written again after. The one shown stays until the new one is ready.
+void SetBackdrop(const std::filesystem::path& file, float focus_x = 0.5f, float focus_y = 0.4f);
+// The game's own, the file's bytes; empty when the game has none.
+std::string_view GameBackdropFile();
 
 // Draws it over `window`, opaque, its alpha times `alpha`. It is read and scaled on a thread, so the first frames (and
 // those after the window's size changed) have what there is: nothing, or the last picture stretched. A window wider than

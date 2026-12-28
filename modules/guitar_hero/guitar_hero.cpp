@@ -4,11 +4,13 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <fstream>
 #include <iterator>
 
 #include <imgui_internal.h>
 
 #include "game.h"
+#include "gh_formats.h"
 #include "highway_import.h"
 #include "install.h"
 #include "launcher_log.h"
@@ -72,6 +74,7 @@ void GuitarHero::Poll() {
   PollDlcIndex();
   PollDlcCharts();
   PollSetlists();
+  PollImportNotice();
 }
 
 void GuitarHero::PollDlcIndex() {
@@ -91,6 +94,7 @@ std::vector<const char*> GuitarHero::BusyWith() const {
   if (setlists_looking_.valid()) busy.push_back("the Setlist Manager's songs");
   if (character_scan_.valid() || character_import_) busy.push_back("the imported characters");
   if (songs_art_loading_.valid()) busy.push_back("an album picture");
+  if (import_notice_.wanted || import_notice_.working) busy.push_back("the notice of newer importers");
   if (game::kHighwayPreview && page_ == Page::kModsHighway) busy.push_back("the highway's preview");
   if (preview_shown_ && (page_ == Page::kCustomCharacters || page_ == Page::kDlcCustomCharacters)) busy.push_back("a character's preview");
   return busy;
@@ -98,7 +102,7 @@ std::vector<const char*> GuitarHero::BusyWith() const {
 
 bool GuitarHero::Progressing() const {
   return songs_analysis_ || drum_speed_ || generation_job_ || songs_job_ || songs_rescan_ || songs_changes_job_ ||
-         songs_rescan_job_ || charts_job_;
+         songs_rescan_job_ || charts_job_ || outdated_songs_job_;
 }
 
 bool GuitarHero::HoldsPlay() const {
@@ -112,6 +116,7 @@ void GuitarHero::PreparePlay() {
   if (songs_rescan_job_) songs_rescan_job_->cancel = true;
   if (drum_speed_) drum_speed_->cancel = true;
   if (songs_changes_job_) songs_changes_job_->cancel = true;
+  if (outdated_songs_job_) outdated_songs_job_->cancel = true;
   // The content index of every package, before the game reads its downloadable content. Play is pressed again once
   // it is done (a launcher with mod packs waits for HoldsPlay; without them it is made here, at once).
   if (game::kDlcIndex && !dlc_index_job_.valid() &&
@@ -129,11 +134,39 @@ void GuitarHero::DrawOverlay() {
   DrawSongAnalysis();
   DrawRescan();
   DrawDlcCharts();
+  DrawImportNotice();
   if (page_ == Page::kPlay && generation_job_ && !app_.GameRunning()) {
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
     const ImVec2 at = viewport->Pos + ImVec2(viewport->Size.x - Px(315), viewport->Size.y - Px(79));
     DrawIcon(Icon::kSparkles, at, 17.0f, col::kAccent);
     DrawLabel({Font::kUiRegular, 15}, at + ImVec2(Px(25), 0), col::kTextMuted, gt().gen_title);
+  }
+}
+
+void GuitarHero::ReadBackdropArt(const std::vector<size_t>& which,
+                                 const std::function<bool(size_t, Rgba&&)>& take) const {
+  constexpr std::span<const game::BackdropArt> kArt = game::kBackdropArt;
+  const std::filesystem::path root = GameDataRoot(exe_dir_);
+  // Each pak once, for all of its pictures.
+  std::vector<bool> done(which.size(), false);
+  for (size_t first = 0; first < which.size(); ++first) {
+    if (done[first] || which[first] >= kArt.size()) continue;
+    const std::wstring_view pak = kArt[which[first]].pak;
+    std::vector<uint8_t> file;
+    if (std::ifstream in(root / pak, std::ios::binary); in) {
+      const std::vector<uint8_t> raw((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+      file = gh::Inflate(raw);
+    }
+    const std::vector<gh::PakEntry> entries = gh::PakEntries(file);
+    for (size_t i = first; i < which.size(); ++i) {
+      if (done[i] || which[i] >= kArt.size() || kArt[which[i]].pak != pak) continue;
+      done[i] = true;
+      const auto entry = std::ranges::find(entries, kArt[which[i]].key, &gh::PakEntry::full);
+      if (entry == entries.end()) continue;
+      gh::Image image = gh::DecodeImg(std::span(file).subspan(entry->at, entry->size));
+      if (image.rgba.empty()) continue;
+      if (!take(which[i], Rgba{std::move(image.rgba), image.width, image.height})) return;
+    }
   }
 }
 
@@ -149,6 +182,10 @@ void GuitarHero::WaitForTasks() {
   if (songs_changes_job_) {
     songs_changes_job_->cancel = true;
     WaitLogged(songs_changes_job_->result, "the song folders' check");
+  }
+  if (outdated_songs_job_) {
+    outdated_songs_job_->cancel = true;
+    WaitLogged(outdated_songs_job_->result, "the own songs' versions");
   }
   if (songs_rescan_job_ && songs_rescan_job_->result.valid()) {
     songs_rescan_job_->cancel = true;
@@ -346,6 +383,7 @@ void GuitarHero::HighwayRows(SettingsRows& rows) {
       std::snprintf(sub, sizeof(sub), gt().highway_image_sub, int(list.size()), favorites);
       row.sub = list.empty() ? std::string(gt().highway_image_sub_empty) : std::string(sub);
       row.help = gt().highway_image_help;
+      if (game::kHighwayGallery.dark_entry) row.help += std::string(" ") + gt().highway_dark_help;
       row.values = {HighwayImageLabel()};
       row.icon = Icon::kChevronRight;
       row.activate = [this] { OpenHighwayGallery(); };
@@ -611,8 +649,10 @@ std::optional<Hints> GuitarHero::PageHints(Page page) const {
       // GHWoRRecomp 2026-12-10: a button, a character in the game (A switches it, X its list), one not imported, a
       // list (A its menu).
       if (custom_focus_kind_ == 1) {
-        return Hints{{HintKey::kA, t_.dlc_hint_toggle}, {HintKey::kX, gt().custom_list_move}, {HintKey::kY, t_.more_info},
-                {HintKey::kB, t_.hint_back}};
+        return Hints{{HintKey::kA, t_.dlc_hint_toggle},
+                     {HintKey::kX, custom_focus_hair_ ? gt().custom_list_options : gt().custom_list_move},
+                     {HintKey::kY, t_.more_info},
+                     {HintKey::kB, t_.hint_back}};
       }
       if (custom_focus_kind_ == 2) {
         return Hints{{HintKey::kX, gt().custom_list_move}, {HintKey::kY, t_.more_info}, {HintKey::kB, t_.hint_back}};
