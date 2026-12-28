@@ -368,6 +368,9 @@ void GuitarHero::CustomCharactersBoard(const ImRect& window) {
   }
   const CharRow* selected = nullptr;
   // The menus (CustomMenuWindow): a character's (GHWT:DE, the lists, a new one) and a list's.
+  auto still = [&](const std::string& id) {
+    return std::find(own_.imported_still.begin(), own_.imported_still.end(), id) != own_.imported_still.end();
+  };
   auto character_menu = [&](const ImRect& anchor, const std::string& group) {
     CustomMenu m;
     m.open = true;
@@ -382,8 +385,23 @@ void GuitarHero::CustomCharactersBoard(const ImRect& window) {
     m.icons.push_back(Icon::kPlus);
     m.checked = list_of(group) + 1;
     const int count = int(lists.size());
-    m.pick = [this, group, count](int i) {
-      if (i == count + 1) {
+    // Its hair, when the import made it move.
+    std::string hair_id;
+    for (const CharRow& r : rows) {
+      if (r.look && r.look->hair && group_of(r) == group) hair_id = r.look->id;
+    }
+    if (!hair_id.empty()) {
+      m.labels.push_back(still(hair_id) ? gt().gx_cc_hair_move : gt().gx_cc_hair_stop);
+      m.icons.push_back(Icon::kSliders);
+    }
+    m.pick = [this, group, count, hair_id](int i) {
+      if (i == count + 2) {
+        std::vector<std::string>& list = own_.imported_still;
+        if (std::erase(list, hair_id) == 0) list.push_back(hair_id);
+        Log("characters: the hair of %s %s", hair_id.c_str(), list.empty() || list.back() != hair_id ? "moves" : "still");
+        custom_reveal_ = group;
+        Changed();
+      } else if (i == count + 1) {
         AskCustomListName(-1, group);
       } else {
         SetCustomList(group, i - 1);
@@ -728,9 +746,12 @@ void GuitarHero::CustomCharactersBoard(const ImRect& window) {
   ui::DrawPanel(panel, 24.0f);
   const ImRect inner(ImVec2(panel.Min.x + Px(36.0f), panel.Min.y + Px(36.0f)),
                      ImVec2(panel.Max.x - Px(36.0f), panel.Max.y - Px(30.0f)));
+  custom_focus_hair_ = selected && selected->look && selected->look->hair;
+  const char* list_or_options = custom_focus_hair_ ? gt().custom_list_options : gt().custom_list_move;
   const float keys_top =
       PanelKeys(inner, custom_focus_kind_ == 1 ? std::initializer_list<std::pair<PadButton, const char*>>{
-                                                     {PadButton::kA, t_.hint_change}, {PadButton::kX, gt().custom_list_move}}
+                                                     {PadButton::kA, t_.hint_change},
+                                                     {PadButton::kX, list_or_options}}
                        : custom_focus_kind_ == 3 ? std::initializer_list<std::pair<PadButton, const char*>>{
                                                        {PadButton::kA, gt().custom_list_options}}
                        : custom_focus_kind_ == 5 ? std::initializer_list<std::pair<PadButton, const char*>>{
@@ -740,7 +761,7 @@ void GuitarHero::CustomCharactersBoard(const ImRect& window) {
                        : custom_focus_kind_ == 7 ? std::initializer_list<std::pair<PadButton, const char*>>{
                                                        {PadButton::kA, t_.hint_select}, {PadButton::kX, gt().custom_list_options}}
                                                  : std::initializer_list<std::pair<PadButton, const char*>>{
-                                                       {PadButton::kX, gt().custom_list_move}});
+                                                       {PadButton::kX, list_or_options}});
   // The preview, over the panel's top: the pack's character drawn, turned by the mouse dragged over it, else by itself 3 s
   // after.
   const float view_height = Px(360.0f);
@@ -826,6 +847,9 @@ void GuitarHero::CustomCharactersBoard(const ImRect& window) {
       const std::string group = group_of(*selected);
       const int in_list = list_of(group);
       w.Fact(gt().gx_cc_list, in_list >= 0 ? lists[size_t(in_list)].name : std::string("GHWT:DE"));
+      if (selected->look->hair && w.y < keys_top - Px(40.0f)) {
+        w.Fact(gt().gx_cc_hair, still(selected->look->id) ? gt().gx_cc_hair_still : gt().gx_cc_hair_moves);
+      }
     }
   } else if (!rows.empty()) {
     PanelWriter w{inner, view.Max.y + Px(18.0f)};

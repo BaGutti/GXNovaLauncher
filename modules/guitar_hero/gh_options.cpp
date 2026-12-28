@@ -125,6 +125,7 @@ void LoadModuleOptions(const Config& c, const std::filesystem::path& exe_dir) {
   }
   if (game::kCharacterImport) {
     o.imported_off = SplitList(GetEscapedString(c, "imported_characters_off"), '|');
+    o.imported_still = SplitList(GetEscapedString(c, "imported_characters_still"), '|');
     o.instruments_off = SplitList(GetEscapedString(c, "imported_instruments_off"), '|');
     o.venues_off = SplitList(GetEscapedString(c, "imported_venues_off"), '|');
     o.songs_off = SplitList(GetEscapedString(c, "imported_songs_off"), '|');
@@ -237,6 +238,7 @@ void SaveModuleOptions(std::ostream& f) {
   // The imported characters left out (launcher next, game::kCharacterImport): the game reads it at its start.
   if (game::kCharacterImport) {
     f << "imported_characters_off = \"" << Escaped(JoinList(o.imported_off)) << "\"\n";
+    f << "imported_characters_still = \"" << Escaped(JoinList(o.imported_still)) << "\"\n";
     // Mods > Instruments' and Mods > Stage's switches (GHWoRRecomp 2026-12-02): the game reads them at its start.
     f << "imported_instruments_off = \"" << Escaped(JoinList(o.instruments_off)) << "\"\n";
     f << "imported_venues_off = \"" << Escaped(JoinList(o.venues_off)) << "\"\n";

@@ -3348,7 +3348,9 @@ ImportResult ImportWtde(const SourceFiles& files, const std::filesystem::path& w
       if (posed) skel = WtdeAPose(skel, gh::ReadSkeleton(stock), rebind);
       std::vector<std::span<const uint8_t>> spans(skins.begin(), skins.end());
       stage = "skin";
-      std::vector<uint8_t> wor_skin = gh::Gh5SkinToWor(gh::WtdeSkinsToGh5(spans, gh::Key(base), rebind, 1.0));
+      std::vector<uint8_t> gh5_skin = gh::WtdeSkinsToGh5(spans, gh::Key(base), rebind, 1.0);
+      std::vector<uint8_t> wor_skin = gh::Gh5SkinToWor(gh5_skin);
+      double share = 1.0;  // of its triangles
       if (wor_skin.size() > kWtdeSkinMax) {
         // A target, not halves: the triangles' share that should fit (the file grows about linearly with them, less
         // its fixed part), simplified to it, measured, and aimed again a little lower until it fits.
@@ -3356,7 +3358,9 @@ ImportResult ImportWtde(const SourceFiles& files, const std::filesystem::path& w
         const double fixed = full - double(gh::WtdeMeshBytes(spans));
         double ratio = (double(kWtdeSkinMax) * 0.97 - fixed) / std::max(full - fixed, 1.0);
         for (int i = 0; i < 8; ++i) {
-          wor_skin = gh::Gh5SkinToWor(gh::WtdeSkinsToGh5(spans, gh::Key(base), rebind, ratio));
+          share = ratio;
+          gh5_skin = gh::WtdeSkinsToGh5(spans, gh::Key(base), rebind, ratio);
+          wor_skin = gh::Gh5SkinToWor(gh5_skin);
           if (wor_skin.size() <= kWtdeSkinMax) break;
           ratio *= (double(kWtdeSkinMax) * 0.97 - fixed) / std::max(double(wor_skin.size()) - fixed, 1.0);
         }
@@ -3419,8 +3423,43 @@ ImportResult ImportWtde(const SourceFiles& files, const std::filesystem::path& w
         right[k] = (ours.at(kStickRight)[k] - refs.male.at(kStickRight)[k]) * flip;
       }
       const std::string rocker = "skeletons\\GHWTDE_Rocker_" + base, drum = "skeletons\\GHWTDE_Drummer_" + base;
+      const std::vector<uint8_t> dictionary = gh::XenosDictionary(textures);
+      // Its hair, found by its color (hair_find.h), made a cloth. Whatever goes wrong with it leaves the character with the
+      // still hair it had.
+      gh::HairCloth hair;
+      std::string hair_note;
+      try {
+        const gh::Skeleton built = gh::ReadSkeleton(guitar);
+        const auto picture = [&](uint32_t key) { return gh::DecodeTexture(dictionary, key); };
+        gh::FoundHair found = gh::FindHair(wor_skin, built, picture);
+        hair = gh::MakeFoundHairCloth(wor_skin, built, found);
+        // The game finds a cloth's mesh by its material: one that another mesh has too gets its own.
+        bool shared = false;
+        for (size_t i = 0; i < found.materials.size() && !hair.clt.empty(); ++i) {
+          shared |= !found.triangles[i].empty() &&
+                    std::count(found.materials.begin(), found.materials.end(), found.materials[i]) > 1;
+        }
+        if (shared) {
+          gh5_skin = gh::WtdeSkinsToGh5(spans, gh::Key(base), rebind, share, true);
+          std::vector<uint8_t> apart = gh::Gh5SkinToWor(gh5_skin);
+          if (apart.size() > kWtdeSkinMax) throw Failure("its hair shares a material and the skin has no room for another");
+          wor_skin = std::move(apart);
+          found = gh::FindHair(wor_skin, built, picture);
+          hair = gh::MakeFoundHairCloth(wor_skin, built, found);
+        }
+        if (!hair.clt.empty()) wor_skin = gh::Gh5SkinToWor(gh5_skin, gh::HairControlNode());
+        hair_note = hair.report;
+      } catch (const std::runtime_error& e) {
+        hair = {};
+        hair_note = std::string("not made: ") + e.what();
+      }
+      result.notes.push_back(name + ": hair: " + hair_note);
+      if (!hair.clt.empty()) {
+        pack.archive().Add(mesh + ".clt", hair.clt);
+        ++result.with_hair;
+      }
       pack.archive().Add(mesh + ".skin", wor_skin);
-      pack.archive().Add(mesh + ".tex", gh::XenosDictionary(textures));
+      pack.archive().Add(mesh + ".tex", dictionary);
       pack.archive().Add(rocker + ".ske", guitar);
       pack.archive().Add(drum + ".ske", drummer);
       // Its size: the game scales the whole member (its appearance's Model_Scale).
@@ -3450,6 +3489,11 @@ ImportResult ImportWtde(const SourceFiles& files, const std::filesystem::path& w
                    {"group_name", name},
                    {"diff_anim", heels}};
       if (!scale.empty()) fields.push_back({"scale", scale});
+      if (!hair.clt.empty()) {
+        fields.insert(fields.end(), {{"cloth", mesh},
+                                     {"cloth_coll_skeleton", gh::kHairCollisionSkeleton},
+                                     {"cloth_coll_bones", hair.collision_bones}});
+      }
       pack.Define(fields);
       used.insert(who);
       // The folder it sits in under the chosen one (Custom > Characters' lists): a mod straight in it has none.
@@ -3584,6 +3628,7 @@ std::vector<ImportedLook> ReadImportedLooks(const std::filesystem::path& definit
     if (key == "group_name") look.group_name = value;
     if (key == "variant") look.variant = value;
     if (key == "mesh") look.mesh = value;
+    if (key == "cloth") look.hair = !value.empty();
   }
   std::erase_if(out, [](const ImportedLook& l) { return l.id.empty(); });
   return out;

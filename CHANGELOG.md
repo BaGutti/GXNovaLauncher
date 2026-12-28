@@ -24,6 +24,13 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   looked in GH5: 41 looks. A new import (GH5's characters, version 2).
 - Guitar Hero: the character looks past the game's cap (`game::kCharacterImportMaxLooks`) are marked "Left out" in DLC >
   Import and DLC > Custom > Characters, with how many they are and why. Only the older pages said it.
+- Guitar Hero: the long hair of GHWT:DE's characters moves. Their mods carry no cloth, so the import finds the hair on the
+  model itself (the colors of the crown and of the skin, and what is joined to it) and makes the game's cloth of it; what
+  lies on the scalp or above the eyes stays with the head. A character without hair long enough, or whose hair cannot be
+  told apart, is as before. DLC > Custom > Characters: X on such a character keeps its hair still, or lets it move again
+  (`imported_characters_still`, the ids separated by `|`, read by the game). A new import (GHWT:DE's characters, version 3).
+- Guitar Hero: when the hair that moves shares its material with another mesh of the character, each mesh gets a copy of
+  its own, under another key (the game finds the hair's mesh by it).
 
 ## 4.4.0
 

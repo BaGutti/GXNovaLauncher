@@ -90,6 +90,7 @@ function(recomp_launcher_add_guitar_hero target)
       "${module}/gh_formats.cpp"
       "${module}/gh_models.cpp"
       "${module}/hair_cloth.cpp"
+      "${module}/hair_find.cpp"
       "${module}/highway_import.cpp"
       "${module}/import_versions.cpp"
       "${module}/gh_qb_files.cpp"

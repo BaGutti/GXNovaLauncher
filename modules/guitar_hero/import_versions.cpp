@@ -29,8 +29,9 @@ constexpr Bump kBumps[] = {
     {SourceGame::kGhwt, ImportKind::kCharacters, 4, ImportNews::kHair},
     {SourceGame::kGhm, ImportKind::kCharacters, 4, ImportNews::kHair},
     // GHWT:DE's custom characters at the size their mod gives them (character.ini's Scale=) and on its heels, or none
-    // (DiffAnim=): they had the heels of the character they are based on.
+    // (DiffAnim=): they had the heels of the character they are based on. 3: their long hair moves (hair_find.h).
     {SourceGame::kGhwtde, ImportKind::kCharacters, 2, ImportNews::kModSize},
+    {SourceGame::kGhwtde, ImportKind::kCharacters, 3, ImportNews::kLongHair},
     // The 20 outfits Warriors of Rock has too, as they looked in GH5: they were left out.
     {SourceGame::kGh5, ImportKind::kCharacters, 2, ImportNews::kGh5Outfits},
     // The stage's spotlights and the band's shadows, which the venues of World Tour's era were imported without (2); the

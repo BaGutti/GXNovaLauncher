@@ -33,6 +33,8 @@ struct GuitarHeroOptions {
   // The Mods tab's Characters section (launcher next, game::kCharacterImport): the imported characters left out of the
   // game, by their id in the definitions (imported_characters_off, '|' between them).
   std::vector<std::string> imported_off;
+  // Those whose hair keeps still, though their import made it move (imported_characters_still, the same way).
+  std::vector<std::string> imported_still;
   // Mods > Instruments and Mods > Stage (GHWoRRecomp 2026-12-02): the imported guitars and basses and the imported
   // venues left out, by their ids (imported_instruments_off, imported_venues_off, '|' between them).
   std::vector<std::string> instruments_off;
