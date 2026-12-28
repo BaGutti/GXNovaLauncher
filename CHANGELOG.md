@@ -9,8 +9,8 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   Warriors of Rock's Midori) are no longer white. DLC > Import offers to import them again. A game changes nothing.
 - World Tour: Definitive Edition's characters: more of their hair moves. A ponytail that falls close behind the neck was
   held stiff although its cloth moved, hair on bones of its own was taken for the face (and its character for bald), and
-  what is in the hair's mesh in another color stayed still (ribbons, a second pigtail). DLC > Import offers to import
-  them again. A game changes nothing.
+  what is in the hair's mesh in another color stayed still (ribbons, a second pigtail). Buns no longer count as part of
+  the head, which held the locks under them. DLC > Import offers to import them again. A game changes nothing.
 
 ## 4.5.0
 

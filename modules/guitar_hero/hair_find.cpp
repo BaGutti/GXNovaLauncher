@@ -450,6 +450,16 @@ FoundHair FindHair(Span skin, const Skeleton& s, const std::function<Image(uint3
   for (const V3& p : cap) d.push_back(Distance(p, out.centre));
   std::sort(d.begin(), d.end());
   out.radius = d[std::min(d.size() - 1, size_t(double(d.size() - 1) * 0.8))];
+  // Buns and pigtails above the eyes are no scalp: a head they widen is measured along its middle.
+  std::vector<double> middle;
+  for (const V3& p : cap) {
+    if (std::fabs(p[0] - out.centre[0]) < 0.03) middle.push_back(Distance(p, out.centre));
+  }
+  std::sort(middle.begin(), middle.end());
+  if (middle.size() >= 20) {
+    const double along = middle[size_t(double(middle.size() - 1) * 0.8)];
+    if (out.radius > 1.2 * along) out.radius = along;
+  }
   out.eyes = eye[1];
   char text[96];
   std::snprintf(text, sizeof text, "%zu vertices, the scalp %.0f cm round", out.count, out.radius * 100);
