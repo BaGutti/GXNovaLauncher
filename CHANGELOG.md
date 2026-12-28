@@ -19,6 +19,11 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 - On Linux the texts no longer speak of Windows (its default device, its volume, its language), and Upscaling does not
   offer FSR 3.1 and DLSS, which NativeXRenderer does not have there.
 - Fixed: the graphics settings changed in the game's own menu were undone at the next start from a launcher left open.
+- World Tour: Definitive Edition's songs: hundreds that were left out are converted (Guitar Hero Van Halen's, World
+  Tour's downloaded ones, those with GH Metallica's drummer, and those that name their files in another way or have no
+  scripts), and some no longer crash the game as they start. Their folders are found in whatever case they are written
+  (`Content/MUSIC`), for a file system that tells them apart. The next scan offers to convert the ones already there
+  again.
 
 ## 4.5.0
 
