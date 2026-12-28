@@ -18,6 +18,7 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   kept the pages from answering anything else. A game that sets neither sees no change.
 - On Linux the texts no longer speak of Windows (its default device, its volume, its language), and Upscaling does not
   offer FSR 3.1 and DLSS, which NativeXRenderer does not have there.
+- Fixed: the graphics settings changed in the game's own menu were undone at the next start from a launcher left open.
 
 ## 4.5.0
 
