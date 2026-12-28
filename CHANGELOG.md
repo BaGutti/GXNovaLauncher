@@ -45,6 +45,11 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   to get it.
 - Settings > Graphics: a Ray tracing row under Ambient occlusion, for a game that sets `game::kAmbientOcclusionRays`
   (NativeXRenderer's `native_x_renderer_ao_rays`, D-next-16): off by default, 4 rays a pixel when on.
+- World Tour: Definitive Edition's songs: hundreds that were left out are converted (Guitar Hero Van Halen's, World
+  Tour's downloaded ones, those with GH Metallica's drummer, and those that name their files in another way or have no
+  scripts), and some no longer crash the game as they start. Their folders are found in whatever case they are written
+  (`Content/MUSIC`), for a file system that tells them apart. The next scan offers to convert the ones already there
+  again.
 
 ## 4.5.0
 
