@@ -500,6 +500,12 @@ struct GuitarHeroTexts {
   const char* gx_cc_version;
   const char* gx_cc_status;
   const char* gx_cc_list;
+  // A character whose hair moves: the panel's fact and its two values, and its menu's action.
+  const char* gx_cc_hair;
+  const char* gx_cc_hair_moves;
+  const char* gx_cc_hair_still;
+  const char* gx_cc_hair_stop;
+  const char* gx_cc_hair_move;
   const char* gx_cc_folder_kicker;
   // GXNova's Custom > Characters page: the column's views and the search.
   const char* gx_cc_all;
@@ -642,7 +648,7 @@ struct GuitarHeroTexts {
   // PLAY's notice of what a newer importer converts better (page_import_notice.cpp).
   const char* in_title;
   const char* in_text;
-  const char* in_news[8];  // what it brings, in ImportNews's order (import_versions.h)
+  const char* in_news[9];  // what it brings, in ImportNews's order (import_versions.h)
   const char* in_from;     // %s: a disc image or a folder
   const char* in_no_source;
   const char* in_choose;

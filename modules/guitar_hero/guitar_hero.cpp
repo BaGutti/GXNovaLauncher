@@ -649,8 +649,10 @@ std::optional<Hints> GuitarHero::PageHints(Page page) const {
       // GHWoRRecomp 2026-12-10: a button, a character in the game (A switches it, X its list), one not imported, a
       // list (A its menu).
       if (custom_focus_kind_ == 1) {
-        return Hints{{HintKey::kA, t_.dlc_hint_toggle}, {HintKey::kX, gt().custom_list_move}, {HintKey::kY, t_.more_info},
-                {HintKey::kB, t_.hint_back}};
+        return Hints{{HintKey::kA, t_.dlc_hint_toggle},
+                     {HintKey::kX, custom_focus_hair_ ? gt().custom_list_options : gt().custom_list_move},
+                     {HintKey::kY, t_.more_info},
+                     {HintKey::kB, t_.hint_back}};
       }
       if (custom_focus_kind_ == 2) {
         return Hints{{HintKey::kX, gt().custom_list_move}, {HintKey::kY, t_.more_info}, {HintKey::kB, t_.hint_back}};

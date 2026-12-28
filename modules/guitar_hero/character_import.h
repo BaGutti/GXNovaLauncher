@@ -113,6 +113,7 @@ std::filesystem::path DefinitionsPath(const std::filesystem::path& pack_dir, Sou
 struct ImportedLook {
   std::string id, group, group_name, variant;
   std::string mesh;  // its skin and textures in the pack's archive (mesh.skin, mesh.tex), for the preview
+  bool hair = false;  // its hair or clothes move (the definitions' cloth, a .clt)
 };
 std::vector<ImportedLook> ReadImportedLooks(const std::filesystem::path& definitions);
 // An instrument of a pack's definitions (its [instrument_preset]: GH Van Halen's guitars and basses): its id (the
