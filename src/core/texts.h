@@ -1234,6 +1234,15 @@ struct Texts {
   const char* gx_gameinput_by_hand;
   const char* gx_open_game_folder;
   const char* gx_setup_missing;
+  // Play with files of the game missing (App::AsksAboutMissingFiles).
+  const char* files_missing_title;
+  const char* files_missing_text;     // %d: the missing files, %d: the game's, %s: the folders
+  const char* files_missing_install;  // after the text
+  const char* files_missing_setup;    // after the text, under RecompLauncher
+  const char* files_missing_again;
+  const char* files_missing_quit;
+  const char* files_missing_play;
+  const char* files_missing_folder;  // the setup step's (prepare.cpp): %d missing, %d the game's, %s: the folders
   const char* gx_data_title;
   const char* gx_data_text;
   const char* gx_data_action;

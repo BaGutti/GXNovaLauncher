@@ -167,6 +167,13 @@ struct HighwayGallery {
   bool dark_entry = false;
 };
 
+// Launcher next: a folder of the installed game (relative to assets\, with /) and how many files the disc has in it, not
+// in its subfolders. Play counts them (install.h, FindMissingFiles).
+struct GameFolder {
+  const char* path;
+  int files;
+};
+
 // Launcher next: a picture of the game's own files that the launcher's background can be (game.h's kBackdropArt;
 // Settings > General > Background): an .img of one of its paks, read from the player's copy.
 struct BackdropArt {
@@ -434,6 +441,10 @@ inline constexpr HighwayScene kHighwayScene{};
 // (named kGameVenuesName), a switch per venue, those switched off written to kGameVenuesOffCvar ('|' between their
 // ids). The game leaves them out of its venue lists and of the venues it picks itself. Empty: no group.
 inline constexpr std::span<const GameVenue> kGameVenues{};
+// The game's folders that Play and the setup step look at for missing files (launcher next). With fewer files than its
+// disc has in one of them, Play says so first and offers to install the game again. More files, or files of another size
+// (a mod's), are the player's. Empty: only the disc's executable is looked for, as before.
+inline constexpr std::span<const GameFolder> kGameFolders{};
 // Settings > General > Background: the game's own pictures it offers (the Guitar Hero module reads them). Empty: the
 // launcher's own picture and the player's.
 inline constexpr std::span<const BackdropArt> kBackdropArt{};
