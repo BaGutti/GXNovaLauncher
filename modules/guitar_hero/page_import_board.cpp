@@ -1204,7 +1204,12 @@ void GuitarHero::ImportGameBoard(const ImRect& window) {
       it->second.push_back(&look);
       on_items.push_back(look.id);
     }
-    group_title(ry, gt().gx_characters_looks, "", Fmt(gt().gx_count_of, counts.looks_on, counts.looks));
+    const std::set<std::string>& left_out = LooksLeftOut();  // on, but past what the game takes at once
+    const int left_out_here = int(std::count_if(source->looks.begin(), source->looks.end(),
+                                                [&](const ImportedLook& l) { return left_out.contains(l.id); }));
+    group_title(ry, gt().gx_characters_looks,
+                left_out_here ? Fmt(gt().characters_left_out, left_out_here, game::kCharacterImportMaxLooks) : std::string(),
+                Fmt(gt().gx_count_of, counts.looks_on, counts.looks));
     for (const auto& [group, looks] : characters) {
       const std::string fold_key = "character:" + group;
       const bool open = row_group_open_.count(fold_key) && row_group_open_[fold_key];
@@ -1265,8 +1270,14 @@ void GuitarHero::ImportGameBoard(const ImRect& window) {
           constexpr Type kMark{Font::kMono, 18};
           LabelMid(kMark, lr.Min.x + Px(50.0f), lr.GetCenter().y, kChildMark, "\xE2\x94\x94");
           const Type type{lon ? Font::kUiBold : Font::kUiSemiBold, 18};
+          float mark_width = 0.0f;
+          if (left_out.contains(l->id)) {
+            constexpr Type kLeftOut{Font::kUiSemiBold, 15};
+            mark_width = MeasureText(kLeftOut, gt().custom_state_left_out).x + Px(16.0f);
+            LabelMid(kLeftOut, lr.Max.x - Px(72.0f) - mark_width, lr.GetCenter().y, col::kGlyphY, gt().custom_state_left_out);
+          }
           LabelMid(type, lr.Min.x + Px(76.0f), lr.GetCenter().y, on_value ? col::kText : ink::kWarmOff,
-                   Ellipsize(type, l->variant.empty() ? l->id : l->variant, lr.GetWidth() - Px(180.0f)));
+                   Ellipsize(type, l->variant.empty() ? l->id : l->variant, lr.GetWidth() - Px(180.0f) - mark_width));
           ry = lr.Max.y + Px(2.0f);
         }
       }
@@ -1677,7 +1688,12 @@ void GuitarHero::ImportGameBoard(const ImRect& window) {
       keys_top = PanelKeys(inner, {{PadButton::kA, t_.hint_change}, {PadButton::kX, all_word}});
       w.Kicker(std::string(gt().gx_look_kicker) + " \xC2\xB7 " + (l.group_name.empty() ? l.group : l.group_name));
       w.Title(l.variant.empty() ? l.id : l.variant, 34.0f);
-      w.Text(on ? gt().gx_look_on_text : gt().gx_look_off_text, kPanelText, 19.0f);
+      const std::set<std::string>& left_out = LooksLeftOut();
+      if (on && left_out.contains(l.id)) {
+        w.Text(Fmt(gt().characters_looks_over, game::kCharacterImportMaxLooks, int(left_out.size())), col::kGlyphY, 19.0f);
+      } else {
+        w.Text(on ? gt().gx_look_on_text : gt().gx_look_off_text, kPanelText, 19.0f);
+      }
       w.Note(gt().gx_look_off_note, true, keys_top - Px(10.0f));
       break;
     }

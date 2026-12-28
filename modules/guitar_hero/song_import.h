@@ -7,14 +7,18 @@
 //   cdl<N>.pak.xen, cdl<N>_text.pak.xen   the empty QB file and the songs' list entries with their texts (WoR's own)
 //   b<dlc>_song.pak.xen               the chart (.note, .perf, .mid.qb, .qs), the song scripts, GH Metallica's motion
 //                                     capture and clips (the mic chain and the drummer's sticks made for WoR's
-//                                     skeletons), its band loops
+//                                     skeletons)
 //   a<dlc>_1/_2/_3/_preview.fsb.xen   the disc's banks, decrypted with their name's key and encrypted with the new one
-//   songs.txt, loops.txt              the game's notes on the songs and GH Metallica's loop sets (GHWoRRecomp's
-//                                     src/imported_characters.cpp)
-// Our own reading of the formats: song_import.cpp follows our Python prototype (ghm_package.py, ghm_song.py,
-// build_mocap_test.py) step by step, and its folder is the prototype's byte for byte. What the converter takes from the
-// games' debug names and from files the player may lack is in song_recipes.inc (names, keys and four bones' bind
-// translations, written by 118_ghm_songs/gen_song_recipe.py). Nothing of the games is in the launcher.
+//   songs.txt, loops.txt              the game's notes on the songs; the sets of the band's body loops and the lists of
+//                                     animations each one loads (GHWoRRecomp's src/imported_characters.cpp)
+//   loops\data\pak\archive\anim_loops_<game>.pak.xen, .pab.xen
+//                                     the game's own body loops, under names no other game has (song_import.cpp,
+//                                     GameLoops); GHWoRRecomp puts the loops folder over the game's files
+// Our own reading of the formats: song_import.cpp began as our Python prototype (ghm_package.py, ghm_song.py,
+// build_mocap_test.py) step by step. What the converter takes from the games' debug names and from files the player may
+// lack is in song_recipes.inc (names, keys and four bones' bind translations, written by
+// 118_ghm_songs/gen_song_recipe.py) and in song_recipes_anims.inc (the loop paks' names, and in which pak of its disc
+// each animation is that a song's clips name and its own paks lack). Nothing of the games is in the launcher.
 
 #pragma once
 
@@ -198,9 +202,12 @@ struct CustomSong {
 // with more crashed the game as it loaded (a 15-minute solo medley's 9,252 notes). So a
 // section keeps the first kMaxTrackNotes (one under, in case the game adds an entry of its own), and the star power
 // phrases and tap spans that start after the last note kept are left out with them. Every section's entries start with
-// their time in ms (big-endian). `key`: the part and its difficulty ("guitarexpert"). The notes left out.
+// their time in ms (big-endian). `key`: the part and its difficulty ("guitarexpert"). The notes left out. `whole` takes
+// the sections as they were: a game that has room for them plays those (its src/long_charts.cpp;
+// the second pak clonehero_import.cpp's Make writes).
 constexpr size_t kMaxTrackNotes = 8191;
-size_t CapNotes(std::map<std::string, CustomSection>& sections, const std::string& key);
+size_t CapNotes(std::map<std::string, CustomSection>& sections, const std::string& key,
+                std::map<std::string, CustomSection>* whole = nullptr);
 
 // The key of a song's bank named `name` ("<song>_1"): GH5's and Warriors of Rock's banks are encrypted with their name's.
 std::vector<uint8_t> SongBankKey(std::string_view name);

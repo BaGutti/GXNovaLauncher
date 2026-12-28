@@ -9,6 +9,7 @@
 
 #include <SDL3/SDL_video.h>
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <filesystem>
@@ -34,6 +35,7 @@
 #include "gh_texts.h"
 #include "highway.h"
 #include "highway_render.h"
+#include "import_versions.h"
 #include "module.h"
 #include "setlists.h"
 #include "settings_rows.h"
@@ -51,6 +53,7 @@ class GuitarHero final : public Module {
   bool Progressing() const override;
   bool HoldsPlay() const override;
   void PreparePlay() override;
+  bool AsksBeforePlay() override;
   void DrawOverlay() override;
   void WaitForTasks() override;
   void ReleaseTextures() override;
@@ -67,6 +70,8 @@ class GuitarHero final : public Module {
   bool DrawBoard(Page page, const ImRect& window) override;
   bool BoardOverlay(Page page, const ImRect& area) override;
   std::function<void()> PackGoes(const std::filesystem::path& folder) override;
+  void ReadBackdropArt(const std::vector<size_t>& which,
+                       const std::function<bool(size_t, Rgba&&)>& take) const override;
   void DlcRead() override;
   std::optional<DlcNotice> DlcPageNotice() const override;
   void DlcPageNoticePressed() override;
@@ -218,6 +223,7 @@ class GuitarHero final : public Module {
     SourceGame game = SourceGame::kGh3;
     std::filesystem::path found;      // its files (an installed recomp's), empty: not found
     std::string found_name;           // that recomp's name in the profile store
+    std::filesystem::path last;       // not found: where it was last imported from, when it is still there and behind
     bool imported = false;            // its pack is in the Mods folder
     uint64_t bytes = 0;               // the pack's archive and definitions
     std::vector<ImportedLook> looks;  // in the definitions' order
@@ -242,6 +248,47 @@ class GuitarHero final : public Module {
     std::future<ImportResult> result;
     std::chrono::steady_clock::time_point start;
   };
+  // PLAY's notice of what a newer importer converts better (page_import_notice.cpp): the imported games' kinds behind
+  // (CharacterSource::outdated) and the own songs an older version converted, looked for once in the background after
+  // the launcher opens. Converted here one after another, with the same imports as DLC > Import and Custom > Songs.
+  struct OutdatedSongsJob {
+    std::atomic<bool> cancel{false};
+    std::future<CloneHeroSurvey> result;
+  };
+  struct ImportNotice {
+    struct Row {
+      SourceGame game = SourceGame::kGh3;
+      std::string name;
+      std::vector<ImportKind> kinds;  // behind, and not ignored
+      ImportWhat what;                // what is imported again
+      std::filesystem::path source;   // from where; empty: the player says
+      bool own_songs = false;         // the row of the player's own songs
+      int songs = 0;
+      std::array<int, size_t(CloneHeroReason::kCount)> reasons{};
+      double seconds = 0;
+      bool on = false, done = false, ok = false;
+      std::string result;             // what its import said
+    };
+    std::vector<Row> rows;
+    bool wanted = false, open = false, opened = false;
+    bool working = false, waiting = false, finished = false, cancelled = false;
+    bool pack_on = false;  // the pack being imported again was switched on
+    size_t at = 0;         // working: the row
+    int step = -1;
+    float height = 0, list_height = 0;
+  };
+  void LookForOutdatedSongs();
+  void PollImportNotice();
+  void IgnoreImportNotice();
+  bool TakeNoticeSource(SourceGame game, const std::filesystem::path& source);  // the files chosen in the notice
+  void DrawImportNotice();
+  std::unique_ptr<OutdatedSongsJob> outdated_songs_job_;
+  std::chrono::steady_clock::time_point outdated_songs_at_ = std::chrono::steady_clock::now();
+  bool outdated_songs_looked_ = false;
+  std::vector<CloneHeroPending> outdated_songs_;
+  ImportNotice import_notice_;
+  bool import_notice_answered_ = false;  // this session
+
   // The content index of every package (game::kDlcIndex, dlc_index.h): made off the UI thread when Play is pressed,
   // Play waiting for it (HoldsPlay); not again within kDlcIndexRepeat of the last (Play pressed again once it is done).
   void PollDlcIndex();
@@ -298,6 +345,11 @@ class GuitarHero final : public Module {
   void StartCharacterImport(SourceGame game, const std::filesystem::path& source, const ImportWhat& what = {});
   void RemoveImportedCharacters(SourceGame game);
   void SetLooksOn(const std::vector<std::string>& ids, bool on);
+  // The looks on that the game leaves out: past its cap (game::kCharacterImportMaxLooks), in the order it reads the
+  // packs. Counted again twice a second at most.
+  const std::set<std::string>& LooksLeftOut();
+  std::set<std::string> looks_left_out_;
+  double looks_left_out_at_ = -1.0;
   bool CharacterImportRunning() const { return character_import_ != nullptr; }
   std::future<std::vector<CharacterSource>> character_scan_;
   std::optional<std::vector<CharacterSource>> character_sources_;
@@ -540,6 +592,7 @@ class GuitarHero final : public Module {
   std::string songs_art_wanted_, songs_art_shown_ = "-";  // the song whose album picture it is
   ImTextureID songs_art_ = ImTextureID_Invalid;
   int custom_focus_kind_ = 0;  // the footer's hints: 0 a button, 1 a character in the game, 2 one not imported, 3 a list, 4 one not compatible
+  bool custom_focus_hair_ = false;  // the character shown has hair that moves: its X is "Options"
   std::string custom_view_;            // the column's choice: "" all, "ghwtde" its own, "list:<name>"
   std::string custom_search_;          // the search's text (UTF-8)
   std::string custom_selected_;        // the look shown (its id), or a mod's folder when it is not imported

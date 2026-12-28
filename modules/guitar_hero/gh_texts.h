@@ -21,6 +21,8 @@ struct GuitarHeroTexts {
   const char* highway_image_help;
   const char* highway_original;
   const char* highway_random;
+  const char* highway_dark;
+  const char* highway_dark_help;  // after highway_image_help
   const char* highway_random_from;
   const char* highway_random_from_sub;
   const char* highway_random_from_help;
@@ -45,6 +47,7 @@ struct GuitarHeroTexts {
   const char* gallery_random_all;
   const char* gallery_random_favorites;
   const char* gallery_original;
+  const char* gallery_dark;
   const char* gallery_no_favorites_title;
   const char* gallery_no_favorites;
   const char* gallery_no_recent_title;
@@ -83,6 +86,7 @@ struct GuitarHeroTexts {
   const char* characters_removed;       // %s: the game
   const char* characters_looks_count;   // %d looks on (in packs that are on), %d at most (kCharacterImportMaxLooks)
   const char* characters_looks_over;    // %d at most, %d left out by the game
+  const char* characters_left_out;      // the same in few words, of one game's: %d left out, %d at most
   const char* characters_outfit;        // a look's name: "Outfit 1 · Style 2"
   const char* characters_style;
   const char* characters_zombie;        // GH Metallica's zombie looks
@@ -315,6 +319,7 @@ struct GuitarHeroTexts {
   // A character's state in the list.
   const char* custom_state_in_game;
   const char* custom_state_new;
+  const char* custom_state_left_out;  // on, but past what the game takes at once
   // The preview: while it reads, a character not imported, one it could not show (%s: why), the hint.
   const char* custom_preview_loading;
   const char* custom_preview_new;
@@ -495,6 +500,12 @@ struct GuitarHeroTexts {
   const char* gx_cc_version;
   const char* gx_cc_status;
   const char* gx_cc_list;
+  // A character whose hair moves: the panel's fact and its two values, and its menu's action.
+  const char* gx_cc_hair;
+  const char* gx_cc_hair_moves;
+  const char* gx_cc_hair_still;
+  const char* gx_cc_hair_stop;
+  const char* gx_cc_hair_move;
   const char* gx_cc_folder_kicker;
   // GXNova's Custom > Characters page: the column's views and the search.
   const char* gx_cc_all;
@@ -508,8 +519,8 @@ struct GuitarHeroTexts {
   const char* rs_up_to_date;       // %s: the songs
   const char* rs_why;
   const char* rs_where;
-  const char* rs_reason[7];        // CloneHeroReason's order
-  const char* rs_reason_text[7];   // what is read for each
+  const char* rs_reason[8];        // CloneHeroReason's order
+  const char* rs_reason_text[8];   // what is read for each
   const char* rs_convert[2];       // the button: %s songs
   const char* rs_nothing;
   const char* rs_rest;
@@ -633,6 +644,24 @@ struct GuitarHeroTexts {
   const char* sl_help_songs;
   const char* sl_help_off;
   const char* sl_help_play;
+
+  // PLAY's notice of what a newer importer converts better (page_import_notice.cpp).
+  const char* in_title;
+  const char* in_text;
+  const char* in_news[9];  // what it brings, in ImportNews's order (import_versions.h)
+  const char* in_from;     // %s: a disc image or a folder
+  const char* in_no_source;
+  const char* in_choose;
+  const char* in_other;
+  const char* in_note_discs;
+  const char* in_note;
+  const char* in_ignore;
+  const char* in_later;
+  const char* in_convert;
+  const char* in_working;
+  const char* in_step;  // %d of %d
+  const char* in_done;
+  const char* in_cancelled;
 };
 
 // In the language of the launcher's texts; a text it lacks is the English one.

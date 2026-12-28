@@ -56,6 +56,10 @@ extern const char* const kLauncherVersion;
 // Whether one of GXNova's modules runs in the mode the launcher started in (gxnova_mode.h, game.h's kModules).
 inline bool ModuleOn(gxnova::Module module) { return gxnova::ModuleOn(game::kModules, module); }
 
+// The launcher's background as Options::background has it (page_background.cpp): before the window is made, and when it
+// changes.
+void UseBackground(const std::string& background, const std::filesystem::path& exe_dir);
+
 // Opens a web page in the default browser.
 void OpenUrl(const char* url);
 // Opens a folder in Explorer.
@@ -110,9 +114,14 @@ class App {
   void BackupSavesBeforePlay();
   // Play without the game's files under RecompLauncher (setup_missing_): refused, Home saying why. True when refused.
   bool RefusePlayWithoutSetup();
+  // Play with files of the game missing (install.h, FindMissingFiles): asks first, whether to install the game again
+  // (under RecompLauncher, to quit and set it up there) or to play anyway. True while it asks.
+  bool AsksAboutMissingFiles();
   // Play started the game (main.cpp): until its window shows, the launcher draws "Starting the game…" over its
   // page and takes no input.
   void GameStarted();
+  // The Controls page's MIDI input closed, for the game to open it.
+  void CloseMidi();
   bool GameRunning() const { return game_running_; }
   // The game exited (the launcher shows again): back on the Play page with PLAY focused, the achievements read
   // again, and a notice when the exit code is not 0.
@@ -197,6 +206,9 @@ class App {
     // Optional: Cancel's own label ("Not now"; empty: "Cancel"), and what Cancel does besides closing.
     std::string cancel_label;
     std::function<void()> decline;
+    // Optional: a third button between them (X), and what it does.
+    std::string other_label;
+    std::function<void()> other;
     // The buttons: 2 (Cancel and the action), 1 (the action only; B and Escape do nothing) or 0 (none: a step that
     // runs, which its owner closes). `busy`: a turning ring in place of the icon.
     int buttons = 2;
@@ -336,6 +348,10 @@ class App {
   void PadControlRows(const ControlDevice& pad, std::vector<ControlRow>& rows);
   void KeyControlRows(std::vector<ControlRow>& rows);
   void MicControlRows(std::vector<ControlRow>& rows);
+  // page_midi.cpp: a MIDI drum kit's.
+  void MidiDevices(std::vector<ControlDevice>& devices);
+  void MidiControlRows(const ControlDevice& device, std::vector<ControlRow>& rows);
+  void ResetMidiKit(const std::string& input);
   void ResetControlDevice(const ControlDevice& device);
   void OpenControlTips(const ControlDevice& device);
   void ControlsBoard(const ImRect& window);
@@ -384,6 +400,44 @@ class App {
   std::vector<SettingsSection> SettingsSections() const;
   void SettingsBoard(const ImRect& window);
   void UpdatesBoard(const ImRect& window, const ImRect& list, const ImRect& panel);
+  // Settings > General > Background (page_background.cpp): the picture behind the launcher, chosen in a gallery over the
+  // section's rows. A value is Options::background's.
+  std::string BackgroundName(const std::string& background) const;
+  static ImVec2 BackgroundFocus(const std::string& background);
+  void OpenBackgrounds();
+  void CloseBackgrounds();
+  void ReleaseBackgroundThumbs();
+  void BrowseBackground();
+  void ChooseBackground(const std::string& value);
+  void PollBackgrounds();
+  void BackgroundsBoard(const ImRect& area);
+  struct BackgroundGallery {
+    bool open = false;
+    bool opened = false;
+    bool close = false;        // a picture was taken: closed when it is next drawn
+    std::string focus;         // the tile in focus
+    bool focus_valid = false;
+    std::string notice;        // what went wrong, at its foot
+  };
+  BackgroundGallery backgrounds_;
+  struct BackgroundPictures {  // what the thread that reads the gallery's pictures brings
+    std::mutex mutex;
+    std::vector<std::pair<std::string, Rgba>> ready;
+    std::atomic<bool> cancel{false};
+    bool finished = false;
+    std::future<void> done;
+  };
+  std::shared_ptr<BackgroundPictures> background_pictures_;
+  struct BackgroundThumb {
+    ImTextureID texture = ImTextureID_Invalid;
+    float aspect = 1.0f;
+  };
+  std::map<std::string, BackgroundThumb> background_thumbs_;
+  struct BackgroundSaved {
+    std::string value;
+    enum { kSaved, kUnreadable, kUnwritable } result;
+  };
+  std::future<BackgroundSaved> background_saving_;
   Page settings_last_ = Page::kGame;  // the Settings tab opens on it
   // GXNova's Customize tab (page_settings_board.cpp, Gustavo's 2026-12-11 design WoR-Personalizar-*): Highway (its
   // rows, the preview and a short panel), Gameplay (with the sounds), Stage and Packs (page_mod_packs_board.cpp). Its
@@ -553,6 +607,13 @@ class App {
   } mic_meter_;
   int mic_meter_frame_ = -1;  // ImGui's frame count when the rows last read it
 
+  // The Controls tab's MIDI drum kits (page_midi.cpp): the input chosen among the devices ("": none), open while its rows
+  // are drawn (closed in the first frame without them, and before the game starts: a program may have it alone).
+  std::string midi_selected_;
+  struct MidiKitInput;
+  std::shared_ptr<MidiKitInput> midi_;
+  int midi_frame_ = -1;  // ImGui's frame count when the rows last read it
+
   // Achievements page.
   int achievement_filter_ = 0;
   size_t achievement_selected_ = 0;          // the detail's achievement (an index of achievements_->items)
@@ -637,6 +698,9 @@ class App {
   std::string Gigabytes(uint64_t bytes) const;
   std::filesystem::path exe_dir_;
   bool installing_ = false;
+  // The first run's screens to install the game again (AsksAboutMissingFiles): Back leaves them.
+  bool reinstalling_ = false;
+  bool missing_files_answered_ = false;  // Play anyway: not asked again until the launcher opens again
   // Under RecompLauncher (gxnova_mode.h), without the first run: the game's files are not there, so Play waits for the
   // game to be set up in RecompLauncher (Home says so).
   bool setup_missing_ = false;
@@ -893,6 +957,7 @@ class App {
   ImTextureID new_photo_texture_ = ImTextureID_Invalid;
   std::string profile_error_;           // under the dialog's fields
   std::shared_ptr<DialogResult> photo_dialog_ = std::make_shared<DialogResult>();
+  std::shared_ptr<DialogResult> background_dialog_ = std::make_shared<DialogResult>();
   std::string profile_notice_;          // the Play page's notice: the saves copied, or why not
   bool profile_notice_error_ = false;
 
