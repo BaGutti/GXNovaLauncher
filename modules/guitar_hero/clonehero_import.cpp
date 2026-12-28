@@ -1390,6 +1390,7 @@ Converted Convert(const Source& source, const Ini& ini, const std::string& id, i
   for (const auto& [a, b] : source.sing.phrases) voice.phrases.push_back({map.Ms(a), map.Ms(b)});
   for (const auto& [a, b] : source.sing.star) voice.star.push_back({map.Ms(a), map.Ms(b)});
   voice.beats = beats;
+  const bool animated = voice.notes.empty() && JoinLyricFrames(voice.texts, voice.phrases);
   VocalChart sung = MakeVocalChart(voice);
   if (!sung.sections.empty()) out.parts |= kChartVocals;
   out.vocals_rate = sung.rate;
@@ -1409,7 +1410,18 @@ Converted Convert(const Source& source, const Ini& ini, const std::string& id, i
     }
     return list;
   };
-  std::vector<Lyric> lyrics = timed(source.lyrics, source.vocals);
+  std::vector<Lyric> lyrics;
+  if (animated) {
+    for (const VocalSource::Text& t : voice.texts) {
+      Lyric y;
+      y.start = t.t;
+      y.text = t.text;
+      y.exact = false;
+      lyrics.push_back(std::move(y));
+    }
+  } else {
+    lyrics = timed(source.lyrics, source.vocals);
+  }
 
   // The show.
   ShowSong show;

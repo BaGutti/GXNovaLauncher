@@ -23,6 +23,10 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   - `keys`, and `vocals_2` in a song without `vocals`, are listed with the song's stems (they never played). One of
     them that cannot be read is left out by itself, not the whole song.
   - The rhythm guitar beside a bass is measured at the level of the band's track, where the game plays it.
+  - Lyrics drawn as an animation (the same words again every few milliseconds, the line growing) become the words as they
+    come, each once, in phrases of their own.
+- Guitar Hero: the video screens of GH Van Halen's Berlin. The zone's textures had a key made with forward slashes, and the
+  band's cameras were not drawn on them (GH Smash Hits' London had the same key, and no screens).
 
 ## 4.4.0
 
