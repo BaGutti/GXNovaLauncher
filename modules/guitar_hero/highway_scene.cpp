@@ -295,7 +295,7 @@ void Builder::Surface(double scroll) {
   if (star_power_) {
     // The dark style keeps the red of the game's tint, as the game's own does.
     const Color& s = colors_.surface;
-    color = look_.dark ? std::array<float, 4>{0.251f, 0, 0, color[3]} : std::array<float, 4>{s.r, s.g, s.b, color[3]};
+    color = look_.dark ? std::array<float, 4>{0.251f, 0, 0, color[3]} : std::array<float, 4>{s.r * tint, s.g * tint, s.b * tint, color[3]};
   }
   Begin(Shade::kSurface, false, {kSurface, -1, -1});
   constexpr int kRows = 50, kColumns = 8;

@@ -533,6 +533,7 @@ extern "C" int GXNovaRun(const GXNovaStart* start) {
       width = work_width;
       height = work_height;
     }
+    launcher::UseBackground(settings.o.background, exe_dir);
     ui::PrefetchBackdrop(width, height);
   }
 
@@ -645,6 +646,7 @@ extern "C" int GXNovaRun(const GXNovaStart* start) {
       }
       // The controllers are the game's while it runs (both reading a DualSense would also set its lights twice).
       launcher::CloseControllers();
+      app.CloseMidi();
       SDL_QuitSubSystem(SDL_INIT_GAMEPAD);
       std::filesystem::path exe = exe_dir / launcher::game::kRecompExecutable;
       bool found = std::filesystem::exists(exe);

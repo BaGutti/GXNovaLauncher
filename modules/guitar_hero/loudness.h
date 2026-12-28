@@ -74,7 +74,8 @@ constexpr double kTargetLufs = -11.64;
 // loud as the game plays them. Checked on Atreyu - Ravenous (guitar, rhythm and three drum stems): its offset then
 // 0.55 dB from Ktulu's. The crowd is left out (the game sets its level itself; a Clone Hero crowd.ogg measures some 25 LU
 // under the song).
-double StemWeightDb(std::string_view stem);  // a Clone Hero stem's name; -inf (none) for the crowd and the preview
+double StemWeightDb(std::string_view stem,       // a Clone Hero stem's name; -inf (none) for the crowd and the preview
+                    bool beside_bass = false);  // the song has a bass too: its rhythm guitar plays in the band's track
 // The gain a song gets: to kTargetLufs, from -30 to +12 dB (the limiter keeps the loud ones under the ceiling).
 constexpr double kMinGainDb = -30.0;
 constexpr double kMaxGainDb = 12.0;

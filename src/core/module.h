@@ -19,6 +19,7 @@
 #include <string_view>
 #include <vector>
 
+#include "picture.h"
 #include "settings.h"
 
 namespace launcher {
@@ -99,6 +100,9 @@ class Module {
   virtual std::vector<const char*> BusyWith() const { return {}; }
   // Whether only a progress bar moves (work on a thread): 30 frames a second are enough, the rest is the work's.
   virtual bool Progressing() const { return false; }
+  // Play pressed: whether the module asks something first, in a window of its own over the page (DrawOverlay), which
+  // plays when it is answered (App::Result::kPlay again). Asked before PreparePlay; never waits for a thread.
+  virtual bool AsksBeforePlay() { return false; }
   // Quiesce background work before testing whether Play needs to wait.
   virtual void PreparePlay() {}
   virtual bool HoldsPlay() const { return false; }
@@ -151,6 +155,14 @@ class Module {
   virtual std::function<void()> PackGoes(const std::filesystem::path& folder) {
     (void)folder;
     return {};
+  }
+  // Settings > General > Background: the pictures of game::kBackdropArt at `which`, read from the game's files and handed
+  // to `take` as they come (their transparent parts as they are; one that cannot be read is left out), until it returns
+  // false. Called on a thread of the launcher's: it touches nothing else of the module.
+  virtual void ReadBackdropArt(const std::vector<size_t>& which,
+                               const std::function<bool(size_t, Rgba&&)>& take) const {
+    (void)which;
+    (void)take;
   }
   // The player's downloadable content was read (dlc.h), or a package switched on or off: called from the UI thread.
   virtual void DlcRead() {}

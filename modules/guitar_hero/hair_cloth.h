@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "gh_models.h"
+#include "hair_find.h"
 
 namespace gh {
 
@@ -46,6 +47,15 @@ struct HairCloth {
 // group that touches no face (hair ends lying on the back) is joined as before.
 HairCloth MakeHairCloth(std::span<const uint8_t> wor_skin, const Skeleton& skeleton, bool clothes = true,
                         bool hair_follows_head = false, bool pin_at_face = false);
+
+// The same for a skin whose hair hangs from no bone of its own (the community's characters): one Control_Hair piece over
+// the vertices FindHair found. Their meshes are coarse (particles farther apart than 4.75 cm), so the mesh's own edges
+// link them too, and each particle to its neighbor's neighbor in line, without which a lock folds. What is within 3 cm of
+// the scalp or above the eyes is held to the head: a lock hangs from there, and a cap's brim, spiked hair or an animal's
+// ears stay as they are. No wall on the torso (`hair_follows_head`). A vertex the head alone moves gets no record. The
+// particles are spaced wider when there would be over 800, or the file would pass 320 KB, what a full body has for it
+// (xen_clt_budget). Empty, with why, when less than 20 particles or nothing 5 cm off the scalp would move.
+HairCloth MakeFoundHairCloth(std::span<const uint8_t> wor_skin, const Skeleton& skeleton, const FoundHair& found);
 
 // A WoR skin's vertices on the accessory bones (Bone_ACC_*: hair, coats) hung from the body bone their chain hangs from
 // instead (the skinning groups' bone indices; every vertex, weight and offset stays). Without a track of its own an

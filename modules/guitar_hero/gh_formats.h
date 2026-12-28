@@ -52,6 +52,8 @@ struct Image {
   bool mips = false;  // the file has smaller copies of it too
 };
 Image DecodeTexture(std::span<const uint8_t> texture, uint32_t key);
+// The same of an .img file, a menu's picture: one 40-byte entry at its start, its data from 0x1000.
+Image DecodeImg(std::span<const uint8_t> img);
 // A volume of one channel of 8 bits from the same dictionary (the engine's noise), by rows and then layers; empty when it
 // is not there or another kind.
 struct Volume {
@@ -81,6 +83,8 @@ class ArchiveReader {
  public:
   bool Open(const std::filesystem::path& index, const std::filesystem::path& data);
   std::optional<std::vector<uint8_t>> Read(std::string_view path) const;
+  // The same by its path's key (anim_loops' files: the animation's name's).
+  std::optional<std::vector<uint8_t>> ReadKey(uint32_t full) const;
 
  private:
   std::vector<uint8_t> index_;

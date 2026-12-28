@@ -240,9 +240,18 @@ int RunPrepare(const fs::path& exe_dir) {
   Say("progress 0 Checking the game's files");
 
   // assets\, or the repository's for a development build (install.h's GameFilesFolder, as the game finds them).
-  auto files_in_place = [&exe_dir, &assets] {
+  MissingFiles missing;
+  bool executable = false;
+  auto files_in_place = [&] {
     const fs::path found = GameFilesFolder(exe_dir);
-    return FilesInPlace(found.empty() ? assets : found);
+    const fs::path& root = found.empty() ? assets : found;
+    executable = FilesInPlace(root);
+    missing = FindMissingFiles(root);
+    if (executable && missing.missing) {
+      Log("prepare: %d of the game's %d files are missing from %s (%s)", missing.missing, missing.total,
+          LogText(root.wstring()).c_str(), missing.folders.c_str());
+    }
+    return executable && !missing.missing;
   };
   bool in_place = files_in_place();
   // Already set up for this version: nothing to do (RecompLauncher runs the step after every release).
@@ -255,7 +264,7 @@ int RunPrepare(const fs::path& exe_dir) {
   }
   // Removed before anything is written: a step cut short never looks finished.
   std::error_code removed;
-  fs::remove(marker, removed);
+  const bool was_set_up = fs::remove(marker, removed);
 
   if (!copy.empty()) {
     std::error_code ec;
@@ -271,9 +280,17 @@ int RunPrepare(const fs::path& exe_dir) {
                                        : Formatted(t.wrong_version_text, game::kName, game::kRegion).c_str());
         return 2;
       }
-      if (!in_place && !SameFolder(copy, assets)) {
-        Say("progress 0.05 Copying the game's files");
-        if (int code = CopyFolder(copy, assets); code != 0) return code;
+      if (!in_place) {
+        if (const MissingFiles files = FindMissingFiles(copy); files.missing) {
+          char text[1024];
+          std::snprintf(text, sizeof(text), t.files_missing_folder, files.missing, files.total, files.folders.c_str());
+          Say("wrong-input game %s", text);
+          return 2;
+        }
+        if (!SameFolder(copy, assets)) {
+          Say("progress 0.05 Copying the game's files");
+          if (int code = CopyFolder(copy, assets); code != 0) return code;
+        }
       }
     } else {
       Say("progress 0.02 Reading the disc image");
@@ -289,8 +306,9 @@ int RunPrepare(const fs::path& exe_dir) {
       }
       if (!in_place) {
         const uint64_t free = FreeSpace(exe_dir);
-        if (free && free < check.image.total_bytes + (64ull << 20)) {
-          Say("%s", Formatted(t.no_space, Gigabytes(check.image.total_bytes), Gigabytes(free)).c_str());
+        const uint64_t needed = ExtractionSpace(check.image, assets);
+        if (free && free < needed) {
+          Say("%s", Formatted(t.no_space, Gigabytes(needed), Gigabytes(free)).c_str());
           return 4;
         }
         Say("progress 0.05 Extracting the game's files");
@@ -299,8 +317,12 @@ int RunPrepare(const fs::path& exe_dir) {
     }
     in_place = files_in_place();
   }
-  if (!in_place) {
-    Say("The game's files are not there: choose your copy of %s again.", game::kName);
+  if (!in_place && executable && copy.empty() && was_set_up) {
+    // An update of a game that was played like this: Play says it, and offers the way out.
+    Say("%d of the game's %d files are missing (%s): the game may not start.", missing.missing, missing.total,
+        missing.folders.c_str());
+  } else if (!in_place) {
+    Say("The game's files are not %s: choose your copy of %s again.", executable ? "all there" : "there", game::kName);
     return 3;
   }
 

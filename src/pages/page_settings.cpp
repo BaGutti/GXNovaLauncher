@@ -1598,6 +1598,18 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
   // GXNova's Launcher group under General: its buttons' glyphs (automatic: the controller's).
   if (category == kCategoryGame) {
     group(t_.group_launcher);
+    {
+      // The picture behind the launcher (page_background.cpp).
+      OptionRow background;
+      background.id = "launcher_background";
+      background.title = t_.background;
+      background.sub = t_.background_help;
+      background.help = t_.background_help;
+      background.values = {BackgroundName(o.background)};
+      background.icon = Icon::kPencil;
+      background.activate = [this] { OpenBackgrounds(); };
+      push(std::move(background));
+    }
     OptionRow row;
     row.id = "launcher_glyphs";
     row.title = t_.launcher_glyphs;
