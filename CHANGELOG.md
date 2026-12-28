@@ -24,6 +24,8 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   scripts), and some no longer crash the game as they start. Their folders are found in whatever case they are written
   (`Content/MUSIC`), for a file system that tells them apart. The next scan offers to convert the ones already there
   again.
+- World Tour: Definitive Edition's characters: the eyes of those with a cube map of their own (Guitar Hero 5's outfits,
+  Warriors of Rock's Midori) are no longer white. DLC > Import offers to import them again. A game changes nothing.
 
 ## 4.5.0
 
