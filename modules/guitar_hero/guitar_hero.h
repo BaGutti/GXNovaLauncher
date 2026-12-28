@@ -345,6 +345,11 @@ class GuitarHero final : public Module {
   void StartCharacterImport(SourceGame game, const std::filesystem::path& source, const ImportWhat& what = {});
   void RemoveImportedCharacters(SourceGame game);
   void SetLooksOn(const std::vector<std::string>& ids, bool on);
+  // The looks on that the game leaves out: past its cap (game::kCharacterImportMaxLooks), in the order it reads the
+  // packs. Counted again twice a second at most.
+  const std::set<std::string>& LooksLeftOut();
+  std::set<std::string> looks_left_out_;
+  double looks_left_out_at_ = -1.0;
   bool CharacterImportRunning() const { return character_import_ != nullptr; }
   std::future<std::vector<CharacterSource>> character_scan_;
   std::optional<std::vector<CharacterSource>> character_sources_;

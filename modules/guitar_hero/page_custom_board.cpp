@@ -156,6 +156,10 @@ void GuitarHero::CustomCharactersBoard(const ImRect& window) {
     }
     for (const CharRow& r : rows) in_game += r.look ? 1 : 0;
   }
+  // On, but past what the game takes at once: it leaves them out.
+  const std::set<std::string>& left_out = LooksLeftOut();
+  const int left_out_here =
+      int(std::count_if(rows.begin(), rows.end(), [&](const CharRow& r) { return r.look && left_out.contains(r.look->id); }));
   const bool chosen_folder = !own_.ghwtde_folder.empty();
   const bool found = source && !source->found.empty();
   const bool imported = source && !source->looks.empty();
@@ -286,6 +290,10 @@ void GuitarHero::CustomCharactersBoard(const ImRect& window) {
       state = gt().characters_ghwtde_choose;
     } else if (imported && pack_index != SIZE_MAX && !pack_on) {
       state = gt().characters_off_in_packs;
+      state_color = col::kGlyphY;
+    } else if (left_out_here) {
+      std::snprintf(text, sizeof(text), gt().characters_left_out, left_out_here, game::kCharacterImportMaxLooks);
+      state = text;
       state_color = col::kGlyphY;
     } else if (imported && found && !source->outdated.empty()) {
       // An older importer brought them (import_versions.h): importing again has something new for them.
@@ -647,8 +655,12 @@ void GuitarHero::CustomCharactersBoard(const ImRect& window) {
       const std::string initials = InitialsOf(r.name);
       LabelMid(kBadge, badge.GetCenter().x - MeasureText(kBadge, initials).x * 0.5f, cy, ink::kWarm, initials);
       const bool incompatible = !r.reason_kind.empty();
-      const char* chip = incompatible ? gt().custom_state_incompatible : r.look ? gt().custom_state_in_game : gt().custom_state_new;
-      const ImU32 chip_color = incompatible ? ink::kRed : r.look ? ink::kGreen : col::kAccent;
+      const bool past_cap = r.look && on && left_out.contains(r.look->id);
+      const char* chip = incompatible ? gt().custom_state_incompatible
+                         : past_cap   ? gt().custom_state_left_out
+                         : r.look     ? gt().custom_state_in_game
+                                      : gt().custom_state_new;
+      const ImU32 chip_color = incompatible ? ink::kRed : past_cap ? col::kGlyphY : r.look ? ink::kGreen : col::kAccent;
       const std::string chip_text = Title(chip);
       const ImVec2 chip_size = MeasureText(kChipText, chip_text);
       const ImRect chip_box(ImVec2(right_edge - chip_size.x - Px(16.0f), cy - chip_size.y * 0.5f - Px(4.0f)),
@@ -796,8 +808,17 @@ void GuitarHero::CustomCharactersBoard(const ImRect& window) {
   if (selected) {
     PanelWriter w{inner, view.Max.y + Px(18.0f)};
     const bool incompatible = !selected->reason_kind.empty();
-    w.Kicker(incompatible ? gt().custom_state_incompatible : selected->look ? gt().custom_state_in_game : gt().custom_state_new);
+    const bool past_cap = selected->look && left_out.contains(selected->look->id);
+    w.Kicker(incompatible ? gt().custom_state_incompatible
+             : past_cap   ? gt().custom_state_left_out
+             : selected->look ? gt().custom_state_in_game
+                              : gt().custom_state_new);
     w.Title(selected->name, 28.0f);
+    if (past_cap) {
+      char why[256];
+      std::snprintf(why, sizeof(why), gt().characters_looks_over, game::kCharacterImportMaxLooks, int(left_out.size()));
+      w.Text(why, col::kGlyphY, 17.0f);
+    }
     if (w.y < keys_top - Px(60.0f) && !selected->author.empty()) w.Fact(gt().gx_cc_author, selected->author);
     if (w.y < keys_top - Px(60.0f) && !selected->version.empty()) w.Fact(gt().gx_cc_version, selected->version);
     if (w.y < keys_top - Px(60.0f) && selected->look) {

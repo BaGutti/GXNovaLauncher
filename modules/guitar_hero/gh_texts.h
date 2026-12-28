@@ -86,6 +86,7 @@ struct GuitarHeroTexts {
   const char* characters_removed;       // %s: the game
   const char* characters_looks_count;   // %d looks on (in packs that are on), %d at most (kCharacterImportMaxLooks)
   const char* characters_looks_over;    // %d at most, %d left out by the game
+  const char* characters_left_out;      // the same in few words, of one game's: %d left out, %d at most
   const char* characters_outfit;        // a look's name: "Outfit 1 · Style 2"
   const char* characters_style;
   const char* characters_zombie;        // GH Metallica's zombie looks
@@ -318,6 +319,7 @@ struct GuitarHeroTexts {
   // A character's state in the list.
   const char* custom_state_in_game;
   const char* custom_state_new;
+  const char* custom_state_left_out;  // on, but past what the game takes at once
   // The preview: while it reads, a character not imported, one it could not show (%s: why), the hint.
   const char* custom_preview_loading;
   const char* custom_preview_new;
@@ -640,7 +642,7 @@ struct GuitarHeroTexts {
   // PLAY's notice of what a newer importer converts better (page_import_notice.cpp).
   const char* in_title;
   const char* in_text;
-  const char* in_news[7];  // what it brings, in ImportNews's order (import_versions.h)
+  const char* in_news[8];  // what it brings, in ImportNews's order (import_versions.h)
   const char* in_from;     // %s: a disc image or a folder
   const char* in_no_source;
   const char* in_choose;
