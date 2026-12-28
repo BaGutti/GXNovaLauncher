@@ -173,7 +173,7 @@ struct Look {
   bool keep_speed = false;   // the notes at the console's speed at the strike line (launcher 3.32)
   bool dark = false;         // the community's black highway: the texture's multiplier black
   float opacity = 1.0f;      // the highway's alpha (the venue through it)
-  float brightness = 1.0f;   // the picture's darkening, 1 = as it is
+  float brightness = 1.0f;   // the picture's darkening, 1 = as it is; 0 the gallery's Dark, black in Star Power too
   bool close = false;        // seen as near as it fits, for its notes (highway_render.h); else its size shows
 };
 

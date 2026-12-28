@@ -33,6 +33,12 @@ std::wstring Wide(std::string_view utf8) {
   return w;
 }
 
+std::string Utf8(std::wstring_view w) {
+  std::string s(w.size() * 3, '\0');
+  s.resize(size_t(WideCharToMultiByte(CP_UTF8, 0, w.data(), int(w.size()), s.data(), int(s.size()), nullptr, nullptr)));
+  return s;
+}
+
 // A text read as Windows-1252 that was UTF-8 ("Ã³" for "ó"), as some charts have it, read as it was written.
 std::wstring Mended(const std::wstring& w) {
   if (w.find(wchar_t(0xC3)) == std::wstring::npos && w.find(wchar_t(0xC2)) == std::wstring::npos) return w;
@@ -263,6 +269,95 @@ bool InLyricFont(uint32_t c) {
     if (c >= from && c <= to) return true;
   }
   return false;
+}
+
+bool JoinLyricFrames(std::vector<VocalSource::Text>& texts, std::vector<VocalSource::Span>& phrases) {
+  // The next frame comes within 60 ms. In 664 songs without sung notes no other song had more than 21 such words (a
+  // solo written as its strokes); the animated one, 2,500. In an animated song a line can also grow a word at a time.
+  constexpr double kFrame = 60, kGrows = 1000;
+  constexpr size_t kAnimated = 100;
+  struct Shown {
+    double t;
+    std::wstring text;  // the words with something to sing: what only holds the place is left out
+    size_t at;          // in `texts`
+    bool padded;        // moved with spaces: the text as written is not to be shown
+  };
+  std::vector<Shown> shown;
+  std::vector<bool> kept(texts.size(), false);
+  for (size_t i = 0; i < texts.size(); ++i) {
+    Syllable s;
+    if (!Read(texts[i].text, s)) return false;
+    kept[i] = s.slide;
+    std::wstring line;
+    for (size_t at = 0; at < s.text.size();) {
+      const size_t end = std::min(s.text.find(L' ', at), s.text.size());
+      const std::wstring word = s.text.substr(at, end - at);
+      if (Sings(word)) line += (line.empty() ? L"" : L" ") + word;
+      at = end + 1;
+    }
+    if (!line.empty()) shown.push_back({texts[i].t, std::move(line), i, s.text.find(L"   ") != std::wstring::npos});
+  }
+  auto goes_on = [&](const Shown& a, const Shown& b) {
+    return b.t - a.t < kFrame && (b.text.starts_with(a.text) || a.text.starts_with(b.text));
+  };
+  size_t frames = 0;
+  for (size_t i = 1; i < shown.size(); ++i) frames += goes_on(shown[i - 1], shown[i]);
+  if (frames < kAnimated) return false;
+  auto grows = [&](const Shown& a, const Shown& b) {
+    return b.t - a.t < kGrows && b.text.size() > a.text.size() && b.text.starts_with(a.text);
+  };
+
+  std::vector<VocalSource::Text> out;
+  std::vector<VocalSource::Span> runs;  // from the first frame of each line to its last
+  size_t raw = 0;                       // what comes before in `texts` is done
+  auto keep_until = [&](size_t end) {
+    for (; raw < end; ++raw) {
+      if (kept[raw]) out.push_back(texts[raw]);
+    }
+  };
+  for (size_t i = 0; i < shown.size();) {
+    size_t last = i;
+    while (last + 1 < shown.size() &&
+           (goes_on(shown[last], shown[last + 1]) || grows(shown[last], shown[last + 1]))) {
+      ++last;
+    }
+    keep_until(shown[i].at);
+    if (last == i && !shown[i].padded) {
+      out.push_back(texts[shown[i].at]);
+    } else {
+      std::wstring line;
+      for (size_t k = i; k <= last; ++k) {
+        const std::wstring& text = shown[k].text;
+        if (text.size() <= line.size() || !text.starts_with(line)) continue;
+        std::wstring added = text.substr(line.size());
+        if (added.front() == L' ') added.erase(added.begin());
+        else if (!line.empty()) out.back().text += '-';  // the word goes on
+        out.push_back({shown[k].t, Utf8(added)});
+        line = text;
+      }
+      runs.push_back({shown[i].t, shown[last].t});
+    }
+    raw = shown[last].at + 1;
+    i = last + 1;
+  }
+  keep_until(texts.size());
+  // The phrases that start with a frame, but one that holds its whole line. One that goes on over plain words after the
+  // line is theirs.
+  std::erase_if(phrases, [&](VocalSource::Span& p) {
+    for (const VocalSource::Span& r : runs) {
+      if (p.t <= r.t - kFrame || p.t >= r.end + kFrame || (p.t < r.t + 1 && p.end > r.end)) continue;
+      const auto next = std::find_if(out.begin(), out.end(), [&](const VocalSource::Text& t) { return t.t > r.end; });
+      if (next == out.end() || next->t >= p.end ||
+          std::any_of(runs.begin(), runs.end(), [&](const VocalSource::Span& q) { return next->t >= q.t && next->t <= q.end; })) {
+        return true;
+      }
+      p.t = next->t;
+      return false;
+    }
+    return false;
+  });
+  texts = std::move(out);
+  return true;
 }
 
 VocalChart MakeVocalChart(const VocalSource& source) {

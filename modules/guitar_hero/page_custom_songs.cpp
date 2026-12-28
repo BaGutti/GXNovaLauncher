@@ -139,6 +139,7 @@ void GuitarHero::StartCloneHero(std::shared_ptr<const CloneHeroChoice> choice, s
   if (own_.clonehero_folders.empty() && songs_add_root_.empty()) return;
   if (songs_changes_job_) songs_changes_job_->cancel = true;
   songs_changes_.reset();
+  if (outdated_songs_job_) outdated_songs_job_->cancel = true;
   if (generation_job_) {
     generation_job_->cancel = true;
     songs_rescan_ = true;
@@ -246,6 +247,9 @@ void GuitarHero::PollCloneHero() {
     const double seconds =
         std::chrono::duration<double>(std::chrono::steady_clock::now() - songs_job_->start).count();
     songs_job_.reset();
+    // What an older version converted is looked for again (page_import_notice.cpp).
+    outdated_songs_looked_ = false;
+    outdated_songs_.clear();
     songs_notice_error_ = false;
     for (const std::string& missing : r.missing) Log("clone hero: %s is not there: its songs stay", missing.c_str());
     if (r.ok) {

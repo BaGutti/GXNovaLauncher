@@ -6,8 +6,8 @@
 // (made before this) counts as version 1. DLC > Import, the DLC tab and its Import section mark a game with a kind
 // below its number.
 //
-// Raise a kind here (kBumps, import_versions.cpp) in the change that needs it, and say in CHANGELOG.md to import that
-// game's kind again.
+// Raise a kind here (kBumps, import_versions.cpp) in the change that needs it, with what it brings the player (ImportNews
+// and its text: PLAY's notice says it, page_import_notice.cpp), and say in CHANGELOG.md to import that game's kind again.
 
 #pragma once
 
@@ -25,6 +25,10 @@ enum class ImportKind { kCharacters, kInstruments, kVenues, kHighways, kSongs };
 const char* ImportKindName(ImportKind kind);
 
 int ImporterVersion(SourceGame game, ImportKind kind);
+
+// What a kind's last change brings, for PLAY's notice (GuitarHeroTexts::in_news, in this order).
+enum class ImportNews { kNone, kDrill, kHair, kModSize, kStageLights, kGuestShows, kRoundCameras, kGh5Outfits, kLongHair, kCount };
+ImportNews NewsOf(SourceGame game, ImportKind kind);
 
 constexpr const char* kImportVersionsFile = "import_versions.txt";
 // The record of what was just imported into `folder` (a pack's or the songs'): each kind at its version now.

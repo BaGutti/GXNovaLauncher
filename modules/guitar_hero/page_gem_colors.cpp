@@ -450,7 +450,7 @@ void GuitarHero::GemColorsPreview(const ImRect& rect, const gem_colors::Colors& 
   const highway::Texture* texture = picture.empty() ? nullptr : highway_pictures_->Large(picture);
   double time = ImGui::GetTime();
   if (entry >= 0) time = kStretch[entry][0] + std::fmod(time, kStretch[entry][1]);
-  highway::Look look = HighwayLook(texture ? std::string_view(picture) : std::string_view());
+  highway::Look look = HighwayLook(texture || picture == kHighwayDark ? std::string_view(picture) : std::string_view());
   look.scale = 1.0;  // the notes large, however small the player's highway is
   look.close = true;
   DrawHighway(rect, texture, look, colors, time, 14.0f);

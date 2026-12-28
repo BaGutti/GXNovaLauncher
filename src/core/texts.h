@@ -681,6 +681,31 @@ struct Texts {
   const char* drum_kit;
   const char* drum_kit_five;
   const char* drum_kit_four;
+  // MIDI drum kits (page_midi.cpp): a device's status, its rows (the pieces in the order of kPieces, the lanes in the
+  // SDK's: red, yellow, blue, orange, green, the pedal, nothing) and its help.
+  const char* midi_off;
+  const char* midi_on;
+  const char* midi_in_use;
+  const char* midi_play;
+  const char* midi_play_desc;
+  const char* midi_play_affects;
+  const char* midi_group_pads;
+  const char* midi_group_pads_note;
+  const char* midi_group_others;
+  const char* midi_group_strength;
+  const char* midi_pieces[11];
+  const char* midi_lanes[7];
+  const char* midi_note;  // %d: its MIDI note
+  const char* midi_pad_desc;
+  const char* midi_last_hit;  // %d: the strength, %d: the MIDI note
+  const char* midi_last_hit_weak;
+  const char* midi_least;
+  const char* midi_least_desc;
+  const char* midi_help_title;
+  const char* midi_help_text;
+  const char* midi_help_tip_menus;
+  const char* midi_help_tip_pads;
+  const char* midi_help_tip_other_program;
   // The keyboard as the singer's controller (3.41): the Layout row and kPadLayouts' names (settings.cpp's ids menus,
   // pcsx2, retro, xenia), and the name of keys of the player's own.
   const char* pad_layout;
@@ -907,6 +932,7 @@ struct Texts {
   const char* mod_packs_broken_toml;
   const char* mod_packs_broken_format;  // %s: its format
   const char* mod_packs_broken_empty;
+  const char* mod_packs_broken_empty_textures;  // a game whose packs may have textures\ (kModPackTextures)
   const char* mod_packs_broken_patch;  // %s: the patch's file
   const char* mod_packs_clash;         // %s: the other pack
   const char* mod_packs_no_space;      // %s: needed, %s: free
@@ -1004,6 +1030,23 @@ struct Texts {
   const char* native_only;
   const char* launcher_glyphs;
   const char* launcher_glyphs_help;
+  // Settings > General > Background (page_background.cpp).
+  const char* background;
+  const char* background_help;
+  const char* background_choose;
+  const char* background_original;
+  const char* background_own;
+  const char* background_warrior;  // %s: a character
+  const char* background_characters;
+  const char* background_venues;
+  const char* background_original_text;
+  const char* background_own_text;
+  const char* background_art_text;
+  const char* background_another;
+  const char* background_in_use;
+  const char* background_foot;
+  const char* background_unreadable;
+  const char* background_unwritable;
   const char* framerate_warn;
   const char* online_warn;
   const char* vsync_affects;
@@ -1157,6 +1200,7 @@ struct Texts {
   const char* gx_pack_state_off;
   const char* gx_pack_state_preparing;
   const char* gx_pack_files;
+  const char* gx_pack_textures;
   const char* gx_delete_pack;
   // The on-screen keyboard a controller types a text field with (ui/keyboard.h): the text sheet's hint for A, and the
   // keyboard's own words (its Select and Cancel are hint_select and cancel).
@@ -1226,6 +1270,15 @@ struct Texts {
   const char* gx_gameinput_by_hand;
   const char* gx_open_game_folder;
   const char* gx_setup_missing;
+  // Play with files of the game missing (App::AsksAboutMissingFiles).
+  const char* files_missing_title;
+  const char* files_missing_text;     // %d: the missing files, %d: the game's, %s: the folders
+  const char* files_missing_install;  // after the text
+  const char* files_missing_setup;    // after the text, under RecompLauncher
+  const char* files_missing_again;
+  const char* files_missing_quit;
+  const char* files_missing_play;
+  const char* files_missing_folder;  // the setup step's (prepare.cpp): %d missing, %d the game's, %s: the folders
   const char* gx_data_title;
   const char* gx_data_text;
   const char* gx_data_action;

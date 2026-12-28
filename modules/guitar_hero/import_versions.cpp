@@ -17,35 +17,54 @@ struct Bump {
   SourceGame game;
   ImportKind kind;
   int version;
+  ImportNews news;
 };
 constexpr Bump kBumps[] = {
     // Eddie's drill in Intruder / (Oh) Pretty Woman as a microphone part for whoever plays guitar, its [song_prop].
-    {SourceGame::kGhvh, ImportKind::kInstruments, 2},
+    {SourceGame::kGhvh, ImportKind::kInstruments, 2, ImportNews::kDrill},
     // The hair no longer hangs from bones that some singers' animations throw off the head (Ozzy's in Crazy Train, a
     // singer's in Tuesday's Gone), and a beard (Zakk Wylde's) or a dreadlock (Rob Trujillo's) is held where it touches
-    // the face. World Tour's 2 and 3 were steps on the way, never released.
-    {SourceGame::kGhwt, ImportKind::kCharacters, 4},
-    {SourceGame::kGhm, ImportKind::kCharacters, 3},
+    // the face. World Tour's 2 and 3 were steps on the way, never released. GH Metallica's 5: Lemmy without his bass in
+    // Overkill too.
+    {SourceGame::kGhwt, ImportKind::kCharacters, 4, ImportNews::kHair},
+    {SourceGame::kGhm, ImportKind::kCharacters, 3, ImportNews::kHair},
     // GH III's own bones for hair, pendants and cords move: they came in still.
-    {SourceGame::kGh3, ImportKind::kCharacters, 2},
-    {SourceGame::kGha, ImportKind::kCharacters, 2},
+    {SourceGame::kGh3, ImportKind::kCharacters, 2, ImportNews::kHair},
+    {SourceGame::kGha, ImportKind::kCharacters, 2, ImportNews::kHair},
     // The cord at Izzy's hand and what hangs from Eddie's forearm move.
-    {SourceGame::kGh5, ImportKind::kCharacters, 2},
-    {SourceGame::kBh, ImportKind::kCharacters, 2},
+    {SourceGame::kGh5, ImportKind::kCharacters, 2, ImportNews::kHair},
+    {SourceGame::kBh, ImportKind::kCharacters, 2, ImportNews::kHair},
     // Hair, clothes and cords bend in a curve, not in straight links.
-    {SourceGame::kGh3, ImportKind::kCharacters, 3},
-    {SourceGame::kGha, ImportKind::kCharacters, 3},
-    {SourceGame::kGhwt, ImportKind::kCharacters, 5},
-    {SourceGame::kGhm, ImportKind::kCharacters, 4},
-    {SourceGame::kGh5, ImportKind::kCharacters, 3},
-    {SourceGame::kBh, ImportKind::kCharacters, 3},
-    {SourceGame::kGhvh, ImportKind::kCharacters, 2},
-    {SourceGame::kGhsh, ImportKind::kCharacters, 2},
-    // The stage's spotlights and the band's shadows, which the venues of World Tour's era were imported without.
-    {SourceGame::kGhwt, ImportKind::kVenues, 2},
-    {SourceGame::kGhm, ImportKind::kVenues, 2},
-    {SourceGame::kGhvh, ImportKind::kVenues, 2},
-    {SourceGame::kGhsh, ImportKind::kVenues, 2},
+    {SourceGame::kGh3, ImportKind::kCharacters, 3, ImportNews::kHair},
+    {SourceGame::kGha, ImportKind::kCharacters, 3, ImportNews::kHair},
+    {SourceGame::kGhwt, ImportKind::kCharacters, 5, ImportNews::kHair},
+    {SourceGame::kGhm, ImportKind::kCharacters, 5, ImportNews::kHair},
+    {SourceGame::kGh5, ImportKind::kCharacters, 3, ImportNews::kHair},
+    {SourceGame::kBh, ImportKind::kCharacters, 3, ImportNews::kHair},
+    {SourceGame::kGhvh, ImportKind::kCharacters, 2, ImportNews::kHair},
+    {SourceGame::kGhsh, ImportKind::kCharacters, 2, ImportNews::kHair},
+    // GHWT:DE's custom characters at the size their mod gives them (character.ini's Scale=) and on its heels, or none
+    // (DiffAnim=): they had the heels of the character they are based on. 3: their long hair moves (hair_find.h).
+    {SourceGame::kGhwtde, ImportKind::kCharacters, 2, ImportNews::kModSize},
+    {SourceGame::kGhwtde, ImportKind::kCharacters, 3, ImportNews::kLongHair},
+    // The 20 outfits Warriors of Rock has too, as they looked in GH5: they were left out.
+    {SourceGame::kGh5, ImportKind::kCharacters, 4, ImportNews::kGh5Outfits},
+    // The stage's spotlights and the band's shadows, which the venues of World Tour's era were imported without (2); the
+    // spotlights with no range, which lit the whole stage (The Forum's white floor), and the patterned beams (3); the
+    // spotlights' strength on a light-colored floor (4).
+    {SourceGame::kGhwt, ImportKind::kVenues, 4, ImportNews::kStageLights},
+    {SourceGame::kGhm, ImportKind::kVenues, 4, ImportNews::kStageLights},
+    {SourceGame::kGhvh, ImportKind::kVenues, 4, ImportNews::kStageLights},
+    {SourceGame::kGhsh, ImportKind::kVenues, 4, ImportNews::kStageLights},
+    // The songs' band animations as on their disc: every guest's clips and cameras, the drummers' captures that came as
+    // an event of their own, and each game's body loops under names of their own instead of WoR's of the same name. GH
+    // Metallica's 3: the round stage's own cameras in its six songs in the round, whose close-ups fell on the member.
+    {SourceGame::kGhwt, ImportKind::kSongs, 2, ImportNews::kGuestShows},
+    {SourceGame::kGhm, ImportKind::kSongs, 3, ImportNews::kRoundCameras},
+    {SourceGame::kGhsh, ImportKind::kSongs, 2, ImportNews::kGuestShows},
+    {SourceGame::kGhvh, ImportKind::kSongs, 2, ImportNews::kGuestShows},
+    {SourceGame::kGh5, ImportKind::kSongs, 2, ImportNews::kGuestShows},
+    {SourceGame::kBh, ImportKind::kSongs, 2, ImportNews::kGuestShows},
 };
 
 }  // namespace
@@ -67,6 +86,14 @@ int ImporterVersion(SourceGame game, ImportKind kind) {
     if (b.game == game && b.kind == kind) version = std::max(version, b.version);
   }
   return version;
+}
+
+ImportNews NewsOf(SourceGame game, ImportKind kind) {
+  const Bump* last = nullptr;
+  for (const Bump& b : kBumps) {
+    if (b.game == game && b.kind == kind && (!last || b.version > last->version)) last = &b;
+  }
+  return last ? last->news : ImportNews::kNone;
 }
 
 void WriteImportVersions(const std::filesystem::path& folder, SourceGame game, std::span<const ImportKind> kinds) {

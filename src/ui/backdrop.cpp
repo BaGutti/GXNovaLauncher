@@ -16,7 +16,11 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <fstream>
 #include <future>
+#include <iterator>
+#include <memory>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -27,7 +31,8 @@
 namespace ui {
 namespace {
 
-// The picture's part that stays in view when the window's shape cuts it: its right edge, a little above its middle.
+// The game's picture's part that stays in view when the window's shape cuts it: its right edge, a little above its
+// middle.
 constexpr float kAnchorX = 1.0f;
 constexpr float kAnchorY = 0.4f;
 // The widest window it covers.
@@ -36,6 +41,13 @@ constexpr double kFadeSeconds = 0.25;
 // The blurred picture's height in texels, and its blur: 30 pixels of 1080.
 constexpr int kBlurredHeight = 180;
 constexpr float kBlurSigma = 30.0f * float(kBlurredHeight) / 1080.0f;
+
+// What the threads read: the game's picture, or the player's file (SetBackdrop), and its part that stays in view.
+struct Source {
+  std::string_view file;
+  std::shared_ptr<const std::vector<char>> own;  // keeps `file`
+  float anchor_x = kAnchorX, anchor_y = kAnchorY;
+};
 
 struct Pixels {
   std::vector<uint8_t> rgba;
@@ -50,11 +62,15 @@ struct Slot {
   float aspect = 0.0f;
   std::future<Pixels> loading;
   int asked_width = 0, asked_height = 0;
+  int source = 0, asked_source = 0;  // g_source_number when it was made, and asked for
   double shown_at = -1.0;  // when the first one was ready
   bool failed = false;
 };
 Slot g_sharp;
 Slot g_blurred;
+// The player's picture, if there is one, and how many times it changed.
+std::optional<Source> g_own;
+int g_source_number = 0;
 // WaitForBackdrop had it ready before the window was shown: no fading in.
 bool g_ready_at_start = false;
 
@@ -67,7 +83,8 @@ void Free(T*& object) {
 
 // The picture cut to the shape of `width` x `height` and scaled to it; with `whole`, in a window too wide for it, whole
 // at that height.
-Pixels Read(std::string_view file, int width, int height, bool whole) {
+Pixels Read(const Source& source, int width, int height, bool whole) {
+  const std::string_view file = source.file;
   Pixels out;
   const bool com = SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
   IWICImagingFactory* factory = nullptr;
@@ -88,7 +105,7 @@ Pixels Read(std::string_view file, int width, int height, bool whole) {
     const double scale = std::max(double(width) / double(w), double(height) / double(h));
     const UINT cut_w = std::min(w, UINT(double(width) / scale + 0.5));
     const UINT cut_h = std::min(h, UINT(double(height) / scale + 0.5));
-    WICRect cut{INT(float(w - cut_w) * kAnchorX), INT(float(h - cut_h) * kAnchorY), INT(cut_w), INT(cut_h)};
+    WICRect cut{INT(float(w - cut_w) * source.anchor_x), INT(float(h - cut_h) * source.anchor_y), INT(cut_w), INT(cut_h)};
     if (SUCCEEDED(factory->CreateBitmapClipper(&clipper)) && SUCCEEDED(clipper->Initialize(frame, &cut)) &&
         SUCCEEDED(factory->CreateBitmapScaler(&scaler)) &&
         SUCCEEDED(scaler->Initialize(clipper, UINT(width), UINT(height), WICBitmapInterpolationModeHighQualityCubic)) &&
@@ -115,9 +132,9 @@ Pixels Read(std::string_view file, int width, int height, bool whole) {
 #else
 // The picture cut to the shape of `width` x `height` and scaled to it; with `whole`, in a window too wide for it, whole
 // at that height.
-Pixels Read(std::string_view file, int width, int height, bool whole) {
+Pixels Read(const Source& source, int width, int height, bool whole) {
   Pixels out;
-  const std::optional<launcher::Rgba> picture = launcher::DecodeAnyPicture(file);
+  const std::optional<launcher::Rgba> picture = launcher::DecodeAnyPicture(source.file);
   if (!picture) return out;
   const int w = picture->width, h = picture->height;
   out.aspect = float(w) / float(h);
@@ -125,8 +142,8 @@ Pixels Read(std::string_view file, int width, int height, bool whole) {
   const double scale = std::max(double(width) / double(w), double(height) / double(h));
   const int cut_w = std::min(w, int(double(width) / scale + 0.5));
   const int cut_h = std::min(h, int(double(height) / scale + 0.5));
-  launcher::Rgba scaled = launcher::ScalePart(*picture, int(float(w - cut_w) * kAnchorX), int(float(h - cut_h) * kAnchorY),
-                                              cut_w, cut_h, width, height);
+  launcher::Rgba scaled = launcher::ScalePart(*picture, int(float(w - cut_w) * source.anchor_x),
+                                              int(float(h - cut_h) * source.anchor_y), cut_w, cut_h, width, height);
   out.rgba = std::move(scaled.pixels);
   out.width = width;
   out.height = height;
@@ -135,8 +152,8 @@ Pixels Read(std::string_view file, int width, int height, bool whole) {
 #endif
 
 // CSS "blur(30px) brightness(0.3) saturate(1.2)", then half of the window's color over it.
-Pixels ReadBlurred(std::string_view file, int width) {
-  Pixels out = Read(file, width, kBlurredHeight, false);
+Pixels ReadBlurred(const Source& source, int width) {
+  Pixels out = Read(source, width, kBlurredHeight, false);
   if (out.width <= 0) return out;
   const int w = out.width;
   const int h = out.height;
@@ -185,33 +202,41 @@ Pixels ReadBlurred(std::string_view file, int width) {
   return out;
 }
 
-std::string_view File() {
-  static const std::string_view file = Resource(IDR_ART_PICTURE);
-  return file;
+// The player's picture, else the game's (its file empty: the game has none).
+Source Current() {
+  return g_own ? *g_own : Source{GameBackdropFile(), nullptr, kAnchorX, kAnchorY};
 }
 
-// Takes a picture that was read; asks for one of the window's size when the one shown is another's. False when the
-// game has none, or it cannot be read.
-bool Update(Slot& slot, int width, int height, Pixels (*read)(int, int)) {
-  if (File().empty() || slot.failed) return false;
+// Takes a picture that was read; asks for one of the window's size when the one shown is another's, or another picture.
+// False when the game has none, or it cannot be read.
+bool Update(Slot& slot, int width, int height, Pixels (*read)(const Source&, int, int)) {
+  if (slot.failed || Current().file.empty()) return false;
   if (slot.loading.valid() && slot.loading.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
     Pixels pixels = slot.loading.get();
-    if (pixels.width <= 0) {
+    if (pixels.width > 0) {
+      gfx::DestroyTexture(slot.texture);
+      slot.texture = gfx::CreateTexture(pixels.rgba.data(), pixels.width, pixels.height);
+      slot.width = slot.asked_width;
+      slot.height = slot.asked_height;
+      slot.source = slot.asked_source;
+      slot.aspect = pixels.aspect;
+      if (slot.shown_at < 0.0) slot.shown_at = g_ready_at_start ? -1e9 : ImGui::GetTime();
+    } else if (slot.asked_source == g_source_number) {
+      if (g_own) {
+        SetBackdrop({});  // the player's cannot be read: the game's
+        return true;
+      }
       slot.failed = slot.texture == ImTextureID_Invalid;
       return !slot.failed;
     }
-    gfx::DestroyTexture(slot.texture);
-    slot.texture = gfx::CreateTexture(pixels.rgba.data(), pixels.width, pixels.height);
-    slot.width = slot.asked_width;
-    slot.height = slot.asked_height;
-    slot.aspect = pixels.aspect;
-    if (slot.shown_at < 0.0) slot.shown_at = g_ready_at_start ? -1e9 : ImGui::GetTime();
   }
   if (!slot.loading.valid() && width > 0 && height > 0 &&
-      (slot.texture == ImTextureID_Invalid || slot.width != width || slot.height != height)) {
+      (slot.texture == ImTextureID_Invalid || slot.width != width || slot.height != height ||
+       slot.source != g_source_number)) {
     slot.asked_width = width;
     slot.asked_height = height;
-    slot.loading = std::async(std::launch::async, read, width, height);
+    slot.asked_source = g_source_number;
+    slot.loading = std::async(std::launch::async, read, Current(), width, height);
   }
   return true;
 }
@@ -228,9 +253,31 @@ float FadeIn(const Slot& slot) {
 
 }  // namespace
 
+std::string_view GameBackdropFile() {
+  static const std::string_view file = Resource(IDR_ART_PICTURE);
+  return file;
+}
+
+void SetBackdrop(const std::filesystem::path& file, float focus_x, float focus_y) {
+  std::shared_ptr<std::vector<char>> bytes;
+  if (!file.empty()) {
+    std::ifstream in(file, std::ios::binary);
+    if (in) bytes = std::make_shared<std::vector<char>>(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+  }
+  if (!bytes || bytes->empty()) {
+    if (!g_own) return;
+    g_own.reset();
+  } else {
+    const std::string_view view(bytes->data(), bytes->size());
+    g_own = Source{view, std::move(bytes), std::clamp(focus_x, 0.0f, 1.0f), std::clamp(focus_y, 0.0f, 1.0f)};
+  }
+  ++g_source_number;
+  g_sharp.failed = g_blurred.failed = false;
+}
+
 bool DrawBackdrop(const ImRect& window, float alpha) {
   if (!Update(g_sharp, int(window.GetWidth()), int(window.GetHeight()),
-              [](int width, int height) { return Read(File(), width, height, true); })) {
+              [](const Source& source, int width, int height) { return Read(source, width, height, true); })) {
     return false;
   }
   if (g_sharp.texture == ImTextureID_Invalid) return true;
@@ -250,7 +297,7 @@ bool DrawBackdrop(const ImRect& window, float alpha) {
 namespace {
 bool UpdateBlurred(const ImRect& window) {
   const int width = BlurredWidth(window.GetWidth(), window.GetHeight());
-  return Update(g_blurred, width, kBlurredHeight, [](int w, int) { return ReadBlurred(File(), w); });
+  return Update(g_blurred, width, kBlurredHeight, [](const Source& source, int w, int) { return ReadBlurred(source, w); });
 }
 }  // namespace
 
@@ -304,17 +351,20 @@ void FadeScrollEnd(const ImRect& window, const ImRect& area) {
 }
 
 void PrefetchBackdrop(int width, int height) {
-  if (width <= 0 || height <= 0 || File().empty()) return;
+  const Source source = Current();
+  if (width <= 0 || height <= 0 || source.file.empty()) return;
   if (!g_sharp.loading.valid() && g_sharp.texture == ImTextureID_Invalid) {
     g_sharp.asked_width = width;
     g_sharp.asked_height = height;
-    g_sharp.loading = std::async(std::launch::async, [width, height] { return Read(File(), width, height, true); });
+    g_sharp.asked_source = g_source_number;
+    g_sharp.loading = std::async(std::launch::async, [source, width, height] { return Read(source, width, height, true); });
   }
   if (!g_blurred.loading.valid() && g_blurred.texture == ImTextureID_Invalid) {
     const int blurred = BlurredWidth(float(width), float(height));
     g_blurred.asked_width = blurred;
     g_blurred.asked_height = kBlurredHeight;
-    g_blurred.loading = std::async(std::launch::async, [blurred] { return ReadBlurred(File(), blurred); });
+    g_blurred.asked_source = g_source_number;
+    g_blurred.loading = std::async(std::launch::async, [source, blurred] { return ReadBlurred(source, blurred); });
   }
 }
 

@@ -156,6 +156,10 @@ void GuitarHero::CustomCharactersBoard(const ImRect& window) {
     }
     for (const CharRow& r : rows) in_game += r.look ? 1 : 0;
   }
+  // On, but past what the game takes at once: it leaves them out.
+  const std::set<std::string>& left_out = LooksLeftOut();
+  const int left_out_here =
+      int(std::count_if(rows.begin(), rows.end(), [&](const CharRow& r) { return r.look && left_out.contains(r.look->id); }));
   const bool chosen_folder = !own_.ghwtde_folder.empty();
   const bool found = source && !source->found.empty();
   const bool imported = source && !source->looks.empty();
@@ -287,6 +291,15 @@ void GuitarHero::CustomCharactersBoard(const ImRect& window) {
     } else if (imported && pack_index != SIZE_MAX && !pack_on) {
       state = gt().characters_off_in_packs;
       state_color = col::kGlyphY;
+    } else if (left_out_here) {
+      std::snprintf(text, sizeof(text), gt().characters_left_out, left_out_here, game::kCharacterImportMaxLooks);
+      state = text;
+      state_color = col::kGlyphY;
+    } else if (imported && found && !source->outdated.empty()) {
+      // An older importer brought them (import_versions.h): importing again has something new for them.
+      std::snprintf(text, sizeof(text), gt().gx_import_update, gt().import_kind_characters);
+      state = text;
+      state_color = col::kAccent;
     } else {
       std::snprintf(text, sizeof(text), gt().custom_counts, int(rows.size()), in_game);
       state = text;
@@ -355,6 +368,9 @@ void GuitarHero::CustomCharactersBoard(const ImRect& window) {
   }
   const CharRow* selected = nullptr;
   // The menus (CustomMenuWindow): a character's (GHWT:DE, the lists, a new one) and a list's.
+  auto still = [&](const std::string& id) {
+    return std::find(own_.imported_still.begin(), own_.imported_still.end(), id) != own_.imported_still.end();
+  };
   auto character_menu = [&](const ImRect& anchor, const std::string& group) {
     CustomMenu m;
     m.open = true;
@@ -369,8 +385,23 @@ void GuitarHero::CustomCharactersBoard(const ImRect& window) {
     m.icons.push_back(Icon::kPlus);
     m.checked = list_of(group) + 1;
     const int count = int(lists.size());
-    m.pick = [this, group, count](int i) {
-      if (i == count + 1) {
+    // Its hair, when the import made it move.
+    std::string hair_id;
+    for (const CharRow& r : rows) {
+      if (r.look && r.look->hair && group_of(r) == group) hair_id = r.look->id;
+    }
+    if (!hair_id.empty()) {
+      m.labels.push_back(still(hair_id) ? gt().gx_cc_hair_move : gt().gx_cc_hair_stop);
+      m.icons.push_back(Icon::kSliders);
+    }
+    m.pick = [this, group, count, hair_id](int i) {
+      if (i == count + 2) {
+        std::vector<std::string>& list = own_.imported_still;
+        if (std::erase(list, hair_id) == 0) list.push_back(hair_id);
+        Log("characters: the hair of %s %s", hair_id.c_str(), list.empty() || list.back() != hair_id ? "moves" : "still");
+        custom_reveal_ = group;
+        Changed();
+      } else if (i == count + 1) {
         AskCustomListName(-1, group);
       } else {
         SetCustomList(group, i - 1);
@@ -642,8 +673,12 @@ void GuitarHero::CustomCharactersBoard(const ImRect& window) {
       const std::string initials = InitialsOf(r.name);
       LabelMid(kBadge, badge.GetCenter().x - MeasureText(kBadge, initials).x * 0.5f, cy, ink::kWarm, initials);
       const bool incompatible = !r.reason_kind.empty();
-      const char* chip = incompatible ? gt().custom_state_incompatible : r.look ? gt().custom_state_in_game : gt().custom_state_new;
-      const ImU32 chip_color = incompatible ? ink::kRed : r.look ? ink::kGreen : col::kAccent;
+      const bool past_cap = r.look && on && left_out.contains(r.look->id);
+      const char* chip = incompatible ? gt().custom_state_incompatible
+                         : past_cap   ? gt().custom_state_left_out
+                         : r.look     ? gt().custom_state_in_game
+                                      : gt().custom_state_new;
+      const ImU32 chip_color = incompatible ? ink::kRed : past_cap ? col::kGlyphY : r.look ? ink::kGreen : col::kAccent;
       const std::string chip_text = Title(chip);
       const ImVec2 chip_size = MeasureText(kChipText, chip_text);
       const ImRect chip_box(ImVec2(right_edge - chip_size.x - Px(16.0f), cy - chip_size.y * 0.5f - Px(4.0f)),
@@ -711,9 +746,12 @@ void GuitarHero::CustomCharactersBoard(const ImRect& window) {
   ui::DrawPanel(panel, 24.0f);
   const ImRect inner(ImVec2(panel.Min.x + Px(36.0f), panel.Min.y + Px(36.0f)),
                      ImVec2(panel.Max.x - Px(36.0f), panel.Max.y - Px(30.0f)));
+  custom_focus_hair_ = selected && selected->look && selected->look->hair;
+  const char* list_or_options = custom_focus_hair_ ? gt().custom_list_options : gt().custom_list_move;
   const float keys_top =
       PanelKeys(inner, custom_focus_kind_ == 1 ? std::initializer_list<std::pair<PadButton, const char*>>{
-                                                     {PadButton::kA, t_.hint_change}, {PadButton::kX, gt().custom_list_move}}
+                                                     {PadButton::kA, t_.hint_change},
+                                                     {PadButton::kX, list_or_options}}
                        : custom_focus_kind_ == 3 ? std::initializer_list<std::pair<PadButton, const char*>>{
                                                        {PadButton::kA, gt().custom_list_options}}
                        : custom_focus_kind_ == 5 ? std::initializer_list<std::pair<PadButton, const char*>>{
@@ -723,7 +761,7 @@ void GuitarHero::CustomCharactersBoard(const ImRect& window) {
                        : custom_focus_kind_ == 7 ? std::initializer_list<std::pair<PadButton, const char*>>{
                                                        {PadButton::kA, t_.hint_select}, {PadButton::kX, gt().custom_list_options}}
                                                  : std::initializer_list<std::pair<PadButton, const char*>>{
-                                                       {PadButton::kX, gt().custom_list_move}});
+                                                       {PadButton::kX, list_or_options}});
   // The preview, over the panel's top: the pack's character drawn, turned by the mouse dragged over it, else by itself 3 s
   // after.
   const float view_height = Px(360.0f);
@@ -791,8 +829,17 @@ void GuitarHero::CustomCharactersBoard(const ImRect& window) {
   if (selected) {
     PanelWriter w{inner, view.Max.y + Px(18.0f)};
     const bool incompatible = !selected->reason_kind.empty();
-    w.Kicker(incompatible ? gt().custom_state_incompatible : selected->look ? gt().custom_state_in_game : gt().custom_state_new);
+    const bool past_cap = selected->look && left_out.contains(selected->look->id);
+    w.Kicker(incompatible ? gt().custom_state_incompatible
+             : past_cap   ? gt().custom_state_left_out
+             : selected->look ? gt().custom_state_in_game
+                              : gt().custom_state_new);
     w.Title(selected->name, 28.0f);
+    if (past_cap) {
+      char why[256];
+      std::snprintf(why, sizeof(why), gt().characters_looks_over, game::kCharacterImportMaxLooks, int(left_out.size()));
+      w.Text(why, col::kGlyphY, 17.0f);
+    }
     if (w.y < keys_top - Px(60.0f) && !selected->author.empty()) w.Fact(gt().gx_cc_author, selected->author);
     if (w.y < keys_top - Px(60.0f) && !selected->version.empty()) w.Fact(gt().gx_cc_version, selected->version);
     if (w.y < keys_top - Px(60.0f) && selected->look) {
@@ -800,6 +847,9 @@ void GuitarHero::CustomCharactersBoard(const ImRect& window) {
       const std::string group = group_of(*selected);
       const int in_list = list_of(group);
       w.Fact(gt().gx_cc_list, in_list >= 0 ? lists[size_t(in_list)].name : std::string("GHWT:DE"));
+      if (selected->look->hair && w.y < keys_top - Px(40.0f)) {
+        w.Fact(gt().gx_cc_hair, still(selected->look->id) ? gt().gx_cc_hair_still : gt().gx_cc_hair_moves);
+      }
     }
   } else if (!rows.empty()) {
     PanelWriter w{inner, view.Max.y + Px(18.0f)};

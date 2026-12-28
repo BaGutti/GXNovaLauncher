@@ -934,6 +934,9 @@ Options OptionsFromConfig(const Config& c, unsigned primary_dpi) {
   if (game::kHasMicrophones || game::kHasDrums) {
     o.device_subtypes = GetString(c, "gamepad_device_subtypes");
   }
+  if (game::kHasDrums) {
+    o.midi_drums = GetEscapedString(c, "midi_drums");
+  }
   {
     const bool four = FourLanes(o.device_subtypes, kKeyboardKey);
     for (int i = 0; i < int(Bind::kCount); ++i) {
@@ -967,6 +970,7 @@ Options OptionsFromConfig(const Config& c, unsigned primary_dpi) {
   o.save_backups = GetBool(c, "launcher_save_backups", true);
   o.save_backups_kept = std::clamp(int(GetInt(c, "launcher_save_backups_kept", 10)), 1, 50);
   o.ui_glyphs = std::clamp(int(GetInt(c, "launcher_glyphs", 0)), 0, 2);
+  o.background = GetString(c, "launcher_background");
   o.last_update_check = std::strtoll(GetString(c, "launcher_last_update_check").c_str(), nullptr, 10);
   o.ui_fullscreen = GetBool(c, "launcher_ui_fullscreen", true);
   o.ui_maximized = GetBool(c, "launcher_ui_maximized", false);
@@ -1829,12 +1833,21 @@ bool SaveOptions(const Settings& s) {
     // Each controller's part: its serial number or GUID = 1 for the singer, 8 for drums (8:1 four lanes).
     f << "gamepad_device_subtypes = \"" << o.device_subtypes << "\"\n";
   }
+#ifdef LAUNCHER_HAS_MIDI
+  if (game::kHasDrums) {
+    // The MIDI drum kits played: each input's name and the notes that are not on their usual lane.
+    f << "midi_drums = \"" << Escaped(o.midi_drums) << "\"\n";
+  }
+#endif
   f << "launcher_language = " << o.launcher_language << "\n";
   f << "launcher_check_updates = " << boolean(o.check_updates) << "\n";
   f << "launcher_beta_updates = " << boolean(o.beta_updates) << "\n";
   f << "launcher_save_backups = " << boolean(o.save_backups) << "\n";
   f << "launcher_save_backups_kept = " << o.save_backups_kept << "\n";
   f << "launcher_glyphs = " << o.ui_glyphs << "\n";
+  if (!o.background.empty()) {
+    f << "launcher_background = \"" << Escaped(o.background) << "\"\n";
+  }
   if (o.last_update_check > 0) {
     f << "launcher_last_update_check = " << o.last_update_check << "\n";
   }

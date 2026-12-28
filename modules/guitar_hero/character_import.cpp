@@ -1485,11 +1485,12 @@ constexpr WtSong kGhmSongs[] = {
     {"theunforgiveniii", 0xA66E82F5, 0x4B58F1D4, "band_metallica", "GHM_Kirk_1", "GHM_Rob_1", "GHM_Lars_1", "GHM_James_1", "", "ESP_Midnight_Eclipse", "MetallicaSacredBlue", "ESP_Explorer_Ken_Lawrence"},
     {"whereverimayroam", 0xC4C7CE24, 0x4B58F1D4, "band_metallica", "GHM_Kirk_1", "GHM_Rob_1", "GHM_Lars_1", "GHM_James_1", "", "ESP_KH2_Vintage", "MetallicaBlackPBass", "ESP_Explorer_Rusty"},
     {"whiplash", 0x0982AE19, 0x4B58F1D4, "band_metallica", "GHM_Kirk_1", "GHM_Rob_1", "GHM_Lars_1", "GHM_James_1", "", "ESP_KH_Wavecaster", "MetallicaBlueInfection", "ESP_V_Kill_Em_All"},
-    // Songs of other games by the same artists, by WoR's name only: Lemmy sings
-    // Motorhead's with his bass, as Ace of Spades (World Tour's Overkill, its downloadable Jailbait, Iron Fist, Love Me
-    // Like A Reptile); Metallica plays World Tour's Trapped Under Ice (its clips hold the microphone: James without a
-    // guitar) and Death Magnetic's The End Of The Line (no clips of its own: James with his).
-    {"dlc301", 0, 0, "Band_Lemmy", "", "", "", "GHM_Lemmy_1", "", "", "", "", true, "dlc301", 2},
+    // Songs of other games by the same artists, by WoR's name only: Lemmy sings Motorhead's with his bass, as Ace of
+    // Spades (World Tour's downloadable Jailbait, Iron Fist, Love Me Like A Reptile), but its Overkill without it (its
+    // clips hold the microphone, and the bass floated beside him); Metallica plays World Tour's Trapped Under Ice (its
+    // clips hold the microphone too: James without a guitar) and Death Magnetic's The End Of The Line (no clips of its
+    // own: James with his).
+    {"dlc301", 0, 0, "Band_Lemmy", "", "", "", "GHM_Lemmy_1", "", "", "", "", true, "dlc301", 0},
     {"dlc107", 0, 0, "Band_Lemmy", "", "", "", "GHM_Lemmy_1", "", "", "", "", true, "dlc107", 2},
     {"dlc108", 0, 0, "Band_Lemmy", "", "", "", "GHM_Lemmy_1", "", "", "", "", true, "dlc108", 2},
     {"dlc109", 0, 0, "Band_Lemmy", "", "", "", "GHM_Lemmy_1", "", "", "", "", true, "dlc109", 2},
@@ -2086,23 +2087,46 @@ struct Gh5Look {
   const char* twin;
   bool female;
 };
+// Every full body of the game but its four that are not a rocker's outfit (FrankenRocker, Fool's Gold, the Skeleton, the
+// female BoneMan). WoR kept 20 of these outfits, as models and textures of its own (Lars 3 and 4, Casey 3 and 4, Clive 2
+// to 4, ...): GH5's are here too, as they looked there. Band Hero's table still leaves out what WoR has.
 constexpr Gh5Look kGh5Looks[] = {
     {"Lars_1", "models/GH_Rockers/Lars/Lars_1", "GH_Rocker_Lars_1", "Lars", 0x9DD7644F, 0x512158C5, "GH_Rocker_Lars", false},
     {"Lars_2", "models/GH_Rockers/Lars/Lars_2", "GH_Rocker_Lars_2", "Lars", 0x9DD7644F, 0xD11011C3, "GH_Rocker_Lars", false},
+    {"Lars_3", "models/GH_Rockers/Lars/Lars_3", "GH_Rocker_Lars_3", "Lars", 0x9DD7644F, 0xA395CB5D, "GH_Rocker_Lars", false},
+    {"Lars_4", "models/GH_Rockers/Lars/Lars_4", "GH_Rocker_Lars_4", "Lars", 0x9DD7644F, 0x5BAD509A, "GH_Rocker_Lars", false},
     {"Casey_1", "models/GH_Rockers/Casey/Casey_1", "GH_Rocker_Casey_1", "Casey", 0xD88AEFC7, 0xFD0F76A3, "GH_Rocker_Casey", true},
     {"Casey_2", "models/GH_Rockers/Casey/Casey_2", "GH_Rocker_Casey_2", "Casey", 0xD88AEFC7, 0x8E5527AB, "GH_Rocker_Casey", true},
+    {"Casey_3", "models/GH_Rockers/Casey/Casey_3", "GH_Rocker_Casey_3", "Casey", 0xD88AEFC7, 0xAB075347, "GH_Rocker_Casey", true},
+    {"Casey_4", "models/GH_Rockers/Casey/Casey_4", "GH_Rocker_Casey_4", "Casey", 0xD88AEFC7, 0xB8A5A0CF, "GH_Rocker_Casey", true},
     {"Clive_1", "models/GH_Rockers/Clive/Clive_1", "GH_Rocker_Clive_1", "Clive", 0xCCB97235, 0x64D85C64, nullptr, false},
+    {"Clive_2", "models/GH_Rockers/Clive/Clive_2", "GH_Rocker_Clive_2", "Clive", 0xCCB97235, 0x64CDA132, nullptr, false},
+    {"Clive_3", "models/GH_Rockers/Clive/Clive_3", "GH_Rocker_Clive_3", "Clive", 0xCCB97235, 0xB2484B2B, nullptr, false},
+    {"Clive_4", "models/GH_Rockers/Clive/Clive_4", "GH_Rocker_Clive_4", "Clive", 0xCCB97235, 0x5B7551C8, nullptr, false},
     {"Pandora_1", "models/GH_Rockers/Pandora/Pandora_1", "GH_Rocker_Pandora_1", "Pandora", 0xD26EBEF4, 0x90BDF944, "GH_Rocker_Pandora", true},
     {"Pandora_2", "models/GH_Rockers/Pandora/Pandora_2", "GH_Rocker_Pandora_2", "Pandora", 0xD26EBEF4, 0x6C3C0092, "GH_Rocker_Pandora", true},
+    {"Pandora_3", "models/GH_Rockers/Pandora/Pandora_3", "GH_Rocker_Pandora_3", "Pandora", 0xD26EBEF4, 0x1E4B5EEE, "GH_Rocker_Pandora", true},
+    {"Pandora_4", "models/GH_Rockers/Pandora/Pandora_4", "GH_Rocker_Pandora_4", "Pandora", 0xD26EBEF4, 0x65D372D7, "GH_Rocker_Pandora", true},
     {"Eddie_1", "models/GH_Rockers/Eddie/Eddie_1", "GH_Rocker_Eddie_1", "Eddie", 0x91C2E6B5, 0x24D4343D, nullptr, false},
+    {"Eddie_2", "models/GH_Rockers/Eddie/Eddie_2", "GH_Rocker_Eddie_2", "Eddie", 0x91C2E6B5, 0x9EC204EE, nullptr, false},
+    {"Eddie_3", "models/GH_Rockers/Eddie/Eddie_3", "GH_Rocker_Eddie_3", "Eddie", 0x91C2E6B5, 0xAF16C5E3, nullptr, false},
+    {"Eddie_4", "models/GH_Rockers/Eddie/Eddie_4", "GH_Rocker_Eddie_4", "Eddie", 0x91C2E6B5, 0xF312CB64, nullptr, false},
     {"Axel_1", "models/GH_Rockers/Axel/Axel_1", "GH_Rocker_Axel_1", "Axel", 0x0539AF5A, 0xE9E3C0EC, "GH_Rocker_Axel", false},
     {"Axel_2", "models/GH_Rockers/Axel/Axel_2", "GH_Rocker_Axel_2", "Axel", 0x0539AF5A, 0xB4310579, "GH_Rocker_Axel", false},
+    {"Axel_3", "models/GH_Rockers/Axel/Axel_3", "GH_Rocker_Axel_3", "Axel", 0x0539AF5A, 0xC49CCDA8, "GH_Rocker_Axel", false},
+    {"Axel_4", "models/GH_Rockers/Axel/Axel_4", "GH_Rocker_Axel_4", "Axel", 0x0539AF5A, 0xB6AF61B2, "GH_Rocker_Axel", false},
     {"Judy_3", "models/GH_Rockers/Judy/Judy_3", "GH_Rocker_Judy_3", "Judy", 0xA9028C21, 0xABC3319A, "GH_Rocker_Judy", true},
     {"Judy_1", "models/GH_Rockers/Judy/Judy_1", "GH_Rocker_Judy_1", "Judy", 0xA9028C21, 0xC59FB258, "GH_Rocker_Judy", true},
     {"Judy_2", "models/GH_Rockers/Judy/Judy_2", "GH_Rocker_Judy_2", "Judy", 0xA9028C21, 0x662A5870, "GH_Rocker_Judy", true},
+    {"Judy_4", "models/GH_Rockers/Judy/Judy_4", "GH_Rocker_Judy_4", "Judy", 0xA9028C21, 0x53281066, "GH_Rocker_Judy", true},
     {"Izzy_1", "models/GH_Rockers/Izzy/Izzy_1", "GH_Rocker_Izzy_1", "Izzy", 0x3BA5CBC5, 0x80C3CFB0, nullptr, false},
+    {"Izzy_2", "models/GH_Rockers/Izzy/Izzy_2", "GH_Rocker_Izzy_2", "Izzy", 0x3BA5CBC5, 0x4528A892, nullptr, false},
+    {"Izzy_3", "models/GH_Rockers/Izzy/Izzy_3", "GH_Rocker_Izzy_3", "Izzy", 0x3BA5CBC5, 0x1B097AA6, nullptr, false},
+    {"Izzy_4", "models/GH_Rockers/Izzy/Izzy_4", "GH_Rocker_Izzy_4", "Izzy", 0x3BA5CBC5, 0x4A95DC5C, nullptr, false},
     {"Johnny_1", "models/GH_Rockers/Johnny/Johnny_1", "GH_Rocker_Johnny_1", "Johnny", 0x525FE42C, 0x5C59E748, "GH_Rocker_Johnny", false},
     {"Johnny_2", "models/GH_Rockers/Johnny/Johnny_2", "GH_Rocker_Johnny_2", "Johnny", 0x525FE42C, 0xE0314959, "GH_Rocker_Johnny", false},
+    {"Johnny_3", "models/GH_Rockers/Johnny/Johnny_3", "GH_Rocker_Johnny_3", "Johnny", 0x525FE42C, 0xD985DE8E, "GH_Rocker_Johnny", false},
+    {"Johnny_4", "models/GH_Rockers/Johnny/Johnny_4", "GH_Rocker_Johnny_4", "Johnny", 0x525FE42C, 0xB72F9DD8, "GH_Rocker_Johnny", false},
     {"JohnnyCash_1", "models/GH_Rockers/JohnnyCash/JohnnyCash_1", "GH_Rocker_JohnnyCash_1", "JohnnyCash", 0x3A825A9B, 0, nullptr, false},
     {"Santana_1", "models/GH_Rockers/Santana/Santana_1", "GH_Rocker_Santana_1", "Santana", 0xDBED6658, 0, nullptr, false},
     {"Matt_Bellamy", "models/GH_Rockers/MattBellamy/M_Bellamy", "GH_Rocker_M_Bellamy_1", "M_Bellamy", 0x0CCBF66E, 0, nullptr, false},
@@ -2150,10 +2174,10 @@ constexpr Gh5Look kBhLooks[] = {
 };
 // What a look's CAS_Full_Body entry in its own game says that WoR's like body may say otherwise (GH5's and Band
 // Hero's scripts\create_a_rocker\car_rocker_full_body.qb): large hands (Axel, Lars) and the heels' difference
-// animation (diff_anim, GH_Rocker_<diff_anim>: WoR has every one these name). Written for every look, so the like's
-// own never stays (Pandora's heels on Band Hero's Luna Bleue, none on Shirley Manson's). Not GH5's left-handed Kurt
-// (KurtCobainLefty, lefty = 1): WoR plays a left-handed guitarist with strums it does not have (GH_Male_GL_*), and the
-// character was not drawn (2026-12-02).
+// animation (diff_anim, GH_Rocker_<diff_anim>: WoR has every one, the highest as plat where these games say highplat).
+// Written for every look, so the like's own never stays (Pandora's heels on Band Hero's Luna Bleue, none on Shirley
+// Manson's). Not GH5's left-handed Kurt (KurtCobainLefty, lefty = 1): WoR plays a left-handed guitarist with strums it
+// does not have (GH_Male_GL_*), and the character was not drawn (2026-12-02).
 struct Gh5BodyFields {
   bool large_hands = false;
   const char* diff_anim = nullptr;
@@ -2165,9 +2189,12 @@ Gh5BodyFields BodyFields(bool bh, std::string_view desc) {
   };
   static constexpr Row kGh5[] = {
       {"Lars_1", {true, nullptr}},  {"Lars_2", {true, nullptr}},
-      {"Casey_1", {false, "female_heels_high_d"}}, {"Casey_2", {false, "female_heels_highplat_d"}},
+      {"Lars_3", {true, nullptr}},  {"Lars_4", {true, nullptr}},
+      {"Casey_1", {false, "female_heels_high_d"}}, {"Casey_2", {false, "female_heels_plat_d"}},
       {"Pandora_1", {false, "female_heels_high_d"}}, {"Pandora_2", {false, "female_heels_high_d"}},
+      {"Pandora_3", {false, "female_heels_plat_d"}}, {"Pandora_4", {false, "female_heels_plat_d"}},
       {"Axel_1", {true, nullptr}},  {"Axel_2", {true, nullptr}},
+      {"Axel_3", {true, nullptr}},  {"Axel_4", {true, nullptr}},
       {"ShirleyManson", {false, "female_heels_high_d"}},
   };
   static constexpr Row kBh[] = {
@@ -3074,6 +3101,47 @@ std::map<std::string, std::vector<std::pair<std::string, std::string>>> ReadIni(
   return secs;
 }
 
+// Scale= (GHWT:DE adds it to the size: -0.5 is half, 0.25 a quarter larger; one value, or three when the axes differ,
+// of which the first counts) as the game's `scale=`, 1.0 the model's own size. Nothing for none, or for that size;
+// `bad` for a value that is no number or out of what the game takes (0.1 to 4).
+std::string WtdeScale(const std::string& value, bool& bad) {
+  bad = false;
+  if (value.empty()) return {};
+  char* end = nullptr;
+  const double scale = 1.0 + std::strtod(value.c_str(), &end);
+  if (end == value.c_str() || !std::isfinite(scale) || scale < 0.1 || scale > 4.0) {
+    bad = true;
+    return {};
+  }
+  char text[32];
+  std::snprintf(text, sizeof text, "%.4f", scale);
+  return std::string(text) == "1.0000" ? std::string() : std::string(text);
+}
+
+// DiffAnim= (World Tour's animations that raise a character on its heels or platforms: Male_Shoes_Med_D, _High_D,
+// _HighPlat_D and Female_Heels_Med_D, _High_D, _HighPlat_D; GHWT:DE's guide writes the last Female_Shoes_HighPlat_D) as
+// the game's `diff_anim=`, by WoR's names: highplat is plat there. "none" without one, so that the like body's heels
+// (Pandora's) are not taken; `bad` for a name WoR has no animation for.
+std::string WtdeHeels(const std::string& value, bool& bad) {
+  bad = false;
+  std::string name = LowerAscii(value);
+  for (const char* prefix : {"gh_rocker_", "gh_drummer_"}) {
+    if (name.rfind(prefix, 0) == 0) name.erase(0, std::strlen(prefix));
+  }
+  if (name.empty() || name == "none") return "none";
+  for (const char* height : {"med", "high", "plat"}) {
+    for (const char* kind : {"heels", "shoes"}) {
+      for (const char* who : {"female", "male"}) {
+        const std::string stem = std::string(who) + "_" + kind + "_";
+        if (name != stem + height + "_d" && !(height[0] == 'p' && name == stem + "highplat_d")) continue;
+        return std::string(who) + (who[0] == 'f' ? "_heels_" : "_shoes_") + height + "_d";
+      }
+    }
+  }
+  bad = true;
+  return "none";
+}
+
 // A file the ini names (a game path, any slashes and case), by its base name anywhere in the mod's folder: the one
 // nearest the mod's folder, then the first by name.
 std::optional<std::string> FindModFile(const std::vector<std::string>& list, const std::string& mod_dir,
@@ -3305,7 +3373,9 @@ ImportResult ImportWtde(const SourceFiles& files, const std::filesystem::path& w
       if (posed) skel = WtdeAPose(skel, gh::ReadSkeleton(stock), rebind);
       std::vector<std::span<const uint8_t>> spans(skins.begin(), skins.end());
       stage = "skin";
-      std::vector<uint8_t> wor_skin = gh::Gh5SkinToWor(gh::WtdeSkinsToGh5(spans, gh::Key(base), rebind, 1.0));
+      std::vector<uint8_t> gh5_skin = gh::WtdeSkinsToGh5(spans, gh::Key(base), rebind, 1.0);
+      std::vector<uint8_t> wor_skin = gh::Gh5SkinToWor(gh5_skin);
+      double share = 1.0;  // of its triangles
       if (wor_skin.size() > kWtdeSkinMax) {
         // A target, not halves: the triangles' share that should fit (the file grows about linearly with them, less
         // its fixed part), simplified to it, measured, and aimed again a little lower until it fits.
@@ -3313,7 +3383,9 @@ ImportResult ImportWtde(const SourceFiles& files, const std::filesystem::path& w
         const double fixed = full - double(gh::WtdeMeshBytes(spans));
         double ratio = (double(kWtdeSkinMax) * 0.97 - fixed) / std::max(full - fixed, 1.0);
         for (int i = 0; i < 8; ++i) {
-          wor_skin = gh::Gh5SkinToWor(gh::WtdeSkinsToGh5(spans, gh::Key(base), rebind, ratio));
+          share = ratio;
+          gh5_skin = gh::WtdeSkinsToGh5(spans, gh::Key(base), rebind, ratio);
+          wor_skin = gh::Gh5SkinToWor(gh5_skin);
           if (wor_skin.size() <= kWtdeSkinMax) break;
           ratio *= (double(kWtdeSkinMax) * 0.97 - fixed) / std::max(double(wor_skin.size()) - fixed, 1.0);
         }
@@ -3376,11 +3448,59 @@ ImportResult ImportWtde(const SourceFiles& files, const std::filesystem::path& w
         right[k] = (ours.at(kStickRight)[k] - refs.male.at(kStickRight)[k]) * flip;
       }
       const std::string rocker = "skeletons\\GHWTDE_Rocker_" + base, drum = "skeletons\\GHWTDE_Drummer_" + base;
+      const std::vector<uint8_t> dictionary = gh::XenosDictionary(textures);
+      // Its hair, found by its color (hair_find.h), made a cloth. Whatever goes wrong with it leaves the character with the
+      // still hair it had.
+      gh::HairCloth hair;
+      std::string hair_note;
+      try {
+        const gh::Skeleton built = gh::ReadSkeleton(guitar);
+        const auto picture = [&](uint32_t key) { return gh::DecodeTexture(dictionary, key); };
+        gh::FoundHair found = gh::FindHair(wor_skin, built, picture);
+        hair = gh::MakeFoundHairCloth(wor_skin, built, found);
+        // The game finds a cloth's mesh by its material: one that another mesh has too gets its own.
+        bool shared = false;
+        for (size_t i = 0; i < found.materials.size() && !hair.clt.empty(); ++i) {
+          shared |= !found.triangles[i].empty() &&
+                    std::count(found.materials.begin(), found.materials.end(), found.materials[i]) > 1;
+        }
+        if (shared) {
+          gh5_skin = gh::WtdeSkinsToGh5(spans, gh::Key(base), rebind, share, true);
+          std::vector<uint8_t> apart = gh::Gh5SkinToWor(gh5_skin);
+          if (apart.size() > kWtdeSkinMax) throw Failure("its hair shares a material and the skin has no room for another");
+          wor_skin = std::move(apart);
+          found = gh::FindHair(wor_skin, built, picture);
+          hair = gh::MakeFoundHairCloth(wor_skin, built, found);
+        }
+        if (!hair.clt.empty()) wor_skin = gh::Gh5SkinToWor(gh5_skin, gh::HairControlNode());
+        hair_note = hair.report;
+      } catch (const std::runtime_error& e) {
+        hair = {};
+        hair_note = std::string("not made: ") + e.what();
+      }
+      result.notes.push_back(name + ": hair: " + hair_note);
+      if (!hair.clt.empty()) {
+        pack.archive().Add(mesh + ".clt", hair.clt);
+        ++result.with_hair;
+      }
       pack.archive().Add(mesh + ".skin", wor_skin);
-      pack.archive().Add(mesh + ".tex", gh::XenosDictionary(textures));
+      pack.archive().Add(mesh + ".tex", dictionary);
       pack.archive().Add(rocker + ".ske", guitar);
       pack.archive().Add(drum + ".ske", drummer);
-      pack.Define({{"id", "GHWTDE_" + base},
+      // Its size: the game scales the whole member (its appearance's Model_Scale).
+      const std::string scale_line = info.count("scale") ? info["scale"][0] : std::string();
+      bool bad_scale = false;
+      const std::string scale = WtdeScale(scale_line, bad_scale);
+      if (bad_scale) result.notes.push_back(name + ": Scale=" + scale_line + " not understood: its model's own size");
+      if (!scale.empty()) result.notes.push_back(name + ": size x" + scale + " (Scale=" + scale_line + ")");
+      // Its heels, or none: never the like body's.
+      const std::string heels_line = info.count("diffanim") ? info["diffanim"][0] : std::string();
+      bool bad_heels = false;
+      const std::string heels = WtdeHeels(heels_line, bad_heels);
+      if (bad_heels) result.notes.push_back(name + ": DiffAnim=" + heels_line + " not one of the game's: no heels");
+      if (heels != "none") result.notes.push_back(name + ": heels " + heels + " (DiffAnim=" + heels_line + ")");
+      std::vector<std::pair<std::string, std::string>> fields =
+                  {{"id", "GHWTDE_" + base},
                    {"name", name + " (GHWT:DE)"},
                    {"mesh", mesh},
                    {"body_skeleton", rocker},
@@ -3391,7 +3511,15 @@ ImportResult ImportWtde(const SourceFiles& files, const std::filesystem::path& w
                    {"like", like},
                    {"game", "ghwtde"},
                    {"group", LowerAscii(who)},
-                   {"group_name", name}});
+                   {"group_name", name},
+                   {"diff_anim", heels}};
+      if (!scale.empty()) fields.push_back({"scale", scale});
+      if (!hair.clt.empty()) {
+        fields.insert(fields.end(), {{"cloth", mesh},
+                                     {"cloth_coll_skeleton", gh::kHairCollisionSkeleton},
+                                     {"cloth_coll_bones", hair.collision_bones}});
+      }
+      pack.Define(fields);
       used.insert(who);
       // The folder it sits in under the chosen one (Custom > Characters' lists): a mod straight in it has none.
       if (const size_t first_slash = mod.find('/'); first_slash != std::string::npos) {
@@ -3525,6 +3653,7 @@ std::vector<ImportedLook> ReadImportedLooks(const std::filesystem::path& definit
     if (key == "group_name") look.group_name = value;
     if (key == "variant") look.variant = value;
     if (key == "mesh") look.mesh = value;
+    if (key == "cloth") look.hair = !value.empty();
   }
   std::erase_if(out, [](const ImportedLook& l) { return l.id.empty(); });
   return out;

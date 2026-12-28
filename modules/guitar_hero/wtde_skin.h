@@ -52,8 +52,9 @@ std::set<uint32_t> WtdeCardTextures(const std::vector<std::span<const uint8_t>>&
 // materials joined (one entry a checksum, WoR's parameters), their meshes after each other with `ratio` of their
 // triangles (below 1: simplified; a card mesh card by card), translucent meshes last with their cards from the inside
 // out and their blend 3 written as 9; `rebind`, when not empty, per bone the matrix
-// moving a vertex from the bind its skin was made in to the skeleton's (a T-pose brought to the A-pose).
+// moving a vertex from the bind its skin was made in to the skeleton's (a T-pose brought to the A-pose). `own_materials`:
+// a mesh whose material another before it has gets a copy of its own, under another key (a cloth finds its mesh by it).
 std::vector<uint8_t> WtdeSkinsToGh5(const std::vector<std::span<const uint8_t>>& skins, uint32_t node_key,
-                                    const std::vector<Mat4>& rebind, double ratio);
+                                    const std::vector<Mat4>& rebind, double ratio, bool own_materials = false);
 
 }  // namespace gh

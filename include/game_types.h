@@ -147,7 +147,7 @@ struct HighwayGallery {
   const char* image_dims_cvar;  // name:value separated by |
   const wchar_t* folder;        // the default folder's name in the game's user data folder
   // The rows the preview follows (game::kChoices' cvars, percentages): the scale, the length, the perspective, the
-  // opacity; the style's and its value for the black highway.
+  // opacity; the style's and its value for the black highway (with dark_entry, no row but the key of older files).
   const char* scale_cvar;
   const char* length_cvar;
   const char* perspective_cvar;
@@ -162,6 +162,32 @@ struct HighwayGallery {
   const char* hidden_cvar = nullptr;
   // The row that narrows or widens the highway at the same height (game::kChoices' cvar, percentages); null: none.
   const char* width_cvar = nullptr;
+  // Launcher next: the black highway is an entry of the gallery, after Original and Random (image_cvar "<dark>", which
+  // the game draws), in place of the style's row. A file with style_cvar at dark_style is read as that entry.
+  bool dark_entry = false;
+};
+
+// Launcher next: a folder of the installed game (relative to assets\, with /) and how many files the disc has in it, not
+// in its subfolders. Play counts them (install.h, FindMissingFiles).
+struct GameFolder {
+  const char* path;
+  int files;
+};
+
+// Launcher next: a picture of the game's own files that the launcher's background can be (game.h's kBackdropArt;
+// Settings > General > Background): an .img of one of its paks, read from the player's copy.
+struct BackdropArt {
+  const char* id;         // in the launcher's options
+  const char* name;       // shown under it, a name that is the same in every language
+  const wchar_t* pak;     // relative to the game's files
+  uint32_t key;           // the .img entry's full name key
+  bool venue = false;     // a place, else a character: its group in the gallery
+  bool other = false;     // the same character's other form (the launcher says "warrior" after its name)
+  // The part that stays in view when the window's shape cuts it, across and down (0-1).
+  float focus_x = 0.5f, focus_y = 0.5f;
+  // Its shape as the game draws it, when it is not its pixels' (a 1024 x 512 one over the whole 16:9 screen); 0: its
+  // pixels'.
+  float aspect = 0.0f;
 };
 
 // The preview's assets in the installed game (launcher 3.30): a Neversoft pak (CHNK-compressed; launcher 3.34: or one
@@ -423,6 +449,10 @@ inline constexpr bool kSpeakerChoice = false;
 // each switched on or off, written to Mods\enabled.txt, which the game reads to mount them over its files (the SDK's
 // game_data_overlays). False: no section, and nothing is read or written.
 inline constexpr bool kHasModPacks = false;
+// A pack's textures\ folder (launcher next): images that the game draws in place of its textures, each named by a texture's
+// hash (16 hexadecimal digits, then anything), as NativeXRenderer's SetTexturePacks reads them. A pack may have only
+// that. False: the folder is not looked at, and a pack with nothing else is a broken one.
+inline constexpr bool kModPackTextures = false;
 // The Mods tab's Characters section (launcher next, character_import.h): characters of the player's other Guitar Hero
 // games (an installed recomp, a disc image or a folder) converted into the game's formats as a mod pack each
 // (Mods\imported-<game>), every character and look switched on or off (imported_characters_off). Needs kHasModPacks.
@@ -437,6 +467,13 @@ inline constexpr HighwayScene kHighwayScene{};
 // (named kGameVenuesName), a switch per venue, those switched off written to kGameVenuesOffCvar ('|' between their
 // ids). The game leaves them out of its venue lists and of the venues it picks itself. Empty: no group.
 inline constexpr std::span<const GameVenue> kGameVenues{};
+// The game's folders that Play and the setup step look at for missing files (launcher next). With fewer files than its
+// disc has in one of them, Play says so first and offers to install the game again. More files, or files of another size
+// (a mod's), are the player's. Empty: only the disc's executable is looked for, as before.
+inline constexpr std::span<const GameFolder> kGameFolders{};
+// Settings > General > Background: the game's own pictures it offers (the Guitar Hero module reads them). Empty: the
+// launcher's own picture and the player's.
+inline constexpr std::span<const BackdropArt> kBackdropArt{};
 // Settings > General's streamer mode: no rows without an on_cvar.
 inline constexpr StreamerMode kStreamer{};
 inline constexpr const char* kGameVenuesName = "";

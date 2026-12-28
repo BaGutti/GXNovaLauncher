@@ -2,6 +2,11 @@
 
 #include "gh_texts.h"
 
+#include <deque>
+#include <string>
+#include <string_view>
+#include <utility>
+
 #include "texts.h"
 
 namespace launcher {
@@ -20,6 +25,8 @@ const GuitarHeroTexts kEnglish = {
     .highway_image_help = "The note highway's picture: the game's own (Original), one of your folder, or a random one at each song (Random). In the gallery, X marks a favorite and Y gives a bright picture its own darkening. It needs NativeXRenderer: with Xenos the game draws its own highway.",
     .highway_original = "Original",
     .highway_random = "Random",
+    .highway_dark = "Dark",
+    .highway_dark_help = "Dark is a plain black highway: the notes stand out the most on it.",
     .highway_random_from = "Random among",
     .highway_random_from_sub = "Where the random picture of each song comes from.",
     .highway_random_from_help = "With Random as the image, each song takes a different picture from your whole folder (All) or from your favorites only (Favorites; the whole folder while you have none).",
@@ -43,6 +50,7 @@ const GuitarHeroTexts kEnglish = {
     .gallery_random_all = "a different picture at each song",
     .gallery_random_favorites = "a different favorite at each song",
     .gallery_original = "the game's own highway",
+    .gallery_dark = "a plain black highway",
     .gallery_no_favorites_title = "No favorites yet",
     .gallery_no_favorites = "In All, mark a picture as a favorite to keep it here. Random then uses only your favorites.",
     .gallery_no_recent_title = "Nothing used yet",
@@ -79,6 +87,7 @@ const GuitarHeroTexts kEnglish = {
     .characters_removed = "What you imported from %s deleted.",
     .characters_looks_count = "%d of %d looks on",
     .characters_looks_over = "Only %d looks can be on at once: the game leaves out the last %d. Switch some off.",
+    .characters_left_out = "%d left out: %d looks on at most",
     .characters_outfit = "Outfit",
     .characters_style = "Style",
     .characters_zombie = "Zombie",
@@ -288,6 +297,7 @@ const GuitarHeroTexts kEnglish = {
     .custom_none = "No GHWT:DE character (a folder with its character.ini) in this folder.",
     .custom_state_in_game = "In the game",
     .custom_state_new = "Not imported",
+    .custom_state_left_out = "Left out",
     .custom_preview_loading = "Loading…",
     .custom_preview_new = "Import it to see it here.",
     .custom_preview_failed = "It could not be shown: %s",
@@ -454,6 +464,11 @@ const GuitarHeroTexts kEnglish = {
     .gx_cc_version = "Version",
     .gx_cc_status = "Status",
     .gx_cc_list = "List",
+    .gx_cc_hair = "Hair",
+    .gx_cc_hair_moves = "Moves",
+    .gx_cc_hair_still = "Still",
+    .gx_cc_hair_stop = "Keep the hair still",
+    .gx_cc_hair_move = "Let the hair move",
     .gx_cc_folder_kicker = "Your GHWT:DE folder",
     .gx_cc_all = "All characters",
     .gx_cc_search = "Search by name or author",
@@ -464,8 +479,8 @@ const GuitarHeroTexts kEnglish = {
     .rs_up_to_date = "Every song is as it was converted (%s songs).",
     .rs_why = "Why",
     .rs_where = "Where",
-    .rs_reason = {"New songs", "Notes or song.ini changed", "Audio changed", "Newer chart converter", "Newer audio measure", "Not compatible before", "Gone from your folders"},
-    .rs_reason_text = {"Their notes and audio are read.", "Only the notes are converted: the audio is not read.", "Their notes and audio are read again.", "Only the notes are converted again: the audio is not read.", "Their audio is read again for its length and loudness.", "Tried again: their notes and audio are read.", "Taken out of the game (their scores are kept)."},
+    .rs_reason = {"New songs", "Notes or song.ini changed", "Audio changed", "Newer chart converter", "Newer audio measure", "Not compatible before", "Gone from your folders", "Long songs that were cut short"},
+    .rs_reason_text = {"Their notes and audio are read.", "Only the notes are converted: the audio is not read.", "Their notes and audio are read again.", "Only the notes are converted again: the audio is not read.", "Their audio is read again for its length and loudness.", "Tried again: their notes and audio are read.", "Taken out of the game (their scores are kept).", "Their notes are converted again, up to the last one: the audio is not read."},
     .rs_convert = {"Convert %s song", "Convert %s songs"},
     .rs_nothing = "Nothing is ticked: the songs stay as they are.",
     .rs_rest = "What is not ticked stays as it is and is offered again at the next scan.",
@@ -586,6 +601,23 @@ const GuitarHeroTexts kEnglish = {
     .sl_help_songs = "Only this game's own downloads can move. World Tour's and Guitar Hero 5's are already apart in the song list.",
     .sl_help_off = "What you choose is kept for each song: a package you switch off or move to another folder keeps its place.",
     .sl_help_play = "The change is in the game the next time you play. Your packages are never modified.",
+
+    .in_title = "The launcher now converts this better",
+    .in_text = "You imported this with an earlier version. Do you want to convert it again before you play?",
+    .in_news = {"", "Eddie's drill in Intruder / (Oh) Pretty Woman, for whoever plays the guitar.", "Hair and beards that move as they should.", "Each character with the size and the heels its author gave it.", "The stages' own spotlights and the band's shadows.", "The guests' animations and cameras, as on the disc.", "The guests' animations and each song's cameras, the round stage's too.", "Twenty more of the rockers' outfits, as they looked in Guitar Hero 5.", "Long hair that moves with the character."},
+    .in_from = "From %s",
+    .in_no_source = "Its files were not found: choose where they are.",
+    .in_choose = "Choose…",
+    .in_other = "Another…",
+    .in_note_discs = "Each game is read again from your own files, which can take a minute or more.",
+    .in_note = "What you do not convert keeps working as it does now. Remind me later asks again the next time you open the launcher; Ignore, only when there is a newer version.",
+    .in_ignore = "Ignore",
+    .in_later = "Remind me later",
+    .in_convert = "Convert now",
+    .in_working = "Converting…",
+    .in_step = "%d of %d",
+    .in_done = "Conversion finished",
+    .in_cancelled = "Conversion cancelled",
 };
 
 const GuitarHeroTexts kGerman = {
@@ -601,6 +633,8 @@ const GuitarHeroTexts kGerman = {
     .highway_image_help = "Das Bild der Notenbahn: das des Spiels (Original), eines aus deinem Ordner oder bei jedem Song ein zufälliges (Zufällig). In der Galerie markiert X einen Favoriten und Y gibt einem hellen Bild eine eigene Abdunklung. Es braucht NativeXRenderer: Mit Xenos zeigt das Spiel seine eigene Bahn.",
     .highway_original = "Original",
     .highway_random = "Zufällig",
+    .highway_dark = "Dunkel",
+    .highway_dark_help = "Dunkel ist eine ganz schwarze Bahn: Auf ihr stechen die Noten am meisten hervor.",
     .highway_random_from = "Zufällig aus",
     .highway_random_from_sub = "Woher das zufällige Bild jedes Songs kommt.",
     .highway_random_from_help = "Mit Zufällig als Bild nimmt jeder Song ein anderes Bild aus dem ganzen Ordner (Alle) oder nur aus deinen Favoriten (Favoriten; der ganze Ordner, solange du keine hast).",
@@ -624,6 +658,7 @@ const GuitarHeroTexts kGerman = {
     .gallery_random_all = "bei jedem Song ein anderes Bild",
     .gallery_random_favorites = "bei jedem Song ein anderer Favorit",
     .gallery_original = "die Notenbahn des Spiels",
+    .gallery_dark = "eine ganz schwarze Notenbahn",
     .gallery_no_favorites_title = "Noch keine Favoriten",
     .gallery_no_favorites = "Markiere unter Alle ein Bild als Favorit, um es hier zu behalten. Zufällig nimmt dann nur deine Favoriten.",
     .gallery_no_recent_title = "Noch nichts verwendet",
@@ -660,6 +695,7 @@ const GuitarHeroTexts kGerman = {
     .characters_removed = "Alles aus %s Importierte gelöscht.",
     .characters_looks_count = "%d von %d Looks an",
     .characters_looks_over = "Höchstens %d Looks können gleichzeitig an sein: das Spiel lässt die letzten %d weg. Schalte einige aus.",
+    .characters_left_out = "%d weggelassen: höchstens %d Looks an",
     .characters_outfit = "Outfit",
     .characters_style = "Stil",
     .characters_zombie = "Zombie",
@@ -869,6 +905,7 @@ const GuitarHeroTexts kGerman = {
     .custom_none = "Kein GHWT:DE-Charakter (ein Ordner mit seiner character.ini) in diesem Ordner.",
     .custom_state_in_game = "Im Spiel",
     .custom_state_new = "Nicht importiert",
+    .custom_state_left_out = "Weggelassen",
     .custom_preview_loading = "Wird geladen…",
     .custom_preview_new = "Importiere ihn, um ihn hier zu sehen.",
     .custom_preview_failed = "Er konnte nicht gezeigt werden: %s",
@@ -1035,6 +1072,11 @@ const GuitarHeroTexts kGerman = {
     .gx_cc_version = "Version",
     .gx_cc_status = "Status",
     .gx_cc_list = "Liste",
+    .gx_cc_hair = "Haare",
+    .gx_cc_hair_moves = "Bewegen sich",
+    .gx_cc_hair_still = "Starr",
+    .gx_cc_hair_stop = "Haare starr lassen",
+    .gx_cc_hair_move = "Haare bewegen lassen",
     .gx_cc_folder_kicker = "Dein GHWT:DE-Ordner",
     .gx_cc_all = "Alle Charaktere",
     .gx_cc_search = "Nach Name oder Autor suchen",
@@ -1045,8 +1087,8 @@ const GuitarHeroTexts kGerman = {
     .rs_up_to_date = "Alle Songs sind so, wie sie umgewandelt wurden (%s Songs).",
     .rs_why = "Grund",
     .rs_where = "Ordner",
-    .rs_reason = {"Neue Songs", "Noten oder song.ini geändert", "Audio geändert", "Neuerer Chart-Umwandler", "Neuere Audiomessung", "Vorher nicht kompatibel", "Aus deinen Ordnern verschwunden"},
-    .rs_reason_text = {"Noten und Audio werden gelesen.", "Nur die Noten werden umgewandelt: Das Audio wird nicht gelesen.", "Noten und Audio werden neu gelesen.", "Nur die Noten werden neu umgewandelt: Das Audio wird nicht gelesen.", "Das Audio wird für Länge und Lautheit neu gelesen.", "Erneuter Versuch: Noten und Audio werden gelesen.", "Aus dem Spiel entfernt (die Punkte bleiben)."},
+    .rs_reason = {"Neue Songs", "Noten oder song.ini geändert", "Audio geändert", "Neuerer Chart-Umwandler", "Neuere Audiomessung", "Vorher nicht kompatibel", "Aus deinen Ordnern verschwunden", "Lange Songs, die gekürzt waren"},
+    .rs_reason_text = {"Noten und Audio werden gelesen.", "Nur die Noten werden umgewandelt: Das Audio wird nicht gelesen.", "Noten und Audio werden neu gelesen.", "Nur die Noten werden neu umgewandelt: Das Audio wird nicht gelesen.", "Das Audio wird für Länge und Lautheit neu gelesen.", "Erneuter Versuch: Noten und Audio werden gelesen.", "Aus dem Spiel entfernt (die Punkte bleiben).", "Ihre Noten werden neu umgewandelt, bis zur letzten: Das Audio wird nicht gelesen."},
     .rs_convert = {"%s Song umwandeln", "%s Songs umwandeln"},
     .rs_nothing = "Nichts markiert: Die Songs bleiben, wie sie sind.",
     .rs_rest = "Was nicht markiert ist, bleibt, wie es ist, und wird beim nächsten Suchen wieder angeboten.",
@@ -1167,6 +1209,23 @@ const GuitarHeroTexts kGerman = {
     .sl_help_songs = "Nur die Downloads dieses Spiels lassen sich verschieben. Die von World Tour und Guitar Hero 5 stehen in der Songliste schon getrennt.",
     .sl_help_off = "Deine Wahl gilt für jeden einzelnen Song: Ein Paket, das du ausschaltest oder in einen anderen Ordner legst, behält seinen Platz.",
     .sl_help_play = "Die Änderung ist beim nächsten Spielstart im Spiel. Deine Pakete werden nie verändert.",
+
+    .in_title = "Der Launcher wandelt das jetzt besser um",
+    .in_text = "Du hast das mit einer früheren Version importiert. Möchtest du es vor dem Spielen neu umwandeln?",
+    .in_news = {"", "Eddies Bohrmaschine in Intruder / (Oh) Pretty Woman, für alle, die Gitarre spielen.", "Haare und Bärte, die sich richtig bewegen.", "Jede Figur mit der Größe und den Absätzen, die ihr Autor ihr gegeben hat.", "Die eigenen Scheinwerfer der Bühnen und die Schatten der Band.", "Die Animationen und Kameras der Gäste, wie auf der Disc.", "Die Animationen der Gäste und die Kameras jedes Songs, auch die der runden Bühne.", "Zwanzig weitere Outfits der Rocker, wie sie in Guitar Hero 5 aussahen.", "Lange Haare, die sich mit der Figur bewegen."},
+    .in_from = "Aus %s",
+    .in_no_source = "Die Dateien wurden nicht gefunden: Wähle, wo sie sind.",
+    .in_choose = "Auswählen…",
+    .in_other = "Andere…",
+    .in_note_discs = "Jedes Spiel wird erneut aus deinen eigenen Dateien gelesen, das kann eine Minute oder länger dauern.",
+    .in_note = "Was du nicht umwandelst, funktioniert weiter wie bisher. Später erinnern fragt beim nächsten Öffnen des Launchers wieder; Ignorieren erst, wenn es eine neuere Version gibt.",
+    .in_ignore = "Ignorieren",
+    .in_later = "Später erinnern",
+    .in_convert = "Jetzt umwandeln",
+    .in_working = "Wird umgewandelt…",
+    .in_step = "%d von %d",
+    .in_done = "Umwandlung fertig",
+    .in_cancelled = "Umwandlung abgebrochen",
 };
 
 const GuitarHeroTexts kFrench = {
@@ -1182,6 +1241,8 @@ const GuitarHeroTexts kFrench = {
     .highway_image_help = "L'image de la piste de notes : celle du jeu (Original), une de votre dossier, ou une au hasard à chaque morceau (Aléatoire). Dans la galerie, X marque une favorite et Y donne à une image claire son propre assombrissement. Il faut NativeXRenderer : avec Xenos, le jeu affiche sa propre piste.",
     .highway_original = "Original",
     .highway_random = "Aléatoire",
+    .highway_dark = "Sombre",
+    .highway_dark_help = "Sombre est une piste toute noire : c'est là que les notes ressortent le plus.",
     .highway_random_from = "Aléatoire parmi",
     .highway_random_from_sub = "D'où vient l'image aléatoire de chaque morceau.",
     .highway_random_from_help = "Avec Aléatoire comme image, chaque morceau prend une image différente de tout votre dossier (Toutes) ou de vos favorites seulement (Favorites ; tout le dossier tant que vous n'en avez pas).",
@@ -1205,6 +1266,7 @@ const GuitarHeroTexts kFrench = {
     .gallery_random_all = "une image différente à chaque morceau",
     .gallery_random_favorites = "une favorite différente à chaque morceau",
     .gallery_original = "la piste du jeu",
+    .gallery_dark = "une piste toute noire",
     .gallery_no_favorites_title = "Pas encore de favorites",
     .gallery_no_favorites = "Dans Toutes, marquez une image comme favorite pour la garder ici. Aléatoire n'utilisera alors que vos favorites.",
     .gallery_no_recent_title = "Rien d'utilisé pour l'instant",
@@ -1241,6 +1303,7 @@ const GuitarHeroTexts kFrench = {
     .characters_removed = "Ce que tu as importé de %s est supprimé.",
     .characters_looks_count = "%d looks activés sur %d",
     .characters_looks_over = "%d looks au plus peuvent être activés à la fois : le jeu laisse de côté les %d derniers. Désactivez-en quelques-uns.",
+    .characters_left_out = "%d laissés de côté : %d looks au plus",
     .characters_outfit = "Tenue",
     .characters_style = "Style",
     .characters_zombie = "Zombie",
@@ -1450,6 +1513,7 @@ const GuitarHeroTexts kFrench = {
     .custom_none = "Aucun personnage GHWT:DE (un dossier avec son character.ini) dans ce dossier.",
     .custom_state_in_game = "Dans le jeu",
     .custom_state_new = "Pas importé",
+    .custom_state_left_out = "Laissé de côté",
     .custom_preview_loading = "Chargement…",
     .custom_preview_new = "Importe-le pour le voir ici.",
     .custom_preview_failed = "Impossible de l'afficher : %s",
@@ -1616,6 +1680,11 @@ const GuitarHeroTexts kFrench = {
     .gx_cc_version = "Version",
     .gx_cc_status = "État",
     .gx_cc_list = "Liste",
+    .gx_cc_hair = "Cheveux",
+    .gx_cc_hair_moves = "En mouvement",
+    .gx_cc_hair_still = "Fixes",
+    .gx_cc_hair_stop = "Garder les cheveux fixes",
+    .gx_cc_hair_move = "Laisser bouger les cheveux",
     .gx_cc_folder_kicker = "Ton dossier GHWT:DE",
     .gx_cc_all = "Tous les personnages",
     .gx_cc_search = "Chercher par nom ou auteur",
@@ -1626,8 +1695,8 @@ const GuitarHeroTexts kFrench = {
     .rs_up_to_date = "Toutes les chansons sont telles qu'elles ont été converties (%s chansons).",
     .rs_why = "Raison",
     .rs_where = "Dossier",
-    .rs_reason = {"Nouvelles chansons", "Notes ou song.ini modifiés", "Audio modifié", "Convertisseur de charts plus récent", "Mesure de l'audio plus récente", "Incompatibles avant", "Disparues de tes dossiers"},
-    .rs_reason_text = {"Leurs notes et leur audio sont lus.", "Seules les notes sont converties : l'audio n'est pas lu.", "Leurs notes et leur audio sont relus.", "Seules les notes sont reconverties : l'audio n'est pas lu.", "Leur audio est relu pour sa durée et son volume.", "Nouvel essai : leurs notes et leur audio sont lus.", "Retirées du jeu (leurs scores sont gardés)."},
+    .rs_reason = {"Nouvelles chansons", "Notes ou song.ini modifiés", "Audio modifié", "Convertisseur de charts plus récent", "Mesure de l'audio plus récente", "Incompatibles avant", "Disparues de tes dossiers", "Chansons longues qui étaient coupées"},
+    .rs_reason_text = {"Leurs notes et leur audio sont lus.", "Seules les notes sont converties : l'audio n'est pas lu.", "Leurs notes et leur audio sont relus.", "Seules les notes sont reconverties : l'audio n'est pas lu.", "Leur audio est relu pour sa durée et son volume.", "Nouvel essai : leurs notes et leur audio sont lus.", "Retirées du jeu (leurs scores sont gardés).", "Leurs notes sont reconverties, jusqu'à la dernière : l'audio n'est pas lu."},
     .rs_convert = {"Convertir %s chanson", "Convertir %s chansons"},
     .rs_nothing = "Rien n'est coché : les chansons restent telles quelles.",
     .rs_rest = "Ce qui n'est pas coché reste tel quel et sera proposé à nouveau à la prochaine recherche.",
@@ -1748,6 +1817,23 @@ const GuitarHeroTexts kFrench = {
     .sl_help_songs = "Seuls les téléchargements de ce jeu peuvent être déplacés. Ceux de World Tour et de Guitar Hero 5 sont déjà à part dans la liste.",
     .sl_help_off = "Ton choix est gardé pour chaque chanson : un paquet désactivé ou déplacé dans un autre dossier garde sa place.",
     .sl_help_play = "Le changement est dans le jeu à la prochaine partie. Tes paquets ne sont jamais modifiés.",
+
+    .in_title = "Le launcher convertit maintenant mieux ceci",
+    .in_text = "Tu l'as importé avec une version antérieure. Veux-tu le convertir à nouveau avant de jouer ?",
+    .in_news = {"", "La perceuse d'Eddie dans Intruder / (Oh) Pretty Woman, pour qui joue de la guitare.", "Des cheveux et des barbes qui bougent comme il faut.", "Chaque personnage avec la taille et les talons donnés par son auteur.", "Les projecteurs d'origine des scènes et les ombres du groupe.", "Les animations et les caméras des invités, comme sur le disque.", "Les animations des invités et les caméras de chaque chanson, celles de la scène ronde aussi.", "Vingt tenues de plus pour les rockeurs, comme dans Guitar Hero 5.", "Des cheveux longs qui bougent avec le personnage."},
+    .in_from = "Depuis %s",
+    .in_no_source = "Ses fichiers n'ont pas été trouvés : choisis où ils sont.",
+    .in_choose = "Choisir…",
+    .in_other = "Autre…",
+    .in_note_discs = "Chaque jeu est relu depuis tes propres fichiers, ce qui peut prendre une minute ou plus.",
+    .in_note = "Ce que tu ne convertis pas continue de fonctionner comme maintenant. Me le rappeler redemande à la prochaine ouverture du launcher ; Ignorer, seulement quand il y a une version plus récente.",
+    .in_ignore = "Ignorer",
+    .in_later = "Me le rappeler",
+    .in_convert = "Convertir maintenant",
+    .in_working = "Conversion en cours…",
+    .in_step = "%d sur %d",
+    .in_done = "Conversion terminée",
+    .in_cancelled = "Conversion annulée",
 };
 
 const GuitarHeroTexts kSpanish = {
@@ -1763,6 +1849,8 @@ const GuitarHeroTexts kSpanish = {
     .highway_image_help = "La imagen del highway de notas: la del juego (Original), una de tu carpeta o una al azar en cada canción (Aleatorio). En la galería, X marca una favorita e Y le da a una imagen clara su propio oscurecimiento. Necesita NativeXRenderer: con Xenos el juego muestra su propio highway.",
     .highway_original = "Original",
     .highway_random = "Aleatorio",
+    .highway_dark = "Oscuro",
+    .highway_dark_help = "Oscuro es un highway completamente negro: es donde más destacan las notas.",
     .highway_random_from = "Aleatorio entre",
     .highway_random_from_sub = "De dónde sale la imagen al azar de cada canción.",
     .highway_random_from_help = "Con Aleatorio como imagen, cada canción toma una imagen distinta de toda tu carpeta (Todas) o solo de tus favoritas (Favoritas; toda la carpeta mientras no tengas ninguna).",
@@ -1786,6 +1874,7 @@ const GuitarHeroTexts kSpanish = {
     .gallery_random_all = "una imagen distinta en cada canción",
     .gallery_random_favorites = "una favorita distinta en cada canción",
     .gallery_original = "el highway del juego",
+    .gallery_dark = "un highway completamente negro",
     .gallery_no_favorites_title = "Aún no tienes favoritas",
     .gallery_no_favorites = "En Todas, marca una imagen como favorita para guardarla aquí. Aleatorio usará solo tus favoritas.",
     .gallery_no_recent_title = "Aún no has usado ninguna",
@@ -1822,6 +1911,7 @@ const GuitarHeroTexts kSpanish = {
     .characters_removed = "Lo que importaste de %s se eliminó.",
     .characters_looks_count = "%d de %d variantes activas",
     .characters_looks_over = "Solo pueden estar activas %d variantes a la vez: el juego deja fuera las últimas %d. Apaga algunas.",
+    .characters_left_out = "%d fuera: %d variantes activas como máximo",
     .characters_outfit = "Traje",
     .characters_style = "Estilo",
     .characters_zombie = "Zombi",
@@ -2031,6 +2121,7 @@ const GuitarHeroTexts kSpanish = {
     .custom_none = "No hay personajes de GHWT:DE (una carpeta con su character.ini) en esta carpeta.",
     .custom_state_in_game = "En el juego",
     .custom_state_new = "Sin importar",
+    .custom_state_left_out = "Fuera",
     .custom_preview_loading = "Cargando…",
     .custom_preview_new = "Impórtalo para verlo aquí.",
     .custom_preview_failed = "No se pudo mostrar: %s",
@@ -2197,6 +2288,11 @@ const GuitarHeroTexts kSpanish = {
     .gx_cc_version = "Versión",
     .gx_cc_status = "Estado",
     .gx_cc_list = "Lista",
+    .gx_cc_hair = "Cabello",
+    .gx_cc_hair_moves = "Con movimiento",
+    .gx_cc_hair_still = "Quieto",
+    .gx_cc_hair_stop = "Dejar quieto el cabello",
+    .gx_cc_hair_move = "Mover el cabello",
     .gx_cc_folder_kicker = "Tu carpeta de GHWT:DE",
     .gx_cc_all = "Todos los personajes",
     .gx_cc_search = "Buscar por nombre o autor",
@@ -2207,8 +2303,8 @@ const GuitarHeroTexts kSpanish = {
     .rs_up_to_date = "Todas las canciones están como se convirtieron (%s canciones).",
     .rs_why = "Motivo",
     .rs_where = "Carpeta",
-    .rs_reason = {"Canciones nuevas", "Notas o song.ini cambiados", "Audio cambiado", "Convertidor de charts más nuevo", "Medición de audio más nueva", "No compatibles antes", "Ya no están en tus carpetas"},
-    .rs_reason_text = {"Se leen sus notas y su audio.", "Solo se convierten las notas: el audio no se lee.", "Se leen de nuevo sus notas y su audio.", "Solo se convierten de nuevo las notas: el audio no se lee.", "Se lee de nuevo su audio para su duración y volumen.", "Se intentan de nuevo: se leen sus notas y su audio.", "Se quitan del juego (sus puntuaciones se conservan)."},
+    .rs_reason = {"Canciones nuevas", "Notas o song.ini cambiados", "Audio cambiado", "Convertidor de charts más nuevo", "Medición de audio más nueva", "No compatibles antes", "Ya no están en tus carpetas", "Canciones largas que se cortaban"},
+    .rs_reason_text = {"Se leen sus notas y su audio.", "Solo se convierten las notas: el audio no se lee.", "Se leen de nuevo sus notas y su audio.", "Solo se convierten de nuevo las notas: el audio no se lee.", "Se lee de nuevo su audio para su duración y volumen.", "Se intentan de nuevo: se leen sus notas y su audio.", "Se quitan del juego (sus puntuaciones se conservan).", "Se convierten de nuevo sus notas, hasta la última: el audio no se lee."},
     .rs_convert = {"Convertir %s canción", "Convertir %s canciones"},
     .rs_nothing = "No hay nada marcado: las canciones se quedan como están.",
     .rs_rest = "Lo que no marques se queda como está y se ofrece de nuevo en la próxima búsqueda.",
@@ -2329,6 +2425,23 @@ const GuitarHeroTexts kSpanish = {
     .sl_help_songs = "Solo se pueden mover las descargas de este juego. Las de World Tour y Guitar Hero 5 ya salen aparte en la lista.",
     .sl_help_off = "Lo que elijas se guarda para cada canción: un paquete que desactives o cambies de carpeta conserva su lugar.",
     .sl_help_play = "El cambio está en el juego la próxima vez que juegues. Tus paquetes nunca se modifican.",
+
+    .in_title = "El launcher ahora convierte esto mejor",
+    .in_text = "Lo importaste con una versión anterior. ¿Quieres convertirlo de nuevo antes de jugar?",
+    .in_news = {"", "El taladro de Eddie en Intruder / (Oh) Pretty Woman, para quien toque la guitarra.", "Cabello y barbas que se mueven como deben.", "Cada personaje con el tamaño y los tacones que le dio su autor.", "Los reflectores propios de los escenarios y las sombras de la banda.", "Las animaciones y las cámaras de los invitados, como en el disco.", "Las animaciones de los invitados y las cámaras de cada canción, también las del escenario redondo.", "Veinte trajes más de los rockeros, como se veían en Guitar Hero 5.", "Cabello largo que se mueve con el personaje."},
+    .in_from = "Desde %s",
+    .in_no_source = "No se encontraron sus archivos: elige dónde están.",
+    .in_choose = "Elegir…",
+    .in_other = "Otro…",
+    .in_note_discs = "Cada juego se lee de nuevo desde tus propios archivos y puede tardar un minuto o más.",
+    .in_note = "Lo que no conviertas sigue funcionando como hasta ahora. Recordármelo después vuelve a preguntar la próxima vez que abras el launcher; Ignorar, solo cuando haya una versión más nueva.",
+    .in_ignore = "Ignorar",
+    .in_later = "Recordármelo después",
+    .in_convert = "Convertir ahora",
+    .in_working = "Convirtiendo…",
+    .in_step = "%d de %d",
+    .in_done = "Conversión terminada",
+    .in_cancelled = "Conversión cancelada",
 };
 
 const GuitarHeroTexts kItalian = {
@@ -2344,6 +2457,8 @@ const GuitarHeroTexts kItalian = {
     .highway_image_help = "L'immagine della pista delle note: quella del gioco (Originale), una della tua cartella o una a caso a ogni brano (Casuale). Nella galleria, X segna una preferita e Y dà a un'immagine chiara il suo scurimento. Serve NativeXRenderer: con Xenos il gioco mostra la sua pista.",
     .highway_original = "Originale",
     .highway_random = "Casuale",
+    .highway_dark = "Scuro",
+    .highway_dark_help = "Scuro è una pista tutta nera: è quella su cui le note risaltano di più.",
     .highway_random_from = "Casuale tra",
     .highway_random_from_sub = "Da dove viene l'immagine casuale di ogni brano.",
     .highway_random_from_help = "Con Casuale come immagine, ogni brano prende un'immagine diversa da tutta la cartella (Tutte) o solo dalle tue preferite (Preferite; tutta la cartella finché non ne hai).",
@@ -2367,6 +2482,7 @@ const GuitarHeroTexts kItalian = {
     .gallery_random_all = "un'immagine diversa a ogni brano",
     .gallery_random_favorites = "una preferita diversa a ogni brano",
     .gallery_original = "la pista del gioco",
+    .gallery_dark = "una pista tutta nera",
     .gallery_no_favorites_title = "Nessuna preferita",
     .gallery_no_favorites = "In Tutte, segna un'immagine come preferita per tenerla qui. Casuale userà solo le tue preferite.",
     .gallery_no_recent_title = "Ancora nessuna usata",
@@ -2403,6 +2519,7 @@ const GuitarHeroTexts kItalian = {
     .characters_removed = "Ciò che hai importato da %s è stato eliminato.",
     .characters_looks_count = "%d look attivi su %d",
     .characters_looks_over = "Al massimo %d look possono essere attivi insieme: il gioco lascia fuori gli ultimi %d. Disattivane alcuni.",
+    .characters_left_out = "%d esclusi: al massimo %d look attivi",
     .characters_outfit = "Costume",
     .characters_style = "Stile",
     .characters_zombie = "Zombie",
@@ -2612,6 +2729,7 @@ const GuitarHeroTexts kItalian = {
     .custom_none = "Nessun personaggio di GHWT:DE (una cartella con il suo character.ini) in questa cartella.",
     .custom_state_in_game = "Nel gioco",
     .custom_state_new = "Non importato",
+    .custom_state_left_out = "Escluso",
     .custom_preview_loading = "Caricamento…",
     .custom_preview_new = "Importalo per vederlo qui.",
     .custom_preview_failed = "Non è stato possibile mostrarlo: %s",
@@ -2778,6 +2896,11 @@ const GuitarHeroTexts kItalian = {
     .gx_cc_version = "Versione",
     .gx_cc_status = "Stato",
     .gx_cc_list = "Elenco",
+    .gx_cc_hair = "Capelli",
+    .gx_cc_hair_moves = "In movimento",
+    .gx_cc_hair_still = "Fermi",
+    .gx_cc_hair_stop = "Tieni fermi i capelli",
+    .gx_cc_hair_move = "Fai muovere i capelli",
     .gx_cc_folder_kicker = "La tua cartella GHWT:DE",
     .gx_cc_all = "Tutti i personaggi",
     .gx_cc_search = "Cerca per nome o autore",
@@ -2788,8 +2911,8 @@ const GuitarHeroTexts kItalian = {
     .rs_up_to_date = "Tutte le canzoni sono come sono state convertite (%s canzoni).",
     .rs_why = "Motivo",
     .rs_where = "Cartella",
-    .rs_reason = {"Canzoni nuove", "Note o song.ini cambiati", "Audio cambiato", "Convertitore di chart più recente", "Misura dell'audio più recente", "Non compatibili prima", "Non più nelle tue cartelle"},
-    .rs_reason_text = {"Si leggono le note e l'audio.", "Si convertono solo le note: l'audio non viene letto.", "Si rileggono le note e l'audio.", "Si riconvertono solo le note: l'audio non viene letto.", "Si rilegge l'audio per durata e volume.", "Nuovo tentativo: si leggono le note e l'audio.", "Tolte dal gioco (i punteggi restano)."},
+    .rs_reason = {"Canzoni nuove", "Note o song.ini cambiati", "Audio cambiato", "Convertitore di chart più recente", "Misura dell'audio più recente", "Non compatibili prima", "Non più nelle tue cartelle", "Canzoni lunghe che erano tagliate"},
+    .rs_reason_text = {"Si leggono le note e l'audio.", "Si convertono solo le note: l'audio non viene letto.", "Si rileggono le note e l'audio.", "Si riconvertono solo le note: l'audio non viene letto.", "Si rilegge l'audio per durata e volume.", "Nuovo tentativo: si leggono le note e l'audio.", "Tolte dal gioco (i punteggi restano).", "Si riconvertono le note, fino all'ultima: l'audio non viene letto."},
     .rs_convert = {"Converti %s canzone", "Converti %s canzoni"},
     .rs_nothing = "Niente è selezionato: le canzoni restano come sono.",
     .rs_rest = "Ciò che non è selezionato resta com'è e viene proposto di nuovo alla prossima ricerca.",
@@ -2910,7 +3033,40 @@ const GuitarHeroTexts kItalian = {
     .sl_help_songs = "Si possono spostare solo i contenuti scaricati di questo gioco. Quelli di World Tour e Guitar Hero 5 sono già separati nell'elenco.",
     .sl_help_off = "La scelta vale per ogni canzone: un pacchetto disattivato o spostato in un'altra cartella mantiene il suo posto.",
     .sl_help_play = "La modifica è nel gioco la prossima volta che giochi. I tuoi pacchetti non vengono mai modificati.",
+
+    .in_title = "Ora il launcher converte meglio questi contenuti",
+    .in_text = "Li hai importati con una versione precedente. Vuoi riconvertirli prima di giocare?",
+    .in_news = {"", "Il trapano di Eddie in Intruder / (Oh) Pretty Woman, per chi suona la chitarra.", "Capelli e barbe che si muovono come devono.", "Ogni personaggio con la statura e i tacchi dati dal suo autore.", "I riflettori originali dei palchi e le ombre della band.", "Le animazioni e le telecamere degli ospiti, come sul disco.", "Le animazioni degli ospiti e le telecamere di ogni canzone, anche quelle del palco rotondo.", "Venti costumi in più dei rocker, come apparivano in Guitar Hero 5.", "Capelli lunghi che si muovono con il personaggio."},
+    .in_from = "Da %s",
+    .in_no_source = "I suoi file non sono stati trovati: scegli dove sono.",
+    .in_choose = "Scegli…",
+    .in_other = "Altro…",
+    .in_note_discs = "Ogni gioco viene riletto dai tuoi file e può richiedere un minuto o più.",
+    .in_note = "Quello che non converti continua a funzionare come adesso. Ricordamelo più tardi lo chiede di nuovo alla prossima apertura del launcher; Ignora, solo quando c'è una versione più recente.",
+    .in_ignore = "Ignora",
+    .in_later = "Ricordamelo più tardi",
+    .in_convert = "Converti ora",
+    .in_working = "Conversione in corso…",
+    .in_step = "%d di %d",
+    .in_done = "Conversione terminata",
+    .in_cancelled = "Conversione annullata",
 };
+
+// Outside Windows the folder of the highway's pictures opens in the system's file manager, not in Explorer.
+GuitarHeroTexts ForThisSystem(GuitarHeroTexts texts, [[maybe_unused]] std::string_view explorer,
+                              [[maybe_unused]] std::string_view here) {
+#ifndef _WIN32
+  static std::deque<std::string> kept;  // the changed texts, for as long as the launcher runs
+  for (const char** text : {&texts.highway_folder_help, &texts.highway_folder_open}) {
+    std::string changed = *text;
+    const size_t at = changed.find(explorer);
+    if (at == std::string::npos) continue;
+    changed.replace(at, explorer.size(), here);
+    *text = kept.emplace_back(std::move(changed)).c_str();
+  }
+#endif
+  return texts;
+}
 
 }  // namespace
 
@@ -2926,10 +3082,15 @@ std::string CountText(const char* const (&forms)[2], int n) {
 }
 
 const GuitarHeroTexts& GhTextsFor(uint32_t language) {
-  static const GuitarHeroTexts kGermanComplete = CompleteTexts(kGerman, kEnglish);
-  static const GuitarHeroTexts kFrenchComplete = CompleteTexts(kFrench, kEnglish);
-  static const GuitarHeroTexts kSpanishComplete = CompleteTexts(kSpanish, kEnglish);
-  static const GuitarHeroTexts kItalianComplete = CompleteTexts(kItalian, kEnglish);
+  static const GuitarHeroTexts kEnglishComplete = ForThisSystem(kEnglish, "Explorer", "the file manager");
+  static const GuitarHeroTexts kGermanComplete =
+      ForThisSystem(CompleteTexts(kGerman, kEnglish), "Explorer", "Dateimanager");
+  static const GuitarHeroTexts kFrenchComplete =
+      ForThisSystem(CompleteTexts(kFrench, kEnglish), "l'Explorateur", "le gestionnaire de fichiers");
+  static const GuitarHeroTexts kSpanishComplete =
+      ForThisSystem(CompleteTexts(kSpanish, kEnglish), "el Explorador", "el gestor de archivos");
+  static const GuitarHeroTexts kItalianComplete =
+      ForThisSystem(CompleteTexts(kItalian, kEnglish), "in Esplora file", "nel gestore dei file");
   switch (language) {
     case 3:
       return kGermanComplete;
@@ -2940,7 +3101,7 @@ const GuitarHeroTexts& GhTextsFor(uint32_t language) {
     case 6:
       return kItalianComplete;
     default:
-      return kEnglish;
+      return kEnglishComplete;
   }
 }
 

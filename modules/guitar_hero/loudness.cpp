@@ -160,13 +160,13 @@ std::vector<float> Meter::StepPeaks() const {
 
 double Meter::TruePeak() const { return ToDb(std::max(peak_, double(step_peak_))); }
 
-double StemWeightDb(std::string_view stem) {
+double StemWeightDb(std::string_view stem, bool beside_bass) {
   if (stem == "crowd" || stem == "preview") return -std::numeric_limits<double>::infinity();
   if (stem == "guitar") return 0.7;
-  if (stem == "bass" || stem == "rhythm") return 6.0;
+  if (stem == "bass" || (stem == "rhythm" && !beside_bass)) return 6.0;
   if (stem.starts_with("drums")) return 2.0;
   if (stem.starts_with("vocals")) return 1.5;
-  return 0.0;  // song, keys: the band's track
+  return 0.0;  // song, keys, a rhythm guitar beside a bass: the band's track
 }
 
 double GainFor(double integrated_lufs) {

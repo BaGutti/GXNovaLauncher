@@ -10,14 +10,15 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   Windows), and SDL's GPU API, stb_image and libcurl take the place of Direct3D 11, WIC and WinHTTP. A game includes
   `RecompLauncher.cmake` and calls `recomp_launcher_add` on every system, and gives `kLauncherExecutable` without `.exe`
   there. It needs libcurl's development files. Not there yet: updates from the launcher (the releases are for Windows),
-  the drum charts' AI (the songs get the charts made without it) and crash dumps (the system's core dump instead).
+  the drum charts' AI (the songs get the charts made without it), MIDI drum kits and crash dumps (the system's core
+  dump instead). The launcher's background takes JPEG, PNG, BMP and GIF pictures there.
 - Guitar Hero: `gh_import` (`tools/gh_import.cpp`, `recomp_launcher_add_import_tool`), the import of the other games and
   of the DLC folder from the command line, with the launcher's own importers.
 - The controllers a game ignores (`hid.sdl.gamepad_ignore` in its base settings file) are left out in the launcher too,
   and the game's `hid.sdl.mappings_file` is read. An adapter whose empty port reads as a stick held all the way over
   kept the pages from answering anything else. A game that sets neither sees no change.
-- On Linux the texts no longer speak of Windows (its default device, its volume, its language), and Upscaling does not
-  offer FSR 3.1 and DLSS, which NativeXRenderer does not have there; it offers FSR 4 where its library
+- On Linux the texts no longer speak of Windows (its default device, its volume, its language, its Explorer), and
+  Upscaling does not offer FSR 3.1 and DLSS, which NativeXRenderer does not have there; it offers FSR 4 where its library
   (`amd_fidelityfx_upscaler_vk.so`) is beside the game.
 - Settings: Reflections (`kReflections`), the floor's and shiny materials' by ray tracing, in the games whose renderer
   has them.
@@ -44,6 +45,123 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   to get it.
 - Settings > Graphics: a Ray tracing row under Ambient occlusion, for a game that sets `game::kAmbientOcclusionRays`
   (NativeXRenderer's `native_x_renderer_ao_rays`, D-next-16): off by default, 4 rays a pixel when on.
+
+## 4.5.0
+
+- Play looks for missing files of the game first (a folder copied by hand, a tool that extracted part of it): a window
+  says how many are missing and where, and offers to install the game again from the disc image, which replaces its files
+  and leaves the saves and settings alone, or to play anyway. Under RecompLauncher it quits instead, and Set Up installs
+  them again. A game lists its folders and how many files its disc has in each in `game::kGameFolders` (`game_types.h`;
+  none by default, and nothing is looked for). It only counts them: a file whose contents are wrong is not found.
+- The setup step (`--prepare`) installs the game again when files are missing and a copy is given, and refuses a folder
+  that lacks some, saying which.
+- Installing the game over itself asks only for the space it needs, and when it is cancelled the files that were there
+  stay.
+- A dialog may have a third button (`ConfirmDialog::other_label`, X).
+- Settings > General > Background: the picture behind the launcher. The launcher's own (as before), a picture of the
+  player's (PNG or JPEG, any size; a copy scaled to 5120x2880 at most is kept in `userdata\launcher`), or the game's own
+  art, read from the installed game and said to be of lower resolution. A game lists its art in `game::kBackdropArt`
+  (`game_types.h`; none by default, and the choice is then without it) and its module reads it (`Module::ReadBackdropArt`).
+  Written as `launcher_background`, only when it is not the launcher's own.
+- Guitar Hero: when Play is pressed and a newer importer converts something of the player's better (a game imported from
+  its disc, GHWT:DE's characters, the player's own songs), a window says what it is and what the new version brings, and
+  offers to convert it before playing (Convert now), to ask the next time the launcher opens (Remind me later) or not to
+  ask until another version (Ignore). A game imported again brings the kinds its import had, and a pack that was off stays
+  off. The own songs are compared in the background after the launcher opens, once for each version when none is behind.
+  Play never waits for any of it. Each entry of `kBumps` says what it brings (`ImportNews`).
+- `Module::AsksBeforePlay`: a module may ask something in a window of its own before the game starts.
+- Guitar Hero: where each game was last imported from is kept (`launcher_import_sources`), for the notice to import it
+  again without asking for its disc image.
+- Guitar Hero: GH5's characters bring the 20 outfits that were left out for being in Warriors of Rock too (Lars 3 and 4,
+  Casey 3 and 4, Clive 2 to 4, Pandora 3 and 4, Eddie 2 to 4, Axel 3 and 4, Judy 4, Izzy 2 to 4, Johnny 3 and 4), as they
+  looked in GH5: 41 looks. A new import (GH5's characters, version 2).
+- Guitar Hero: the character looks past the game's cap (`game::kCharacterImportMaxLooks`) are marked "Left out" in DLC >
+  Import and DLC > Custom > Characters, with how many they are and why. Only the older pages said it.
+- Guitar Hero: the long hair of GHWT:DE's characters moves. Their mods carry no cloth, so the import finds the hair on the
+  model itself (the colors of the crown and of the skin, and what is joined to it) and makes the game's cloth of it; what
+  lies on the scalp or above the eyes stays with the head. A character without hair long enough, or whose hair cannot be
+  told apart, is as before. DLC > Custom > Characters: X on such a character keeps its hair still, or lets it move again
+  (`imported_characters_still`, the ids separated by `|`, read by the game). A new import (GHWT:DE's characters, version 3).
+- Guitar Hero: when the hair that moves shares its material with another mesh of the character, each mesh gets a copy of
+  its own, under another key (the game finds the hair's mesh by it).
+- Guitar Hero, the player's own songs:
+  - `keys`, and `vocals_2` in a song without `vocals`, are listed with the song's stems (they never played). One of
+    them that cannot be read is left out by itself, not the whole song.
+  - The rhythm guitar beside a bass is measured at the level of the band's track, where the game plays it.
+  - Lyrics drawn as an animation (the same words again every few milliseconds, the line growing) become the words as they
+    come, each once, in phrases of their own.
+- Guitar Hero: the video screens of GH Van Halen's Berlin. The zone's textures had a key made with forward slashes, and the
+  band's cameras were not drawn on them (GH Smash Hits' London had the same key, and no screens).
+
+## 4.4.0
+
+- Guitar Hero, Customize > Highway: the community's dark highway is an entry of the pictures' gallery, after the game's
+  own and Random, in place of a row of its own (`HighwayGallery::dark_entry`, false by default: a game that sets it takes
+  `"<dark>"` as its picture, and drops its style row). A settings file with the old row's `dark` starts with it.
+- The highway's preview darkens Star Power's color with the picture's darkening too, as the game does.
+- Guitar Hero: a song with more than 8,191 notes in a part (whole albums, long medleys) gets a second chart with all of
+  them (`charts\<id>_full_song.pak.z`, `file_full` and `notes_past` in the library), for a game that has room for them;
+  one that has not reads the first as before. Songs converted before are offered again as "Long songs that were cut
+  short". By shreddingvegeta.
+
+## 4.3.0
+
+- Controls: MIDI drum kits (games with `game::kHasDrums`, and an SDK with `src/hid/sdl3/midi_input.cpp`, which the launcher
+  compiles too). Each MIDI input is a device of the list; its page has a switch to play drums with it (off by default; it
+  turns the keyboard on, which does the menus), the color of each of the kit's pieces, and the least strength that counts.
+  Hitting a pad goes to its row and lights it, and a note of no known piece gets a row of its own. Written as `midi_drums`.
+- Mods > Packs: a pack may have a `textures` folder, images drawn in place of the game's textures, alone or with `files`
+  and `patches` (`game::kModPackTextures`, false in `game_types.h`: a game that gives them to NativeXRenderer's
+  `SetTexturePacks` sets it). The pack's panel says how many textures it replaces, and two packs on that replace the same
+  one say so. The packs that replace the same thing are looked for when a switch changes, not at every frame.
+- Guitar Hero: the songs imported from a disc bring the band's animations as their own game plays them; the six games'
+  songs ask to be imported again (version 2 of the songs' importer).
+  - GH Metallica's guest songs: their motion capture clips are among the game's globals and were left out, so their
+    cameras showed members playing something else (Hell Bent for Leather, Mother of Mercy).
+  - The drummers' captures that a song starts with an event of their own (GH Metallica's guests, World Tour), and
+    animations the songs name that are in another pak of the disc.
+  - The drummers' hands follow every capture of World Tour's: they stayed where the capture began, because its hands stand
+    still on their sticks and the later games move the hands and not the sticks. The same in parts of a few of GH
+    Metallica's (Turn The Page, Seek & Destroy, Orion, ...).
+  - Every game's body loops, in an archive of the songs' folder (`loops/data/pak/archive/anim_loops_<game>`), each under
+    a name of its own (`_ghm`, `_ghwt`, ...): the game has other versions of many under the same name, and played those.
+    A game that takes these songs puts each `loops` folder over its files, registers the archive and adds the lists of
+    `loops.txt` (a line with one key on the left) to `g_gh5_anim_sets`; it also loads the song's `rhythm` list for a
+    singer it gives an instrument (a characters' block with `vocalist_guitar`). GHWoRRecomp does.
+  - A moment camera whose animation is on no file of the disc is written as `none`, for the game not to cut to it.
+  - The cut to a clip's camera is at the clip's own time, as on the disc: it was up to 33 ms before it, and began with a
+    flash of where that camera was before.
+  - The songs' events for the band that were left out: back to the idle animation (which ends a clip before its file
+    does), the animations' tempo, the microphone's stand, the automatic strums and a few more.
+  - GH Metallica's singers who play (James, Lemmy): the poses of the left hand on the neck, which that game adds to the
+    capture at each note of their part and the later ones do not, are in the animations, and their clips have `chord` off
+    for the singer. The thumb came out through the neck.
+  - GH Metallica's songs in the round (Battery, Master of Puppets and four more; version 3 of its songs' importer): the
+    cuts to its sides' cameras, a numbering of that game's alone, have notes of our own, 128 to 147 (five shots of each
+    side: singer, guitarist, bassist, the stage, the audience). A game that takes these songs gives them to the round
+    stage's `cameras_Side_A` to `_D`, or to a fixed shot in a venue without them (GHWoRRecomp does). As the member's
+    close-up of every venue, which they were for a while, the camera ended on the member.
+- Guitar Hero: Lemmy sings World Tour's Overkill without his bass, which floated beside him: that song's captures hold the
+  microphone. GH Metallica's characters ask to be imported again (version 4).
+- Guitar Hero: GHWT:DE's custom characters at the size their mod gives them (`Scale=` in `character.ini`), written as
+  `scale=` in the definitions; on aleximberdata's idea. They ask to be imported again (version 2 of their importer), and
+  Custom > Characters now says when an import is of an older version, which it never did.
+- Guitar Hero: GHWT:DE's custom characters take the heels or platforms their mod asks for (`DiffAnim=`), and none without
+  it: one based on Pandora had hers. With the same new import.
+- Guitar Hero: GH5's Casey Lynch in her second outfit is written with the platforms' name in Warriors of Rock
+  (`female_heels_plat_d`); by GH5's name the game found no animation. GHWoRRecomp also takes the old name, so she is not
+  to be imported again.
+- Guitar Hero: GH Metallica's Meadowlands and The Forum are written with `in_the_round=1`, for a game to set their stage
+  in the round in its six songs. GHWoRRecomp knows the two by name as well, so they are not to be imported again.
+- Guitar Hero: the lights in the venues of World Tour, GH Metallica, GH Van Halen and GH Smash Hits; these venues ask to be
+  imported again (version 4 of the venues' importer).
+  - The spotlights no longer burn a light-colored floor (Heilm's Keep's white tiles). Those games add a light's color to the
+    floor as it is, and the game these venues go to adds 4 times it, multiplied by the floor's texture: the same over a
+    dark floor, up to 4 times as much over a white one. The importer measures each stage's floor and lowers the light by it.
+  - A spotlight whose snapshot has no range or no radius no longer lights the stage: it covered all of it, and three at
+    a time turned the floor white in The Forum's strobe (GH Metallica). Since 4.2.0, which lit these venues' spotlights.
+  - A light with a pattern in its beam or on the floor that names no scale for it gets 1, as in its own game: the beam
+    was as good as black (The Forum's three turning green lights in the encore).
 
 ## 4.2.0
 
