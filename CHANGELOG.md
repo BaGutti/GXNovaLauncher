@@ -19,6 +19,10 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 - `Module::AsksBeforePlay`: a module may ask something in a window of its own before the game starts.
 - Guitar Hero: where each game was last imported from is kept (`launcher_import_sources`), for the notice to import it
   again without asking for its disc image.
+- Guitar Hero, the player's own songs:
+  - `keys`, and `vocals_2` in a song without `vocals`, are listed with the song's stems (they never played). One of
+    them that cannot be read is left out by itself, not the whole song.
+  - The rhythm guitar beside a bass is measured at the level of the band's track, where the game plays it.
 
 ## 4.4.0
 
