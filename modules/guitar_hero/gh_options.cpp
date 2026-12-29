@@ -118,6 +118,8 @@ void LoadModuleOptions(const Config& c, const std::filesystem::path& exe_dir) {
     if (o.highway_recent.size() > kHighwayRecentCount) o.highway_recent.resize(kHighwayRecentCount);
   }
   if (game::kHighwayScene.colors_cvar) o.gem_colors = GetEscapedString(c, game::kHighwayScene.colors_cvar);
+  if (game::kMaleVocalistCvar) o.vocalist_male = GetEscapedString(c, game::kMaleVocalistCvar);
+  if (game::kFemaleVocalistCvar) o.vocalist_female = GetEscapedString(c, game::kFemaleVocalistCvar);
   if (game::kGameVenuesOffCvar) o.game_venues_off = SplitList(GetEscapedString(c, game::kGameVenuesOffCvar), '|');
   if (game::kDlcCharts) {
     o.dlc_charts = SplitList(GetEscapedString(c, "launcher_dlc_charts"), '|');
@@ -227,6 +229,9 @@ void SaveModuleOptions(std::ostream& f) {
     if (gallery.hidden_cvar) f << gallery.hidden_cvar << " = \"" << Escaped(JoinList(o.highways_hidden)) << "\"\n";
   }
   if (game::kHighwayScene.colors_cvar) f << game::kHighwayScene.colors_cvar << " = \"" << Escaped(o.gem_colors) << "\"\n";
+  // The singers chosen in the game's menu: the file is written whole, so what is not written here is lost.
+  if (game::kMaleVocalistCvar) f << game::kMaleVocalistCvar << " = \"" << Escaped(o.vocalist_male) << "\"\n";
+  if (game::kFemaleVocalistCvar) f << game::kFemaleVocalistCvar << " = \"" << Escaped(o.vocalist_female) << "\"\n";
   // Customize > Stage, the game's own venues switched off: the game reads it at its start.
   if (game::kGameVenuesOffCvar) {
     f << game::kGameVenuesOffCvar << " = \"" << Escaped(JoinList(o.game_venues_off)) << "\"\n";

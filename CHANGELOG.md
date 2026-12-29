@@ -56,6 +56,8 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   held stiff although its cloth moved, hair on bones of its own was taken for the face (and its character for bald), and
   what is in the hair's mesh in another color stayed still (ribbons, a second pigtail). DLC > Import offers to import
   them again. A game changes nothing.
+- Guitar Hero: the singers a game's own menu chooses for the songs a man sings and those a woman sings
+  (`game::kMaleVocalistCvar`, `game::kFemaleVocalistCvar`) are kept when the launcher writes the options file.
 
 ## 4.5.0
 
