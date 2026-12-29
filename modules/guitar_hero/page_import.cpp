@@ -87,7 +87,7 @@ void GuitarHero::StartImport(SourceGame game, const std::filesystem::path& sourc
   what.venues = VenueCount(game) && ImportTicked(game, "venues");
   what.highways = HighwayCount(game) && game::kHighwayPreview && game::kHighwayGallery.folder_cvar &&
                   ImportTicked(game, "highways") && !own_.highway_folder.empty();
-  if (what.highways) what.highway_folder = highway::PathFromUtf8(own_.highway_folder);
+  if (!own_.highway_folder.empty()) what.highway_folder = highway::PathFromUtf8(own_.highway_folder);
   what.songs = SongCount(game) && ImportTicked(game, "songs");
   if (what.songs) what.songs_folder = DlcFolder(exe_dir_);
   if (!what.characters && !what.instruments && !what.venues && !what.highways && !what.songs) return;

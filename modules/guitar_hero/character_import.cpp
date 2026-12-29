@@ -3953,8 +3953,9 @@ ImportResult ImportCharacters(SourceGame game, const SourceFiles& files, const s
     }
     result.ok = true;
     // The highways' pictures the pack had before and this import did not write again (another language's names,
-    // the tick off) out of the gallery, but those another pack lists.
-    RemoveHighwayPictures(old_highways, parent, pack_dir, result.highway_files);
+    // the tick off) out of the gallery, but those another pack lists. An import of the songs alone leaves the pack, and
+    // its pictures, as they are.
+    if (write_pack) RemoveHighwayPictures(old_highways, what.highway_folder, parent, pack_dir, result.highway_files);
   } catch (const std::exception& e) {
     result.ok = false;
     result.error = e.what();
@@ -3962,7 +3963,7 @@ ImportResult ImportCharacters(SourceGame game, const SourceFiles& files, const s
     if (songs) std::filesystem::remove_all(songs_work, ec);
     result.songs = 0;
     // The pictures this import wrote, but those the pack there had or another pack lists.
-    RemoveHighwayPictures(result.highway_files, parent, pack_dir, old_highways);
+    RemoveHighwayPictures(result.highway_files, what.highway_folder, parent, pack_dir, old_highways);
     result.highway_files.clear();
     result.highways = 0;
   }

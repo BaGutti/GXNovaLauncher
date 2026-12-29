@@ -3,6 +3,12 @@
 GXNova Launcher's versions (`include/launcher_version.h`), newest first. Each game shows its own version beside it.
 Versions up to 3.46.0 were released as RecompLauncher. The paths in older entries are of the tree as it was then.
 
+## Unreleased
+
+- Guitar Hero: importing a game's songs alone no longer deletes the pictures its highways had in the Highway gallery, and
+  no import or removal deletes a picture outside the gallery's folder (a copy of the userdata folder lists the
+  original's). Import that game's highways again to get lost ones back.
+
 ## 4.5.0
 
 - Play looks for missing files of the game first (a folder copied by hand, a tool that extracted part of it): a window
