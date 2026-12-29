@@ -1712,6 +1712,14 @@ uint32_t KeyWith(uint32_t key, std::string_view tail) {
   }
   return key;
 }
+// The key of a name without its last characters, `tail`, from the whole name's key (KeyWith undone).
+uint32_t KeyWithout(uint32_t key, std::string_view tail) {
+  for (size_t at = tail.size(); at-- > 0;) {
+    for (int i = 0; i < 8; ++i) key = key >> 31 ? (key ^ 0xEDB88320u) << 1 | 1 : key << 1;
+    key ^= uint8_t(tail[at]);
+  }
+  return key;
+}
 
 // The song scripts' clips: {clip: [(member, anim)]} of the anims that are names (drummer_anims, band_anims, the
 // clips' members of scriptevents_with_clips).
@@ -4391,7 +4399,13 @@ void KnownLoops(std::vector<Entry>& song, const QbGlobals& wor) {
           for (int m = 0; m < 3; ++m) {
             const size_t member = at + 12 + size_t(j) * 0x6C + size_t(m) * 24;
             const uint32_t set = W(e.data, member + 4);
-            if (!set || wor.FirstData(set)) continue;
+            if (!set) continue;
+            if (wor.FirstData(set)) {
+              // Bulls on Parade's singer names the archive of all the loops in the place of his set's list of them (the
+              // set's name without "_set"): the game found no list and loaded none.
+              if (W(e.data, member) == K("anim_loops")) Put32(e.data, member, KeyWithout(set, "_set"));
+              continue;
+            }
             Put32(e.data, member, K(kFallback[m][0]));
             Put32(e.data, member + 4, K(kFallback[m][1]));
           }
