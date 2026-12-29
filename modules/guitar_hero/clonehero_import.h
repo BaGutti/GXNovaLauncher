@@ -152,6 +152,7 @@ struct CloneHeroPending {
   std::string title, artist;      // the library's; a new song's folder name
   std::filesystem::path folder;   // as CloneHeroSong::folder
   bool rock_band = false;
+  bool wtde = false;              // World Tour: Definitive Edition's
   uint64_t audio_bytes = 0;       // its audio's files (read unless only its notes are converted)
   double seconds = 0;             // what converting it takes on this PC
 };

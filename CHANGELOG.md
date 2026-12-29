@@ -45,6 +45,10 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   like a chain's: a chain's rings of vertices are held at its top only and joined all around, an edge across each
   particle resists folding, and a vertex is shared by the particles near it. Import the characters of every game again
   to get it.
+- World Tour: Definitive Edition's songs get the events of the band that the converter used to leave out: back to their
+  loops after a clip, the loops' tempo, the hands on the guitar and the microphone stands. The discs' songs had them
+  already, and only those were offered again. The next scan, and Play's notice, offer to convert the ones already there
+  again: their notes only, their audio is not read. A song without those events comes out as it was.
 - Settings > Graphics: a Ray tracing row under Ambient occlusion, for a game that sets `game::kAmbientOcclusionRays`
   (NativeXRenderer's `native_x_renderer_ao_rays`, D-next-16): off by default, 4 rays a pixel when on.
 - World Tour: Definitive Edition's songs: hundreds that were left out are converted (Guitar Hero Van Halen's, World

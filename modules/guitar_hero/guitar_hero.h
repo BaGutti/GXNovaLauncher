@@ -265,6 +265,7 @@ class GuitarHero final : public Module {
       bool own_songs = false;         // the row of the player's own songs
       int songs = 0;
       std::array<int, size_t(CloneHeroReason::kCount)> reasons{};
+      bool wtde_band = false;         // World Tour: Definitive Edition's songs among them, by an older converter
       double seconds = 0;
       bool on = false, done = false, ok = false;
       std::string result;             // what its import said
