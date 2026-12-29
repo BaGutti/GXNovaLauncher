@@ -541,7 +541,9 @@ class SharedTextures {
         const auto raw = ReadWhole(pak);
         if (!raw) throw std::runtime_error("not found");
         for (const std::vector<uint8_t>& tex : PakTextures(gh::Inflate(*raw), nullptr)) {
-          for (uint32_t key : gh::TexKeys(tex)) wor_.insert(key);
+          const size_t dict = wor_dicts_.size();
+          for (uint32_t key : gh::TexKeys(tex)) wor_.emplace(key, dict);
+          wor_dicts_.push_back(tex);
         }
       } catch (const std::runtime_error& e) {
         result.notes.push_back("WoR's " + Utf8(pak) + ": " + e.what() + " (its textures counted as missing)");
@@ -597,8 +599,55 @@ class SharedTextures {
     return tex;
   }
 
+  // The shared textures `skin`'s materials name that WoR has under the same name with another picture, from the game's
+  // own: added to `tex` under a name of the game's, and `skin` with that name. World Tour's mouth (757C93C1 and its
+  // normal map 3FCC8B60) has the teeth painted on it, and WoR's of that name has none: Jimi Hendrix sang without teeth
+  // (2026-12-29). `game` is the pack's id: two looks of one game share the name.
+  void OwnPictures(const std::string& look, const std::string& game, std::vector<uint8_t>& skin,
+                   std::vector<uint8_t>& tex, ImportResult& result) const {
+    // The mean difference, of 255, past what compressing the same picture again leaves (at most 0.5 in the discs' own).
+    constexpr double kAnother = 4.0;
+    std::string added, failed;
+    try {
+      std::map<uint32_t, uint32_t> with;
+      const std::vector<uint32_t> own = gh::TexKeys(tex);
+      for (uint32_t key : gh::SkinTextureKeys(skin)) {
+        const auto wor = wor_.find(key);
+        const auto game_own = where_.find(key);
+        if (wor == wor_.end() || game_own == where_.end() || std::find(own.begin(), own.end(), key) != own.end()) continue;
+        const std::vector<uint8_t>& from = dicts_[game_own->second];
+        auto known = differs_.find(key);
+        if (known == differs_.end()) {
+          const double apart = gh::PictureDifference(gh::DecodeTexture(from, key, true),
+                                                     gh::DecodeTexture(wor_dicts_[wor->second], key, true));
+          known = differs_.emplace(key, apart > kAnother).first;
+        }
+        if (!known->second) continue;
+        std::string name = "imported_" + game + "_" + Hex8(key);
+        while (wor_.count(gh::Key(name)) || where_.count(gh::Key(name)) ||
+               std::find(own.begin(), own.end(), gh::Key(name)) != own.end()) {
+          name += "_";
+        }
+        try {
+          tex = gh::TexWithTexture(tex, from, key, gh::Key(name));
+          with[key] = gh::Key(name);
+          added += (added.empty() ? "" : ", ") + Hex8(key) + " as " + name;
+        } catch (const std::runtime_error& e) {
+          failed += (failed.empty() ? "" : ", ") + Hex8(key) + " (" + e.what() + ")";
+        }
+      }
+      if (!with.empty()) gh::RenameTextures(skin, with);
+    } catch (const std::runtime_error& e) {
+      result.notes.push_back(look + ": its shared textures not compared with WoR's: " + e.what());
+    }
+    if (!added.empty()) result.notes.push_back(look + ": its game's own pictures of textures WoR has too: " + added);
+    if (!failed.empty()) result.notes.push_back(look + ": its game's own pictures not added (WoR's used): " + failed);
+  }
+
  private:
-  std::set<uint32_t> wor_;                      // WoR's resident textures
+  std::unordered_map<uint32_t, size_t> wor_;    // WoR's resident textures -> the first of wor_dicts_ that holds it
+  std::vector<std::vector<uint8_t>> wor_dicts_;
+  mutable std::map<uint32_t, bool> differs_;    // a shared texture -> whether WoR's of its name is another picture
   std::vector<std::vector<uint8_t>> dicts_;     // the game's shared dictionaries
   std::unordered_map<uint32_t, size_t> where_;  // a texture -> the first of them that holds it
 };
@@ -1885,8 +1934,10 @@ ImportResult ImportWt(const WtGame& game, const SourceFiles& files, const std::f
       const std::string mesh = "models\\" + prefix + "\\" + look.who + "\\" + base;
       const std::string rocker = "skeletons\\" + prefix + "_Rocker_" + base,
                         drum = "skeletons\\" + prefix + "_Drummer_" + base;
+      std::vector<uint8_t> look_tex = shared.Complete(prefix + "_" + base, wor_skin, tex->second, result);
+      shared.OwnPictures(prefix + "_" + base, game.id, wor_skin, look_tex, result);
       pack.archive().Add(mesh + ".skin", wor_skin);
-      pack.archive().Add(mesh + ".tex", shared.Complete(prefix + "_" + base, wor_skin, tex->second, result));
+      pack.archive().Add(mesh + ".tex", look_tex);
       pack.archive().Add(rocker + ".ske", built.guitar);
       pack.archive().Add(drum + ".ske", built.drummer);
       if (!hair.clt.empty()) pack.archive().Add(mesh + ".clt", hair.clt);

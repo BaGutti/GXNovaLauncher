@@ -101,6 +101,8 @@ std::vector<uint32_t> SkinTextureKeys(std::span<const uint8_t> skin);
 // The skin's materials with WoR's own cube map (7A3DD394, an eye's reflection) wherever they name one of `cubes`. The
 // same size.
 void UseWorCubeMap(std::vector<uint8_t>& skin, const std::set<uint32_t>& cubes);
+// The skin's materials with the texture `with[key]` wherever they name `key`. The same size.
+void RenameTextures(std::vector<uint8_t>& skin, const std::map<uint32_t, uint32_t>& with);
 // The texture keys of a .tex dictionary, in its table's order.
 std::vector<uint32_t> TexKeys(std::span<const uint8_t> tex);
 // `tex` with the texture `key` of the dictionary `from` (the same version) added after its own, the dictionary laid
@@ -109,8 +111,10 @@ std::vector<uint32_t> TexKeys(std::span<const uint8_t> tex);
 // 40-byte entries (+24 the mips' offset, +28 the texture header's, +32 the data's size, +36 its offset), the 0x34-byte
 // texture headers, the data from the next 4 KB page (moved down by whole pages when the headers grew past their first
 // page, each entry's offsets with it), the added texture's data (its mips inside it) on the next page after, the file
-// padded to a page. Throws when the texture is not there or its mips are outside its data.
-std::vector<uint8_t> TexWithTexture(std::span<const uint8_t> tex, std::span<const uint8_t> from, uint32_t key);
+// padded to a page. Under the key `as` when it is not 0. Throws when the texture is not there or its mips are outside its
+// data.
+std::vector<uint8_t> TexWithTexture(std::span<const uint8_t> tex, std::span<const uint8_t> from, uint32_t key,
+                                    uint32_t as = 0);
 // The World Tour-era character templates (the prototype's ghm_to_wor.PARAMS: SkinShader, HairShader, the eyes' ...;
 // not the instrument templates WtInstrumentToGh5 also maps) and how many float4 parameters WoR's version of each has.
 // The venues' converter (venue_wt_models.cpp) tells a character's material from a venue's by these, and re-lays a

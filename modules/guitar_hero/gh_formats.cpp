@@ -4,6 +4,7 @@
 #include "gh_formats.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -304,8 +305,24 @@ void Color565(uint16_t v, uint8_t* rgb) {
   rgb[2] = uint8_t((v & 31) * 255 / 31);
 }
 
-// A texture by its 40-byte entry at `at` of its file `tex`, its data at `data_at` (DecodeTexture's description).
-Image DecodeEntry(const uint8_t* tex, size_t tex_size, size_t at, uint32_t data_at) {
+// A block of 16 values of 8 bits, as DXT5's alpha and each half of DXN are kept: two ends and 3 bits a value.
+void ValueBlock(const uint8_t* b, uint8_t* out) {
+  uint8_t steps[8] = {b[0], b[1]};
+  if (b[0] > b[1]) {
+    for (int i = 0; i < 6; ++i) steps[2 + i] = uint8_t(((6 - i) * b[0] + (i + 1) * b[1]) / 7);
+  } else {
+    for (int i = 0; i < 4; ++i) steps[2 + i] = uint8_t(((4 - i) * b[0] + (i + 1) * b[1]) / 5);
+    steps[6] = 0;
+    steps[7] = 255;
+  }
+  uint64_t bits = 0;
+  for (int i = 0; i < 6; ++i) bits |= uint64_t(b[2 + i]) << (8 * i);
+  for (int k = 0; k < 16; ++k) out[k] = steps[(bits >> (3 * k)) & 7];
+}
+
+// A texture by its 40-byte entry at `at` of its file `tex`, its data at `data_at` (DecodeTexture's description). A normal
+// map (DXN) only when `normals`: its X and Y as red and green.
+Image DecodeEntry(const uint8_t* tex, size_t tex_size, size_t at, uint32_t data_at, bool normals = false) {
   Image image;
   const uint32_t header = P32(tex + at + 28);
   uint32_t size = P32(tex + at + 32);
@@ -325,6 +342,10 @@ Image DecodeEntry(const uint8_t* tex, size_t tex_size, size_t at, uint32_t data_
     case 18: block = 4, bpb = 8; break;   // DXT1
     case 19:                               // DXT2/3
     case 20: block = 4, bpb = 16; break;  // DXT4/5
+    case 49:                              // DXN
+      if (!normals) return image;
+      block = 4, bpb = 16;
+      break;
     case 6: bpb = 4; break;               // 8_8_8_8
     case 10: bpb = 2; break;              // 8_8
     case 2: bpb = 1; break;               // 8
@@ -365,6 +386,16 @@ Image DecodeEntry(const uint8_t* tex, size_t tex_size, size_t at, uint32_t data_
         put(bx, by, c);
         continue;
       }
+      if (format == 49) {
+        uint8_t x[16], y[16];
+        ValueBlock(b, x);
+        ValueBlock(b + 8, y);
+        for (int k = 0; k < 16; ++k) {
+          const uint8_t c[4] = {x[k], y[k], 0, 255};
+          put(bx * 4 + k % 4, by * 4 + k / 4, c);
+        }
+        continue;
+      }
       const uint8_t* color = bpb == 16 ? b + 8 : b;
       const uint16_t c0 = uint16_t(color[0] | color[1] << 8), c1 = uint16_t(color[2] | color[3] << 8);
       const uint32_t bits = uint32_t(color[4]) | uint32_t(color[5]) << 8 | uint32_t(color[6]) << 16 |
@@ -379,26 +410,17 @@ Image DecodeEntry(const uint8_t* tex, size_t tex_size, size_t at, uint32_t data_
       }
       palette[0][3] = palette[1][3] = palette[2][3] = 255;
       palette[3][3] = four ? 255 : 0;
-      uint8_t alphas[8];
+      uint8_t alphas[16];
       uint64_t alpha_bits = 0;
       if (format == 20) {
-        alphas[0] = b[0];
-        alphas[1] = b[1];
-        for (int i = 0; i < 6; ++i) alpha_bits |= uint64_t(b[2 + i]) << (8 * i);
-        if (b[0] > b[1]) {
-          for (int i = 0; i < 6; ++i) alphas[2 + i] = uint8_t(((6 - i) * b[0] + (i + 1) * b[1]) / 7);
-        } else {
-          for (int i = 0; i < 4; ++i) alphas[2 + i] = uint8_t(((4 - i) * b[0] + (i + 1) * b[1]) / 5);
-          alphas[6] = 0;
-          alphas[7] = 255;
-        }
+        ValueBlock(b, alphas);
       } else if (format == 19) {
         for (int i = 0; i < 8; ++i) alpha_bits |= uint64_t(b[i]) << (8 * i);
       }
       for (int k = 0; k < 16; ++k) {
         uint8_t c[4];
         std::memcpy(c, palette[(bits >> (2 * k)) & 3], 4);
-        if (format == 20) c[3] = alphas[(alpha_bits >> (3 * k)) & 7];
+        if (format == 20) c[3] = alphas[k];
         if (format == 19) c[3] = uint8_t(((alpha_bits >> (4 * k)) & 15) * 17);
         put(bx * 4 + k % 4, by * 4 + k / 4, c);
       }
@@ -419,7 +441,7 @@ Image DecodeEntry(const uint8_t* tex, size_t tex_size, size_t at, uint32_t data_
 
 }  // namespace
 
-Image DecodeTexture(std::span<const uint8_t> texture, uint32_t key) {
+Image DecodeTexture(std::span<const uint8_t> texture, uint32_t key, bool normals) {
   const uint8_t* tex = texture.data();
   const size_t tex_size = texture.size();
   if (tex_size < 16 || P32(tex) != 0xFACECAA7) return {};
@@ -427,7 +449,7 @@ Image DecodeTexture(std::span<const uint8_t> texture, uint32_t key) {
   for (uint32_t n = 0; n < count; ++n) {
     const size_t at = table + size_t(n) * 40;
     if (at + 40 > tex_size || P32(tex + at + 4) != key) continue;
-    return DecodeEntry(tex, tex_size, at, P32(tex + at + 36));
+    return DecodeEntry(tex, tex_size, at, P32(tex + at + 36), normals);
   }
   return {};
 }
@@ -436,6 +458,35 @@ Image DecodeImg(std::span<const uint8_t> img) {
   constexpr uint32_t kData = 0x1000;
   if (img.size() <= kData || P16(img.data()) != 0x0A28) return {};
   return DecodeEntry(img.data(), img.size(), 0, kData);
+}
+
+double PictureDifference(const Image& a, const Image& b) {
+  if (a.rgba.empty() || b.rgba.empty()) return -1;
+  const int w = std::min(a.width, b.width), h = std::min(a.height, b.height);
+  // The mean of `m`'s texels under one of the common size's.
+  auto mean = [&](const Image& m, int x, int y, double* c) {
+    const int x0 = int(int64_t(x) * m.width / w), x1 = std::max(x0 + 1, int(int64_t(x + 1) * m.width / w));
+    const int y0 = int(int64_t(y) * m.height / h), y1 = std::max(y0 + 1, int(int64_t(y + 1) * m.height / h));
+    std::fill(c, c + 4, 0.0);
+    for (int v = y0; v < y1; ++v) {
+      for (int u = x0; u < x1; ++u) {
+        for (int k = 0; k < 4; ++k) c[k] += m.rgba[(size_t(v) * m.width + u) * 4 + k];
+      }
+    }
+    for (int k = 0; k < 4; ++k) c[k] /= double(x1 - x0) * (y1 - y0);
+  };
+  double colour = 0, alpha = 0;
+  for (int y = 0; y < h; ++y) {
+    for (int x = 0; x < w; ++x) {
+      double p[4], q[4];
+      mean(a, x, y, p);
+      mean(b, x, y, q);
+      for (int k = 0; k < 3; ++k) colour += std::abs(p[k] - q[k]);
+      alpha += std::abs(p[3] - q[3]);
+    }
+  }
+  const double texels = double(w) * h;
+  return std::max(colour / (3 * texels), alpha / texels);
 }
 
 Volume DecodeVolume(std::span<const uint8_t> texture, uint32_t key) {

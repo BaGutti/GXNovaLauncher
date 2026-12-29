@@ -30,7 +30,7 @@ int ImporterVersion(SourceGame game, ImportKind kind);
 // What a kind's change brings, for PLAY's notice (GuitarHeroTexts::in_news, in this order).
 enum class ImportNews {
   kNone, kDrill, kHair, kModSize, kStageLights, kGuestShows, kRoundCameras, kGh5Outfits, kLongHair, kEyes,
-  kScreenFilters, kTitleLooks, kLateVocals, kCount
+  kScreenFilters, kTitleLooks, kLateVocals, kTeeth, kCount
 };
 // What every change after `version` (the one it was imported with) brings, the oldest first, each once.
 std::vector<ImportNews> NewsSince(SourceGame game, ImportKind kind, int version);

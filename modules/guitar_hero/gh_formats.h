@@ -51,7 +51,11 @@ struct Image {
   int height = 0;
   bool mips = false;  // the file has smaller copies of it too
 };
-Image DecodeTexture(std::span<const uint8_t> texture, uint32_t key);
+// `normals`: a normal map (DXN) too, its X and Y as red and green; without it, as another format.
+Image DecodeTexture(std::span<const uint8_t> texture, uint32_t key, bool normals = false);
+// How far apart two pictures are, 0 to 255: the mean difference of their colour or of their alpha, the larger, at the
+// smaller size of the two (each texel the mean of those under it). Below 0 when one is empty.
+double PictureDifference(const Image& a, const Image& b);
 // The same of an .img file, a menu's picture: one 40-byte entry at its start, its data from 0x1000.
 Image DecodeImg(std::span<const uint8_t> img);
 // A volume of one channel of 8 bits from the same dictionary (the engine's noise), by rows and then layers; empty when it

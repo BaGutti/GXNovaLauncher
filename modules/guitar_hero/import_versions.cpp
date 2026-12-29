@@ -43,6 +43,12 @@ constexpr Bump kBumps[] = {
     {SourceGame::kBh, ImportKind::kCharacters, 3, ImportNews::kHair},
     {SourceGame::kGhvh, ImportKind::kCharacters, 2, ImportNews::kHair},
     {SourceGame::kGhsh, ImportKind::kCharacters, 2, ImportNews::kHair},
+    // The mouth's textures of the discs' own, with the teeth, where Warriors of Rock's of the same name have none (Jimi
+    // Hendrix, Ozzy, Rob Trujillo).
+    {SourceGame::kGhwt, ImportKind::kCharacters, 6, ImportNews::kTeeth},
+    {SourceGame::kGhm, ImportKind::kCharacters, 6, ImportNews::kTeeth},
+    {SourceGame::kGhvh, ImportKind::kCharacters, 3, ImportNews::kTeeth},
+    {SourceGame::kGhsh, ImportKind::kCharacters, 3, ImportNews::kTeeth},
     // GHWT:DE's custom characters at the size their mod gives them (character.ini's Scale=) and on its heels, or none
     // (DiffAnim=): they had the heels of the character they are based on. 3: their long hair moves (hair_find.h). 4: the eyes
     // of those with a cube map of their own, white before.

@@ -1229,7 +1229,7 @@ std::vector<uint32_t> SkinTextureKeys(Span skin) {
   return keys;
 }
 
-void UseWorCubeMap(std::vector<uint8_t>& skin, const std::set<uint32_t>& cubes) {
+void RenameTextures(std::vector<uint8_t>& skin, const std::map<uint32_t, uint32_t>& with) {
   if (skin.size() < 0x90) Fail("not a skin");
   const uint32_t count = BE16(skin, 0x82);
   size_t a = 0x90;
@@ -1240,10 +1240,16 @@ void UseWorCubeMap(std::vector<uint8_t>& skin, const std::set<uint32_t>& cubes) 
     if (ntex > 64 || toff + 4 * size_t(ntex) > size) Fail("a material's textures not understood");
     for (uint32_t t = 0; t < ntex; ++t) {
       const size_t at = a + toff + 4 * size_t(t);
-      if (cubes.count(W(skin, at))) PutBE32(skin, at, 0x7A3DD394);
+      if (const auto it = with.find(W(skin, at)); it != with.end()) PutBE32(skin, at, it->second);
     }
     a += size;
   }
+}
+
+void UseWorCubeMap(std::vector<uint8_t>& skin, const std::set<uint32_t>& cubes) {
+  std::map<uint32_t, uint32_t> with;
+  for (uint32_t cube : cubes) with[cube] = 0x7A3DD394;
+  RenameTextures(skin, with);
 }
 
 std::vector<uint32_t> TexKeys(Span tex) {
@@ -1254,7 +1260,7 @@ std::vector<uint32_t> TexKeys(Span tex) {
   return keys;
 }
 
-std::vector<uint8_t> TexWithTexture(Span tex, Span from, uint32_t key) {
+std::vector<uint8_t> TexWithTexture(Span tex, Span from, uint32_t key, uint32_t as) {
   constexpr size_t kEntry = 40, kHeader = 0x34, kPage = 0x1000;
   if (tex.size() < 0x1C || W(tex, 0) != 0xFACECAA7 || from.size() < 0x1C || W(from, 0) != 0xFACECAA7) {
     Fail("not a texture dictionary");
@@ -1319,6 +1325,7 @@ std::vector<uint8_t> TexWithTexture(Span tex, Span from, uint32_t key) {
   out.resize(Align(out.size(), kPage), 0);
   const size_t o = new_table + size_t(count) * kEntry;
   std::memcpy(out.data() + o, from.data() + source, kEntry);
+  if (as) PutBE32(out, o + 4, as);
   std::memcpy(out.data() + headers + size_t(count) * kHeader, from.data() + src_header, kHeader);
   PutBE32(out, o + 28, uint32_t(headers + size_t(count) * kHeader));
   if (src_mips) PutBE32(out, o + 24, uint32_t(at + (src_mips - src_data)));
