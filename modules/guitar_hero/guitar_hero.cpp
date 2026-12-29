@@ -14,6 +14,7 @@
 #include "highway_import.h"
 #include "install.h"
 #include "launcher_log.h"
+#include "wtde_disc_songs.h"
 #include "ui/gfx.h"
 
 namespace launcher {
@@ -122,7 +123,16 @@ void GuitarHero::PreparePlay() {
   if (game::kDlcIndex && !dlc_index_job_.valid() &&
       (dlc_index_at_ == std::chrono::steady_clock::time_point{} ||
        std::chrono::steady_clock::now() - dlc_index_at_ > kDlcIndexRepeat)) {
-    dlc_index_job_ = std::async(std::launch::async, BuildDlcIndex, exe_dir_, GameDataRoot(exe_dir_));
+    dlc_index_job_ = std::async(std::launch::async, [exe_dir = exe_dir_, game_data = GameDataRoot(exe_dir_)] {
+      try {
+        for (const int n : YieldWtdeDiscSongs(exe_dir, CloneHeroFolder(exe_dir))) {
+          Log("clone hero: dlc%d is in a package of the player's now: ours deleted", n);
+        }
+      } catch (const std::exception& e) {
+        Log("clone hero: the songs under the disc's numbers not looked at: %s", e.what());
+      }
+      return BuildDlcIndex(exe_dir, game_data);
+    });
     if (!game::kHasModPacks) {
       dlc_index_job_.wait();
       PollDlcIndex();

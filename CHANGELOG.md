@@ -45,6 +45,10 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   like a chain's: a chain's rings of vertices are held at its top only and joined all around, an edge across each
   particle resists folding, and a vertex is shared by the particles near it. Import the characters of every game again
   to get it.
+- World Tour: Definitive Edition's songs that the game's disc lists by number (its DLC1113, Guitar Hero 5's own Free
+  Bird, a different chart from Smash Hits') go under that number, where the game lists them, when nothing else the
+  player has gives it. Only songs new to the library: those in it stay as they are. A package or an import with that
+  number wins, and the launcher's copy is deleted.
 - World Tour: Definitive Edition's songs get the events of the band that the converter used to leave out: back to their
   loops after a clip, the loops' tempo, the hands on the guitar and the microphone stands. The discs' songs had them
   already, and only those were offered again. The next scan, and Play's notice, offer to convert the ones already there

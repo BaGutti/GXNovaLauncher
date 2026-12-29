@@ -48,6 +48,7 @@
 #include "sng_file.h"
 #include "song_import.h"
 #include "vocal_chart.h"
+#include "wtde_disc_songs.h"
 #include "wtde_song.h"
 
 #pragma clang fp contract(off)
@@ -1891,6 +1892,9 @@ struct Work {
   std::optional<RockBandSong> rock_band;
   RockBandAudio audio;  // Rock Band's
   std::optional<WtdeSong> wtde;
+  const WtdeDiscSong* was_disc = nullptr;  // put under a number of the disc by an earlier scan (wtde_disc_songs.h)
+  int disc_number = 0;                     // to be put under this one now
+  bool on_disc_number = false;             // done
   // The converter's version its songs are at now, and its audio's measure's.
   int Converter() const { return wtde ? kWtdeVersion : kConverterVersion; }
   int Measure() const { return wtde ? kWtdeMeasureVersion : kAudioMeasureVersion; }
@@ -2310,6 +2314,17 @@ void Classify(Work& w, const fs::path& charts, const DrumScan& drums, const Left
   w.audio_stamp = PartStamp(w, w.of_audio);
   w.stamp = LegacyStamp(w, w.Converter(), kRockBandVersion);
   w.changed = true;
+  if (w.was_disc) {
+    const std::string& was = w.was_disc->stamp;
+    if (was == LeftStamp(w)) {
+      w.changed = w.was_disc->version < kWtdeDiscSongsVersion;
+      w.reason = CloneHeroReason::kConverter;
+      w.skip = !w.changed;
+    } else {
+      w.reason = was.ends_with("/" + w.audio_stamp) ? CloneHeroReason::kChart : CloneHeroReason::kAudio;
+    }
+    return;
+  }
   if (!w.old) {
     const auto it = left.find(PathKey(w.folder));
     const bool before = it != left.end() && (it->second.stamp.empty() || it->second.stamp == LeftStamp(w));
@@ -2595,6 +2610,21 @@ void MakeWtde(Work& w, const fs::path& charts, WtdeTools& tools, bool analyze) {
                       (is.encrypted.empty() ? "" : "|" + is.encrypted));
   }
   w.made = std::move(b);
+}
+
+// The same for one that goes under its number of the game's disc: nothing of it is in the library.
+void MakeOnDiscNumber(Work& w, const fs::path& exe_dir, WtdeTools& tools, const std::set<int>& whole) {
+  try {
+    if (!whole.count(w.disc_number)) {  // else the player has it otherwise: only its files' stamp is noted
+      const Bytes pak = ReadSpan(*w.chart_file, size_t(256) << 20);
+      if (Hex16(Fnv(kFnvStart, pak.data(), pak.size())) != w.hash) throw std::runtime_error("it changed while it was read");
+      MakeWtdeDiscSong(exe_dir, tools.Converter(), *w.wtde, pak, w.disc_number);
+      Log("clone hero: %s: put under the disc's dlc%d", Utf8Of(w.folder).c_str(), w.disc_number);
+    }
+    w.on_disc_number = true;
+  } catch (const std::exception& e) {
+    w.LeaveOut("chart", e.what());
+  }
 }
 
 // The extra stems of another sample rate than the song's other files left out, instead of the song.
@@ -3573,12 +3603,14 @@ struct Found {
   std::vector<int> drive_of;            // by work
   LeftOuts left;
   std::map<std::string, std::string> categories;  // WT:DE's, their names by their checksum
+  std::vector<WtdeDiscSong> disc;  // WT:DE's songs under the disc's numbers
 };
 
 void FindSongs(Found& f, const std::vector<fs::path>& roots, const fs::path& folder, const fs::path& only,
                const std::atomic<bool>* cancel, CloneHeroResult& result) {
   f.before = ReadBlocks(folder / L"library.txt");
   f.left = ReadLeftOuts(folder);
+  f.disc = ReadWtdeDiscSongs(folder);
   fs::path one = only;
   one.make_preferred();
   const std::wstring only_key = PathKey(one);
@@ -3622,7 +3654,37 @@ void FindSongs(Found& f, const std::vector<fs::path>& roots, const fs::path& fol
       if (category != f.categories.end()) w.ini["playlist"] = category->second;
     }
     if (auto it = f.by_folder.find(PathKey(w.folder)); it != f.by_folder.end()) w.old = it->second;
+    if (w.old || !w.wtde) continue;
+    const auto disc = std::find_if(f.disc.begin(), f.disc.end(), [&](const WtdeDiscSong& s) { return PathKey(s.folder) == PathKey(w.folder); });
+    if (disc != f.disc.end()) w.was_disc = &*disc;
   }
+}
+
+// The songs under the disc's numbers whose folder was read (only what is under `only`, when there is one) and is not
+// there now.
+std::vector<const WtdeDiscSong*> GoneDiscSongs(const Found& f, const fs::path& only) {
+  std::vector<const WtdeDiscSong*> gone;
+  if (f.disc.empty()) return gone;
+  std::set<std::wstring> found;
+  for (const Work& w : f.works) found.insert(PathKey(w.folder));
+  fs::path one = only;
+  one.make_preferred();
+  for (const WtdeDiscSong& s : f.disc) {
+    const std::wstring key = PathKey(s.folder);
+    if (found.count(key) || (!only.empty() && !Under(key, PathKey(one)))) continue;
+    if (std::any_of(f.missing.begin(), f.missing.end(), [&](const std::wstring& root) { return Under(key, root); })) continue;
+    gone.push_back(&s);
+  }
+  return gone;
+}
+
+// Whether the player has scores under the id a chart had as one of their own songs.
+bool HasScores(const fs::path& folder, const std::string& id) {
+  std::error_code ec;
+  if (!fs::exists(folder / L"scores.txt", ec)) return false;
+  bool has = false;
+  EachLine(TextOf(ReadBytes(folder / L"scores.txt")), [&](std::string_view line) { has |= line == "[" + id + "]"; });
+  return has;
 }
 
 // The library's songs whose folder was read and is not there now.
@@ -3659,6 +3721,9 @@ CloneHeroResult ScanSongs(const std::vector<fs::path>& roots, const fs::path& fo
     Found f;
     FindSongs(f, roots, folder, how.only, cancel, result);
     std::vector<Work>& works = f.works;
+    if (analysis) {
+      for (Work& w : works) w.was_disc = nullptr;  // looked at as any other
+    }
     const fs::path& only = how.only;
     const std::wstring only_key = [&] {
       fs::path one = only;
@@ -3696,8 +3761,24 @@ CloneHeroResult ScanSongs(const std::vector<fs::path>& roots, const fs::path& fo
       if (w.old && choice->again.count(w.old->Get("id"))) return true;
       return choice->folders.count(CloneHeroFolderKey(w.folder)) > 0;
     };
+    // What the player has of the disc's numbers, read when a song needs it.
+    std::optional<NumbersInContent> in_content;
+    auto content = [&]() -> const NumbersInContent& {
+      if (!in_content) in_content = ReadNumbersInContent(how.exe_dir);
+      return *in_content;
+    };
     for (Work& w : works) {
       if (w.out) continue;
+      if (w.was_disc && how.exe_dir.empty()) {
+        w.skip = true;
+        continue;
+      }
+      if (w.was_disc && !w.changed && !HasWtdeDiscSong(how.exe_dir, w.was_disc->number) &&
+          !content().whole.count(w.was_disc->number)) {
+        w.changed = true;  // the package that had it is gone: made again
+        w.skip = false;
+        continue;
+      }
       if (choice && w.old) {
         if (const auto it = choice->again.find(w.old->Get("id")); it != choice->again.end()) {
           // Converted again whatever changed: the notes (the audio's numbers kept), or everything.
@@ -3766,12 +3847,60 @@ CloneHeroResult ScanSongs(const std::vector<fs::path>& roots, const fs::path& fo
     for (const Block* b : f.elsewhere) {
       if (const std::string hash = b->Get("chart"); !hash.empty()) by_hash.emplace(hash, PathOf(FolderOf(*b)));
     }
+    for (const WtdeDiscSong& s : f.disc) {
+      const bool again = std::any_of(works.begin(), works.end(), [&](const Work& w) { return w.was_disc == &s && !w.skip; });
+      if (!again && !analysis) by_hash.emplace(s.hash, s.folder);
+    }
     for (Work& w : works) {
       if (w.out || w.skip) continue;
       if (auto [it, fresh] = by_hash.emplace(w.hash, w.folder); !fresh) {
         w.reuse = false;
         w.made.reset();
         w.LeaveOut("duplicate", Utf8Of(it->second));
+      }
+    }
+    // World Tour: Definitive Edition's songs that are new here and that the disc lists by number, when nothing the player
+    // has gives that number's files (one of the two alone is a package's whose other half may come).
+    if (!analysis && !how.exe_dir.empty()) {
+      std::set<int> used;
+      for (const WtdeDiscSong& s : f.disc) used.insert(s.number);
+      std::optional<std::set<int>> listed;
+      std::unordered_set<std::string> had;  // the library's charts: a copy of one in another folder is still that song
+      for (const Block& b : f.before) had.insert(b.Get("chart"));
+      for (Work& w : works) {
+        if (w.out || w.skip || w.old || !w.wtde) continue;
+        int number = w.was_disc ? w.was_disc->number : DlcNumberOf(w.wtde->checksum);
+        if (!number) continue;
+        if (!w.was_disc) {
+          // The number's content has the four banks.
+          if (w.wtde->banks.size() < 4 || had.count(w.hash)) continue;
+          if (used.count(number) || content().any.count(number)) continue;
+          if (const auto id = ids.find(w.hash); id != ids.end() && HasScores(folder, id->second)) continue;
+          if (!listed) {
+            try {
+              std::lock_guard lock(g_game_data_mutex);
+              listed = DiscSongNumbers(g_game_data);
+            } catch (const std::exception& e) {
+              Log("clone hero: the disc's song lists not read: %s", e.what());
+              listed.emplace();
+            }
+          }
+          if (!listed->count(number)) continue;
+          std::lock_guard lock(g_disc_mutex);  // a song whose files are on the disc itself
+          if (std::find(g_disc_keys.begin(), g_disc_keys.end(), gh::Key("dlc" + std::to_string(number))) != g_disc_keys.end()) continue;
+        }
+        // A bank the game would not play: the song goes the way of the player's own, which says what is wrong with it.
+        try {
+          for (const WtdeSong::Bank& bank : w.wtde->banks) ReadWtdeBank(bank.file);
+        } catch (const std::exception& e) {
+          Log("clone hero: %s: not put under the disc's dlc%d: %s", Utf8Of(w.folder).c_str(), number, e.what());
+          if (w.was_disc) w.LeaveOut("format", e.what());
+          continue;
+        }
+        used.insert(number);
+        w.disc_number = number;
+        w.id = "dlc" + std::to_string(number);
+        content();  // read before the threads
       }
     }
     std::unordered_set<std::string> taken;
@@ -3821,7 +3950,8 @@ CloneHeroResult ScanSongs(const std::vector<fs::path>& roots, const fs::path& fo
         const size_t i = todo[k];
         if (!works[i].out) {
           const Clock::time_point t = Clock::now();
-          Make(works[i], charts, drums, tools, analysis != nullptr);
+          if (works[i].disc_number) MakeOnDiscNumber(works[i], how.exe_dir, tools, in_content->whole);
+          else Make(works[i], charts, drums, tools, analysis != nullptr);
           took[i] += std::chrono::duration<double>(Clock::now() - t).count();
         }
         if (works[i].made) SetPlaylistLines(*works[i].made, works[i].ini);
@@ -3838,7 +3968,7 @@ CloneHeroResult ScanSongs(const std::vector<fs::path>& roots, const fs::path& fo
       cancelled = true;
       for (const size_t i : todo) {
         Work& w = works[i];
-        if (w.made || w.out) continue;
+        if (w.made || w.out || w.on_disc_number) continue;
         if (w.old) KeepAsItWas(w);
         else w.skip = true;
       }
@@ -3913,7 +4043,26 @@ CloneHeroResult ScanSongs(const std::vector<fs::path>& roots, const fs::path& fo
         RememberId(ids, w.made->Get("chart"), w.made->Get("id"));
         if (!w.reuse) ++result.converted;
         else if (w.changed) ++result.pending;
+      } else if (w.on_disc_number) {
+        ++result.converted;
       }
+    }
+    // Those under the disc's numbers: the ones made now, the others as they were, without those gone.
+    std::vector<WtdeDiscSong> disc;
+    {
+      const std::vector<const WtdeDiscSong*> gone = GoneDiscSongs(f, only);
+      for (const WtdeDiscSong& s : f.disc) {
+        const bool is_gone = std::find(gone.begin(), gone.end(), &s) != gone.end();
+        if (is_gone && (!choice || choice->folders.count(CloneHeroFolderKey(s.folder)))) continue;
+        if (is_gone) ++result.pending;
+        const auto again = std::find_if(works.begin(), works.end(), [&](const Work& w) { return w.was_disc == &s && w.on_disc_number; });
+        if (again == works.end()) disc.push_back(s);
+      }
+      for (const Work& w : works) {
+        if (w.on_disc_number) disc.push_back({w.disc_number, kWtdeDiscSongsVersion, w.hash, LeftStamp(w), w.folder});
+      }
+      std::sort(disc.begin(), disc.end(), [](const WtdeDiscSong& a, const WtdeDiscSong& b) { return a.number < b.number; });
+      result.on_disc_numbers = int(disc.size());
     }
     // A folder that is not there now (a drive not connected): its songs stay. A song gone and not chosen: it stays too.
     std::vector<const Block*> keep;
@@ -3939,6 +4088,10 @@ CloneHeroResult ScanSongs(const std::vector<fs::path>& roots, const fs::path& fo
     WriteIds(folder, ids);  // before the library: whatever happens then, the ids are kept
     WriteWhole(folder / L"library.txt", text.data(), text.size());
     WriteWhole(folder / L"left_out.txt", left.data(), left.size());
+    if (!how.exe_dir.empty() && (!disc.empty() || !f.disc.empty())) {
+      WriteWtdeDiscSongs(folder, disc);
+      SettleWtdeDiscSongs(how.exe_dir, disc, content().whole);
+    }
     // The charts of songs that are gone.
     std::error_code ec;
     std::vector<fs::path> stale;
@@ -4055,6 +4208,14 @@ CloneHeroSurvey SurveyCloneHero(const std::vector<fs::path>& roots, const fs::pa
       p.rock_band = b->Get("source") == "rockband";
       survey.pending.push_back(std::move(p));
     }
+    for (const WtdeDiscSong* s : GoneDiscSongs(f, only)) {
+      CloneHeroPending p;
+      p.reason = CloneHeroReason::kGone;
+      p.title = Utf8Of(s->folder.filename());
+      p.folder = s->folder;
+      p.wtde = true;
+      survey.pending.push_back(std::move(p));
+    }
     survey.ok = true;
   } catch (const Cancelled&) {
     survey.error = "cancelled";
@@ -4119,6 +4280,12 @@ CloneHeroChanges CountCloneHeroChanges(const std::vector<fs::path>& roots, const
     std::set<std::wstring> known;
     for (const CloneHeroLeftOut& o : library.left_out) known.insert(PathKey(o.folder));
     for (const CloneHeroSong& s : library.songs) {
+      const std::wstring key = PathKey(s.folder);
+      known.insert(key);
+      const bool here = std::any_of(read.begin(), read.end(), [&](const std::wstring& root) { return Under(key, root); });
+      if (here && !found.count(key)) ++changes.gone;
+    }
+    for (const WtdeDiscSong& s : ReadWtdeDiscSongs(folder)) {
       const std::wstring key = PathKey(s.folder);
       known.insert(key);
       const bool here = std::any_of(read.begin(), read.end(), [&](const std::wstring& root) { return Under(key, root); });

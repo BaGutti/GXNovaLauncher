@@ -174,8 +174,9 @@ void GuitarHero::StartCloneHero(std::shared_ptr<const CloneHeroChoice> choice, s
   CloneHeroJob* raw = job.get();
   job->choice = std::move(choice);
   ReserveCloneHeroIds(GameFilesFolder(exe_dir_));
-  job->result = std::async(std::launch::async, [raw, roots, out, only] {
+  job->result = std::async(std::launch::async, [raw, roots, out, only, exe_dir = exe_dir_] {
     CloneHeroScan how;
+    how.exe_dir = exe_dir;
     how.only = only;
     how.choice = raw->choice.get();
     how.cancel = &raw->cancel;
@@ -255,6 +256,7 @@ void GuitarHero::PollCloneHero() {
     if (r.ok) {
       Log("clone hero: %d songs, %d of them new or changed, %d left out, %d with changes left as they were%s, in %.1f s",
           r.songs, r.converted, r.left_out, r.pending, r.cancelled ? " (cancelled)" : "", seconds);
+      if (r.on_disc_numbers) Log("clone hero: %d more under the disc's own numbers", r.on_disc_numbers);
       songs_notice_ = !r.missing.empty() ? Text(gt().songs_missing, r.missing.front().c_str())
                       : r.cancelled      ? CountText(gt().rs_cancelled_kept, r.converted)
                       : r.songs == 1     ? Text(gt().songs_done_one[r.converted ? 1 : 0], "1")

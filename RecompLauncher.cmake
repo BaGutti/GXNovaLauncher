@@ -145,6 +145,7 @@ function(recomp_launcher_add_guitar_hero target)
       "${module}/lip_sync.cpp"
       "${module}/song_import.cpp"
       "${module}/wtde_song.cpp"
+      "${module}/wtde_disc_songs.cpp"
       "${module}/stage_show.cpp"
       "${module}/venue_import.cpp"
       "${module}/vocal_chart.cpp"
