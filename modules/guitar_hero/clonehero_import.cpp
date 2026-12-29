@@ -59,7 +59,9 @@ constexpr int kConverterVersion = 13;  // 13: Rock Band's own show
 constexpr int kRockBandVersion = 2;  // 2: Rock Band's own face animation
 // World Tour: Definitive Edition's songs have their own converter (wtde_song.h) and measure of their loudness, and their
 // own numbers for them: a change in the ones above converts none of them again, nor the other way round.
-constexpr int kWtdeVersion = 2;  // 2: songs left out or crashing the game as they start
+// 2: songs left out or crashing the game as they start. 3: the band's events the converter left out (song_import.cpp,
+// band_kinds: back to their loops, the loops' tempo, the hands, the mic stand), which came with the discs' songs.
+constexpr int kWtdeVersion = 3;
 constexpr int kWtdeMeasureVersion = 1;
 // A change in how a song's audio is measured (its length, loudness and limiter): the next scan offers to read every
 // song's audio again. 1: BS.1770 over the whole song and a limiter (converter 8).
@@ -3976,6 +3978,7 @@ CloneHeroSurvey SurveyCloneHero(const std::vector<fs::path>& roots, const fs::pa
       p.reason = w.reason;
       p.folder = w.folder;
       p.rock_band = w.rock_band.has_value();
+      p.wtde = w.wtde.has_value();
       p.audio_bytes = w.audio_bytes;
       if (w.old) {
         p.id = w.old->Get("id");

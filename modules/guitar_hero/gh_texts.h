@@ -649,6 +649,7 @@ struct GuitarHeroTexts {
   const char* in_title;
   const char* in_text;
   const char* in_news[9];  // what it brings, in ImportNews's order (import_versions.h)
+  const char* in_wtde_band;  // what the converter of World Tour: Definitive Edition's songs brings
   const char* in_from;     // %s: a disc image or a folder
   const char* in_no_source;
   const char* in_choose;

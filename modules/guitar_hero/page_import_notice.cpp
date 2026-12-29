@@ -217,6 +217,7 @@ bool GuitarHero::AsksBeforePlay() {
     for (const CloneHeroPending& p : outdated_songs_) {
       row.seconds += p.seconds;
       ++row.reasons[size_t(p.reason)];
+      row.wtde_band = row.wtde_band || (p.wtde && p.reason == CloneHeroReason::kConverter);
     }
     row.on = row.seconds < kSongsByDefault;
     rows.push_back(std::move(row));
@@ -337,6 +338,7 @@ void GuitarHero::DrawImportNotice() {
             brings += (brings.empty() ? "" : "  \xC2\xB7  ") + std::string(t.rs_reason[r]);
             if (row.reasons[r] != row.songs) brings += " (" + CountText(t.n_songs, row.reasons[r]) + ")";
           }
+          if (row.wtde_band) brings += (brings.empty() ? "" : "  \xC2\xB7  ") + std::string(t.in_wtde_band);
         } else {
           std::string kinds;
           for (const ImportKind kind : row.kinds) {
