@@ -2127,6 +2127,7 @@ struct Shared {
   std::unique_ptr<QbGlobals> wor;  // read when a recipe takes one of WoR's globals
   std::unordered_map<uint32_t, Entry> source_skeletons, source_images;  // by name key
   std::vector<Entry> wor_in_game, source_in_game;
+  std::vector<Entry> source_ads;  // GH III's global_ad_tex: its billboards' pictures, shared by its zones
   std::unordered_map<uint32_t, std::string> shared_luts;  // LUTs WoR's z_in_game has: key -> path
   // WoR's copy of a skin, and its texture dictionary when WoR's zone has it (the skin's parent entry), by the key the
   // recipe names (the skin's own full path's, or WoR's ped put in its place).
@@ -2550,6 +2551,32 @@ VenueOut ConvertVenue(const VenueRecipe& rc, const std::string& game_id, Span sr
     out.push_back(std::move(e));
   }
   const uint32_t w3 = out.empty() ? 0 : out[0].w3;
+  if (gh3) {  // the billboards' pictures its scenes name, each in a dictionary of its own
+    std::set<uint32_t> named;
+    for (const Entry& o : out) {
+      if (o.kind != kScn) continue;
+      const Span d = o.data;
+      for (size_t i = 0, m = 0x90; i < gh::BE16(d, 0x82); ++i, m += W(d, m + 0x94)) {
+        for (uint32_t t = 0; t < W(d, m + 0x88); ++t) named.insert(W(d, m + W(d, m + 0x8C) + 4 * size_t(t)));
+      }
+    }
+    for (uint32_t key : named) {
+      if (!key || FindTexture(es, key)) continue;
+      const auto found = FindTexture(sh.source_ads, key);
+      if (!found) {
+        result.notes.push_back("a texture not found: " + Hex8(key));
+        continue;
+      }
+      Entry ad;
+      ad.kind = kTex;
+      ad.name = gh::Key(zl + "_imported_ad_" + Hex8(key));
+      ad.full = gh::Key("zones\\" + zl + "\\" + zl + "_imported_ad_" + Hex8(key) + ".tex");
+      ad.w3 = w3;
+      ad.data = OneTextureDictionary(*found->first, found->second);
+      Insert(out, FirstOf(out, kQb), std::move(ad));
+      result.notes.push_back("a billboard's picture added: " + Hex8(key));
+    }
+  }
   // The venue's color grading: its LUT, in a dictionary of its own when neither WoR's z_in_game nor the zone has it.
   if (rc.tone_map) {
     const uint32_t key = gh::Key(rc.tone_map);
@@ -2982,6 +3009,7 @@ void ImportVenues(SourceGame game, const SourceFiles& files, const std::filesyst
   }
   global.clear();
   if (need_source_lut) sh.source_in_game = ReadSourcePak(files, "DATA/compressed/ZONES/z_in_game.pak.xen");
+  if (gh3) sh.source_ads = ReadSourcePak(files, "DATA/compressed/PAK/global_ad_tex.pak.xen");
   sh.wor_in_game = ReadFilePak(wor_zones / "z_in_game.pak.xen");
   // Every LUT path the games' Venue_ScreenFX name, WoR's default and GH5's others (luts._known_luts).
   for (const char* n : k_known_luts) {
