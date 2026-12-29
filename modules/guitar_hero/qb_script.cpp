@@ -355,9 +355,11 @@ std::vector<Comp> DecStruct(std::span<const uint8_t> b, size_t at, int depth) {
   int guard = 0;
   while (c) {
     if (++guard > 100000 || c + 16 > b.size()) throw Error("a struct's components");
-    if (b[c] != 0 || b[c + 1] != 1 || b[c + 3] != 0) throw Error("a component's header");
+    // 0, 1, the type, 0; GH III's: 0, 0x80 + the type, 0, 0.
+    const bool gh3 = (b[c + 1] & 0x80) && b[c + 2] == 0;
+    if (b[c] != 0 || (b[c + 1] != 1 && !gh3) || b[c + 3] != 0) throw Error("a component's header");
     Comp k;
-    k.type = b[c + 2];
+    k.type = gh3 ? b[c + 1] & 0x7F : b[c + 2];
     k.name = BE32(b, c + 4);
     k.v = DecValue(b, k.type, BE32(b, c + 8), depth);
     comps.push_back(std::move(k));

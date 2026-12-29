@@ -471,6 +471,114 @@ bool IsWtSkin(Span g) {
   return g.size() > 0x90 && std::memcmp(g.data() + 4, kFill, 4) == 0 && (gh::BE32(g, 0x20) >> 16) == 0x0410;
 }
 
+// GH III's static scene in World Tour's 0x70-byte form (venue_wt.h). Its materials carry 0x30 more bytes before their
+// header; its mesh records are 0x80 bytes with the same fields elsewhere and triangle strips, 0x7FFF between them. A
+// buffer's data starts 0x20 bytes after its offset, as World Tour's; the vertices are World Tour's formats as they are.
+bool IsGh3Scene(Span g) {
+  if (!IsWtScene(g)) return false;
+  const uint32_t nmat = H(g, 0x22), mb = W(g, 0x24);
+  size_t a = 0x30;
+  for (uint32_t i = 0; i < nmat; ++i) {
+    const uint32_t size = W(g, a + 0xC4);
+    if (size < 0x100 || size > g.size() - a) return false;
+    a += size;
+  }
+  return nmat != 0 && a == 0x20 + size_t(mb);
+}
+
+Bytes Gh3SceneToWt(Span g) {
+  if (!IsGh3Scene(g)) Fail("not a GH III scene");
+  const uint32_t nmat = H(g, 0x22);
+  Bytes out(g.begin(), g.begin() + 0x30);
+  size_t a = 0x30;
+  for (uint32_t i = 0; i < nmat; ++i) {
+    const uint32_t size = W(g, a + 0xC4);
+    Bytes m(0x70, 0);
+    PW(m, 0x00, W(g, a));
+    PW(m, 0x04, gh::Key("gh3_material_" + std::to_string(W(g, a))));  // the second key: our own
+    m.insert(m.end(), g.begin() + a + 0xA0, g.begin() + a + size);
+    for (size_t at : {0x7C, 0x84, 0x8C, 0x94, 0xB4}) {  // the offsets in the entry and its size
+      if (W(m, at) < 0x30) Fail("a GH III material's offsets not understood");
+      PW(m, at, W(m, at) - 0x30);
+    }
+    PW(m, 0xA4, 0);  // a float in GH III, an enum later (as the characters' materials)
+    if (W(m, 0xAC) == 1) PW(m, 0xAC, 0x80);
+    Append(out, m);
+    a += size;
+  }
+  PW(out, 0x24, uint32_t(out.size() - 0x20));
+  const size_t at = FindSceneWord(g, a);
+  if (at == std::string::npos || at < a + 0x30) Fail("no scene header");
+  const size_t s0 = at - 0x30;
+  out.resize(gh::Align(out.size(), 0x20), 0);
+  Bytes s(g.begin() + s0, g.end());
+  const size_t old_size = s.size();
+  const uint32_t nodes = W(s, 0x6C), node0 = W(s, 0x70), nrec = W(s, 0x4C), rec0 = W(s, 0x80);
+  if (node0 + 0x60 * uint64_t(nodes) > old_size || rec0 + 0x80 * uint64_t(nrec) > old_size) {
+    Fail("a GH III scene's lists past its end");
+  }
+  for (uint32_t i = 0; i < nodes; ++i) {
+    PW(s, node0 + 0x60 * size_t(i) + 0x08, 0);
+    PW(s, node0 + 0x60 * size_t(i) + 0x14, 0xFFFFFFFF);
+  }
+  Bytes records;
+  for (uint32_t i = 0; i < nrec; ++i) {
+    const Bytes r(s.begin() + rec0 + 0x80 * size_t(i), s.begin() + rec0 + 0x80 * size_t(i + 1));
+    const uint32_t icount = W(r, 0x24) >> 16, vcount = W(r, 0x24) & 0xFFFF, vsize = W(r, 0x4C), index0 = W(r, 0x5C);
+    if (!vcount || vsize % vcount) Fail("a GH III mesh's vertices not understood");
+    if (W(r, 0x28) != 6) Fail("a GH III mesh that is not of strips");
+    if (W(r, 0x40) + 0x20 + uint64_t(vsize) > old_size || index0 + 0x20 + 2 * uint64_t(icount) > old_size) {
+      Fail("a GH III mesh's buffers past the scene's end");
+    }
+    s.resize(gh::Align(s.size(), 0x20), 0);
+    const size_t buffer = s.size();
+    s.resize(buffer + 0x20, 0);
+    uint32_t count = 0;
+    size_t start = 0;  // the strip's first index
+    for (size_t k = 0; k < icount; ++k) {
+      const auto index = [&](size_t j) { return H(s, index0 + 0x20 + 2 * j); };
+      const uint32_t c = index(k);
+      if (c == 0x7FFF) {
+        start = k + 1;
+        continue;
+      }
+      if (c >= vcount) Fail("a GH III mesh's index past its vertices");
+      if (k < start + 2) continue;
+      uint32_t p = index(k - 2), q = index(k - 1);
+      if (p == q || q == c || p == c) continue;
+      if ((k - start) & 1) std::swap(p, q);  // every other triangle of a strip is wound the other way
+      for (uint32_t v : {p, q, c}) {
+        s.push_back(uint8_t(v >> 8));
+        s.push_back(uint8_t(v));
+      }
+      count += 3;
+    }
+    if (count > 0xFFFF) Fail("a GH III mesh with too many triangles");
+    Bytes o(0x70, 0);
+    std::copy(r.begin(), r.begin() + 0x10, o.begin());  // the bounding sphere
+    PW(o, 0x10, W(r, 0x40));
+    PW(o, 0x14, 0xFFFFFFFF);
+    PW(o, 0x18, 0xFFFFFFFF);
+    PW(o, 0x1C, vsize);
+    PW(o, 0x24, W(r, 0x1C));
+    PW(o, 0x28, 0x100 + vsize / vcount);
+    PW(o, 0x2C, W(r, 0x10) & ~2u);
+    PW(o, 0x34, W(r, 0x14));
+    PW(o, 0x3C, 0xFF);
+    PW(o, 0x44, count << 16 | vcount);
+    PW(o, 0x50, 0x00020000);
+    PW(o, 0x58, uint32_t(buffer));
+    PW(o, 0x5C, 0xFFFFFFFF);
+    PW(o, 0x64, 4);  // triangles
+    Append(records, o);
+  }
+  s.resize(gh::Align(s.size(), 0x80), 0);
+  PW(s, 0x80, uint32_t(s.size()));
+  Append(s, records);
+  Append(out, s);
+  return out;
+}
+
 Bytes WtSceneToWor(Span g, int* records) {
   if (!IsWtScene(g)) Fail("not a World Tour scene");
   const uint32_t nmat = H(g, 0x22), mb = W(g, 0x24);

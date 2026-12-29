@@ -103,6 +103,13 @@ struct CrowdSet {
 
 #include "venue_recipes.inc"
 
+// GH III's (by hand): its crowd is World Tour's Z_Tool's, WoR's in its place; the zone's one other skin left out.
+constexpr uint32_t k_gh3_z_wikker_leave_out[] = {0x51B79E05};
+constexpr VenueRecipe k_gh3_venues[] = {
+    {"load_z_wikker", "z_wikker", 0, false, false, nullptr, {}, {}, {}, {}, std::span(k_ghwt_z_tool_wor_skins, 6),
+     nullptr, std::span(k_gh3_z_wikker_leave_out, 1), {}},
+};
+
 std::span<const VenueRecipe> Recipes(SourceGame game) {
   if (game == SourceGame::kGh5) return k_gh5_venues;
   if (game == SourceGame::kBh) return k_bh_venues;
@@ -110,6 +117,7 @@ std::span<const VenueRecipe> Recipes(SourceGame game) {
   if (game == SourceGame::kGhvh) return k_ghvh_venues;
   if (game == SourceGame::kGhsh) return k_ghsh_venues;
   if (game == SourceGame::kGhwt) return k_ghwt_venues;
+  if (game == SourceGame::kGh3) return k_gh3_venues;
   return {};
 }
 
@@ -1053,11 +1061,34 @@ double StageLight(const QbGlobals& zq, const std::string& zone, const std::vecto
 }
 
 // The zone's .snp from its QB snapshots and light nodes, or nullopt when it has no snapshots.
-std::optional<Bytes> BakeSnp(const QbGlobals& zq, const std::string& zone, bool wt, double floor_light) {
+// GH III's zones have no list of their snapshots' names, and name them by the song's part; the later games' shows call
+// for moods. Each name of theirs (written) with GH III's it is lit as.
+constexpr std::pair<const char*, const char*> kGh3Snapshots[] = {
+    {"Poor01", "Poor01"}, {"Blackout01", "Blackout01"}, {"Solo01", "Solo01"}, {"Flare01", "Flare01"},
+    {"Verse_Medium01", "Verse_Medium01"}, {"Verse_Medium02", "Verse_Medium02"}, {"Verse_Medium03", "Verse_Medium03"},
+    {"Chorus_Medium01", "Chorus_Medium01"}, {"Chorus_Medium02", "Chorus_Medium02"},
+    {"Chorus_Medium03", "Chorus_Medium03"},
+    {"Blackout_01", "Blackout01"}, {"Flare_01", "Flare01"}, {"Strobe_01", "Flare01"}, {"Pyrotechnics", "Flare01"},
+    {"Wash_01", "Solo01"}, {"Silhouette", "Poor01"},
+    {"Intro_01", "Verse_Medium01"}, {"Intro_02", "Verse_Medium02"}, {"Intro_03", "Verse_Medium03"},
+    {"Prelude_01", "Verse_Medium01"}, {"Prelude_02", "Verse_Medium02"}, {"Prelude_03", "Verse_Medium03"},
+    {"Exposition_01", "Verse_Medium01"}, {"Exposition_02", "Verse_Medium02"}, {"Exposition_03", "Verse_Medium03"},
+    {"Exposition_04", "Verse_Medium01"}, {"Exposition_05", "Verse_Medium02"},
+    {"Falling_01", "Verse_Medium01"}, {"Falling_02", "Verse_Medium02"}, {"Falling_03", "Verse_Medium03"},
+    {"Resolution_01", "Verse_Medium01"}, {"Resolution_02", "Verse_Medium02"}, {"Resolution_03", "Verse_Medium03"},
+    {"Rising_01", "Chorus_Medium01"}, {"Rising_02", "Chorus_Medium02"}, {"Rising_03", "Chorus_Medium03"},
+    {"Rising_04", "Chorus_Medium01"}, {"Rising_05", "Chorus_Medium02"},
+    {"Tension_01", "Chorus_Medium01"}, {"Tension_02", "Chorus_Medium02"}, {"Tension_03", "Chorus_Medium03"},
+    {"Climax_01", "Solo01"}, {"Climax_02", "Chorus_Medium01"}, {"Climax_03", "Chorus_Medium02"},
+    {"Climax_04", "Chorus_Medium03"}, {"Climax_05", "Solo01"},
+};
+
+std::optional<Bytes> BakeSnp(const QbGlobals& zq, const std::string& zone, bool wt, double floor_light,
+                             bool gh3 = false) {
   const uint32_t k_snaps = gh::Key(zone + "_snapshots");
   if (!zq.Has(k_snaps) || zq.TypeOf(k_snaps) != 0x0A) return std::nullopt;
   const uint32_t k_names = gh::Key(zone + "_snapshot_names");
-  if (!zq.Has(k_names)) return std::nullopt;
+  if (!gh3 && !zq.Has(k_names)) return std::nullopt;
   // Every struct global of the zone's files (a snapshot entry's unnamed $ components name them).
   std::unordered_map<uint32_t, std::shared_ptr<qb::Value>> structs;
   for (uint32_t k : zq.order()) {
@@ -1101,8 +1132,18 @@ std::optional<Bytes> BakeSnp(const QbGlobals& zq, const std::string& zone, bool 
     }
   }
   std::vector<std::string> order;
-  auto names_value = zq.Value(k_names);
-  for (const auto& el : names_value->elems) order.emplace_back(el->str.begin(), el->str.end());
+  if (gh3) {
+    for (const auto& [name, own] : kGh3Snapshots) {
+      auto it = byname.find(gh::Key(own));
+      if (it == byname.end()) continue;
+      order.emplace_back(name);
+      byname.insert_or_assign(gh::Key(name), std::vector<Fields>(it->second));
+    }
+    if (order.empty()) return std::nullopt;
+  } else {
+    auto names_value = zq.Value(k_names);
+    for (const auto& el : names_value->elems) order.emplace_back(el->str.begin(), el->str.end());
+  }
   std::vector<std::pair<std::string, std::vector<Bytes>>> snaps;
   const uint32_t k_light = K("lightchecksum"), k_housing = K("housingchecksum");
   for (const std::string& nm : order) {
@@ -2284,13 +2325,44 @@ std::string StatementText(const std::string& statement) {
   return t;
 }
 
+// GH III's scripts call its own engine's: a file's left out, and its nodes' TriggerScript with them. How many.
+int LeaveOutScripts(Bytes& d, uint32_t file_key) {
+  const std::vector<OutItem> items = ReadQbItems(d, file_key);
+  std::vector<OutItem> kept;
+  int left = 0;
+  const uint32_t k_trigger = gh::Key("TriggerScript");
+  const std::function<ValuePtr(uint8_t, const ValuePtr&)> walk = [&](uint8_t type, const ValuePtr& v) -> ValuePtr {
+    if (!v || (type != 0x0A && type != 0x0C)) return v;
+    auto out = std::make_shared<qb::Value>(*v);
+    if (type == 0x0C) {
+      for (auto& e : out->elems) e = walk(v->array_type, e);
+      return out;
+    }
+    std::erase_if(out->comps, [&](const qb::Comp& c) { return c.name == k_trigger; });
+    for (qb::Comp& c : out->comps) c.v = walk(c.type, c.v);
+    return out;
+  };
+  for (const OutItem& it : items) {
+    if (it.type == 0x07) {
+      ++left;
+      continue;
+    }
+    OutItem o = it;
+    o.value = walk(it.type, it.value);
+    kept.push_back(std::move(o));
+  }
+  d = QbFile(file_key, kept);
+  return left;
+}
+
 VenueOut ConvertVenue(const VenueRecipe& rc, const std::string& game_id, Span src, const Shared& sh) {
   VenueOut result;
   // GH Smash Hits: GH Metallica's engine, a later build (its engine's rules: ghm_like), without GH Metallica's own
   // zones' steps (the Forum's guest, the band's encore clips).
   // Guitar Hero World Tour: Smash Hits' rules (its convert_ghwt.py is convert_ghsh.py's
   // copy), its 0x70-byte mesh records re-laid first (venue_wt::ToWt90), its animations (version 0) made 0x1F4.
-  const bool ghwt = game_id == "ghwt";
+  // Guitar Hero III: World Tour's rules, its scenes put in World Tour's form first; its scripts and cameras left out.
+  const bool gh3 = game_id == "gh3", ghwt = game_id == "ghwt" || gh3;
   const bool ghm = game_id == "ghm", ghsh = game_id == "ghsh" || ghwt, ghm_like = ghm || ghsh,
              wt = ghm_like || game_id == "ghvh";
   // GH Metallica's particle rules (the burn halved; the lit particles of the light group None into imported_none only
@@ -2330,6 +2402,8 @@ VenueOut ConvertVenue(const VenueRecipe& rc, const std::string& game_id, Span sr
   std::unordered_map<uint32_t, uint32_t> fx;
   for (const char* name : rc.fx) fx[gh::Key(name)] = gh::Key(std::string(name) + "_" + game_id);
   const uint32_t snp_qb = gh::Key("zones\\" + zl + "\\" + zl + "_snp.qb");
+  const uint32_t gh3_cameras = gh::Key("zones\\" + zl + "\\" + zl + "_cameras.qb");
+  int scripts_left = 0;
   const std::set<uint32_t> leave(rc.leave_out.begin(), rc.leave_out.end());
   // The Forum's encore guest, Zach Harmon, left out (GH Metallica; his Create read a null pointer in WoR): his
   // SafeCreate names a node no zone has, and the transition entry that plays his animation runs the zone's empty
@@ -2368,6 +2442,14 @@ VenueOut ConvertVenue(const VenueRecipe& rc, const std::string& game_id, Span sr
     }
     if (e0.full == snp_qb) continue;  // WoR's lightshow reads only the baked .snp
     Entry e = e0;
+    if (gh3) {
+      if (e.full == gh3_cameras) {  // WoR's own take their place, below
+        ++files_left;
+        continue;
+      }
+      if (e.kind == kScn) e.data = venue_wt::Gh3SceneToWt(e.data);
+      if (e.kind == kQb || e.kind == kNqb) scripts_left += LeaveOutScripts(e.data, e.full);
+    }
     if (e.kind == kScn) {
       if (venue_wt::IsWtScene(e.data)) {
         e.data = venue_wt::WtSceneToWor(ghwt ? venue_wt::ToWt90(e.data) : e.data);
@@ -2643,6 +2725,25 @@ VenueOut ConvertVenue(const VenueRecipe& rc, const std::string& game_id, Span sr
       items.push_back(std::move(it));
     }
   }
+  if (gh3) {
+    if (!sh.wor) throw Failure("WoR's cameras not found");
+    for (const char* c : {"cameras", "cameras_no_band", "cameras_intro", "cameras_fastintro", "cameras_boss",
+                          "cameras_encore", "cameras_special", "cameras_win", "cameras_lose", "cameras_preencore",
+                          "cameras_preboss", "cameras_guitarist", "cameras_singer", "cameras_drummer",
+                          "cameras_bassist", "cameras_audience", "cameras_single"}) {
+      const uint32_t from = gh::Key(std::string("default_") + c);
+      if (!sh.wor->Has(from)) {
+        result.notes.push_back(std::string("WoR has no default_") + c);
+        continue;
+      }
+      OutItem it;
+      it.key = gh::Key(zone + "_" + c);
+      it.type = sh.wor->TypeOf(from);
+      it.value = sh.wor->Value(from);
+      items.push_back(std::move(it));
+    }
+    result.notes.push_back("GH III: " + std::to_string(scripts_left) + " scripts left out, WoR's default cameras");
+  }
   if (!items.empty()) {
     Entry q;
     q.kind = kQb;
@@ -2654,7 +2755,7 @@ VenueOut ConvertVenue(const VenueRecipe& rc, const std::string& game_id, Span sr
   }
   // The lighting snapshots baked for WoR, after the .qb files as in WoR's zones.
   const double floor_light = wt ? StageLight(zq, zone, out) : 1.0;
-  if (auto snp = BakeSnp(zq, zone, wt, floor_light)) {
+  if (auto snp = BakeSnp(zq, zone, wt, floor_light, gh3)) {
     Entry s;
     s.kind = kSnp;
     s.full = gh::Key("zones\\" + zl + "\\" + zl + "_snp.snp");
@@ -2718,6 +2819,7 @@ VenueOut ConvertVenue(const VenueRecipe& rc, const std::string& game_id, Span sr
         Entry f = it->second;
         f.kind = gh::Key(ext);
         f.w3 = 0;
+        if (f.kind == kMdl && gh3) f.data = venue_wt::Gh3SceneToWt(f.data);
         if (f.kind == kMdl) f.data = venue_wt::WtSceneToWor(ghwt ? venue_wt::ToWt90(f.data) : f.data);
         files.push_back(std::move(f));
       }
@@ -2804,7 +2906,8 @@ VenueOut ConvertVenue(const VenueRecipe& rc, const std::string& game_id, Span sr
 
 }  // namespace
 
-int VenueCount(SourceGame game) { return int(Recipes(game).size()); }
+// GH III's one venue is a trial: the pages offer none.
+int VenueCount(SourceGame game) { return game == SourceGame::kGh3 ? 0 : int(Recipes(game).size()); }
 
 void ImportVenues(SourceGame game, const SourceFiles& files, const std::filesystem::path& wor_data,
                   const std::filesystem::path& out_dir, const ImportTexts& texts, ImportResult& result,
@@ -2813,11 +2916,12 @@ void ImportVenues(SourceGame game, const SourceFiles& files, const std::filesyst
   if (recipes.empty()) return;
   // World Tour as GH Smash Hits (its converter is Smash Hits' copy), but its housings,
   // its jumbotron texture and no saturation.
-  const bool ghwt = game == SourceGame::kGhwt;
+  const bool gh3 = game == SourceGame::kGh3, ghwt = game == SourceGame::kGhwt || gh3;
   const bool ghm = game == SourceGame::kGhm, ghsh = game == SourceGame::kGhsh || ghwt;
   const bool wt = ghm || ghsh || game == SourceGame::kGhvh;
   const std::string game_id = game == SourceGame::kBh ? "bh"
                               : ghm                   ? "ghm"
+                              : gh3                   ? "gh3"
                               : ghwt                  ? "ghwt"
                               : ghsh                  ? "ghsh"
                               : wt                    ? "ghvh"
@@ -2943,7 +3047,8 @@ void ImportVenues(SourceGame game, const SourceFiles& files, const std::filesyst
   // GH Metallica's, GH Smash Hits' and GH Van Halen's jumbotron texture (each game's
   // jumbotron_viewport_params.textureasset): a zone whose pak holds it gets jumbotron= (the game's
   // imported_venue_jumbotrons).
-  const char* jumbotron = ghm    ? "tex\\zones\\Z_Justice\\RMM_Jumbotron.dds"
+  const char* jumbotron = gh3    ? nullptr
+                          : ghm    ? "tex\\zones\\Z_Justice\\RMM_Jumbotron.dds"
                           : ghwt ? "tex\\zones\\Metalfest\\JG_MF_TVScreen_D.dds"
                           : ghsh ? "tex\\zones\\Z_Amazon\\RMM_Jumbotron.dds"
                           : wt   ? "tex\\JumboTronScreen_D.dds"
@@ -2995,7 +3100,7 @@ void ImportVenues(SourceGame game, const SourceFiles& files, const std::filesyst
     zones.push_back(w.rc->zone);
     if (w.rc->out_zone) renamed[Lower(w.rc->zone) + "_encore"] = Lower(w.rc->out_zone) + "_encore";
   }
-  const char* bank = ghm || ghsh ? "DATA/STREAMS/streamall.fsb.xen"
+  const char* bank = gh3 ? nullptr : ghm || ghsh ? "DATA/STREAMS/streamall.fsb.xen"
                      : wt        ? nullptr
                                  : "DATA/streams/sixchannelfiles.fsb.xen";
   const std::vector<std::string> streams =

@@ -31,6 +31,10 @@ Bytes WtSceneToWor(Span scn, int* records = nullptr);
 // in GH Van Halen's 0x90 layout, the new array appended at the scene's end (+0x80 pointed at it); anything else as it
 // is. `quads`: the primitive-13 records (-1 when nothing changed).
 Bytes ToWt90(Span g, int* quads = nullptr);
+// A static scene of GH III (World Tour's file, its materials with a longer head), and it in World Tour's 0x70-byte form,
+// for ToWt90 and WtSceneToWor.
+bool IsGh3Scene(Span g);
+Bytes Gh3SceneToWt(Span g);
 // A World Tour-era skin of a zone (GH Metallica's encore props, The Forum's guest) in WoR's layout (wt_skin.convert):
 // through the character converter when every material is a character template, else stream A kept whole
 // (wt_skin.prop_to_gh5), then GH5 -> WoR. `character` says which.
