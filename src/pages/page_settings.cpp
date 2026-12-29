@@ -21,6 +21,7 @@
 #include "net.h"
 #include "module.h"
 #include "pages.h"
+#include "pipelines.h"
 #include "settings_rows.h"
 
 namespace launcher {
@@ -1160,6 +1161,18 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
         row.warn = needs;
       }
     };
+    // Without ray queries in this machine's GPUs the game's rays do nothing: their rows are locked, off, and say why. The
+    // choice stays in the options for a card that has them.
+    const bool rays = !(game::kAmbientOcclusionRays || game::kReflections || game::kBouncedLight || game::kRayShadows) ||
+                      !o.native || RayQueriesSupported();
+    auto rays_missing = [&](OptionRow& row) {
+      if (rays) return;
+      row.index = 0;
+      row.locked = true;
+      row.locked_value = t_.off;
+      row.sub = t_.ray_tracing_missing;
+      row.warn.clear();
+    };
     // Its rays through the scene (native_x_renderer_ao_rays), locked while the occlusion is the game's own.
     if (game::kAmbientOcclusionRays && o.native) {
       OptionRow row;
@@ -1179,6 +1192,7 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
       }
       row.apply = [&o](int index) { o.ambient_occlusion_rays = index == 1; };
       if (o.ambient_occlusion_rays && !row.locked) rays_need(row);
+      rays_missing(row);
       row.child = true;  // under Ambient occlusion
       push(std::move(row));
     }
@@ -1196,6 +1210,7 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
       row.default_index = 0;
       row.apply = [&o](int index) { o.reflections = index == 1; };
       if (o.reflections) rays_need(row);
+      rays_missing(row);
       push(std::move(row));
     }
     // The bounced light by rays (native_x_renderer_bounced_light).
@@ -1212,6 +1227,7 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
       row.default_index = 0;
       row.apply = [&o](int index) { o.bounced_light = index; };
       if (o.bounced_light > 0) rays_need(row);
+      rays_missing(row);
       push(std::move(row));
     }
     // The ray-traced shadows (native_x_renderer_ray_shadows).
@@ -1228,6 +1244,7 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
       row.default_index = 0;
       row.apply = [&o](int index) { o.ray_shadows = index == 1; };
       if (o.ray_shadows) rays_need(row);
+      rays_missing(row);
       push(std::move(row));
     }
     // How many rays they send (native_x_renderer_ray_quality), locked while none is on.
@@ -1248,6 +1265,7 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
       } else {
         rays_need(row);
       }
+      rays_missing(row);
       row.apply = [&o](int index) { o.ray_quality = index; };
       push(std::move(row));
     }

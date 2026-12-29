@@ -7,10 +7,12 @@
 #include <dlfcn.h>
 #endif
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <optional>
 #include <sstream>
 #include <vector>
 
@@ -50,6 +52,9 @@ std::string FileIdentity(const std::filesystem::path& path) {
 // The Vulkan devices of this machine as the game's tool names them ("<vendor> <device> <driver version> <pipeline
 // cache UUID>", NativeXRenderer's Device::DriverIdentity): what a Vulkan pipeline cache is valid for. Through the
 // Vulkan loader, with the few types used declared as the Vulkan ABI has them, and the implicit layers (overlays) off.
+// Whether one of them has ray queries (VK_KHR_ray_query), as NativeXRenderer's ray tracing needs; none while unknown.
+std::optional<bool> g_ray_queries;
+
 std::vector<std::string> DriverIdentities() {
   static std::vector<std::string> identities;
   static bool read = false;
@@ -88,10 +93,17 @@ std::vector<std::string> DriverIdentities() {
   using DestroyInstance = void(__stdcall*)(Instance, const void*);
   using EnumeratePhysicalDevices = int32_t(__stdcall*)(Instance, uint32_t*, PhysicalDevice*);
   using GetPhysicalDeviceProperties = void(__stdcall*)(PhysicalDevice, void*);
+  struct ExtensionProperties {
+    char name[256];
+    uint32_t version;
+  };
+  using EnumerateDeviceExtensions = int32_t(__stdcall*)(PhysicalDevice, const char*, uint32_t*, ExtensionProperties*);
   auto create = reinterpret_cast<CreateInstance>(GetProcAddress(loader, "vkCreateInstance"));
   auto destroy = reinterpret_cast<DestroyInstance>(GetProcAddress(loader, "vkDestroyInstance"));
   auto enumerate = reinterpret_cast<EnumeratePhysicalDevices>(GetProcAddress(loader, "vkEnumeratePhysicalDevices"));
   auto properties = reinterpret_cast<GetPhysicalDeviceProperties>(GetProcAddress(loader, "vkGetPhysicalDeviceProperties"));
+  auto extensions = reinterpret_cast<EnumerateDeviceExtensions>(
+      GetProcAddress(loader, "vkEnumerateDeviceExtensionProperties"));
   if (!create || !destroy || !enumerate || !properties) return identities;
   // No overlay in the launcher: the loader leaves the implicit layers out (Vulkan loader 1.3.234 and later). Put back
   // as it was before the game starts, which inherits the environment.
@@ -121,6 +133,18 @@ std::vector<std::string> DriverIdentities() {
           identity += text;
         }
         identities.push_back(identity);
+        uint32_t device_type = 0;
+        std::memcpy(&device_type, p + 16, sizeof(device_type));
+        if (device_type == 4) continue;  // VK_PHYSICAL_DEVICE_TYPE_CPU: a software renderer, not a graphics card
+        uint32_t extension_count = 0;
+        if (!extensions || extensions(device, nullptr, &extension_count, nullptr) != 0) continue;
+        std::vector<ExtensionProperties> list(extension_count);
+        if (extensions(device, nullptr, &extension_count, list.data()) != 0) continue;
+        list.resize(extension_count);
+        const bool has = std::any_of(list.begin(), list.end(), [](const ExtensionProperties& e) {
+          return std::strncmp(e.name, "VK_KHR_ray_query", sizeof(e.name)) == 0;
+        });
+        g_ray_queries = g_ray_queries.value_or(false) || has;
       }
     }
     destroy(instance, nullptr);
@@ -147,6 +171,11 @@ std::string GameLogSince(std::filesystem::file_time_type since) {
 }
 
 }  // namespace
+
+bool RayQueriesSupported() {
+  DriverIdentities();
+  return g_ray_queries.value_or(true);
+}
 
 bool PipelinesNeedPreparing(const std::filesystem::path& exe_dir) {
   if constexpr (!game::kHasPipelineList) {

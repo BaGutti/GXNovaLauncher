@@ -865,6 +865,7 @@ struct Texts {
   const char* ray_quality;  // game::kRayQuality
   const char* ray_quality_hint;
   const char* ray_quality_help;
+  const char* ray_tracing_missing;  // no GPU of this machine has it
   const char* ray_quality_needs;  // while none of the ray tracing's rows is on
   const char* dust;  // game::kDust
   const char* dust_hint;

@@ -21,6 +21,10 @@ namespace launcher {
 // the list and a driver of this machine's GPUs. The caller checks that the game draws with NativeXRenderer.
 bool PipelinesNeedPreparing(const std::filesystem::path& exe_dir);
 
+// Whether a GPU of this machine has the ray queries NativeXRenderer's ray tracing needs; true when Vulkan does not say.
+// Asked once: the first call loads Vulkan.
+bool RayQueriesSupported();
+
 class PipelinePreparation {
  public:
   enum class State { kIdle, kRunning, kDone, kFailed, kSkipped };

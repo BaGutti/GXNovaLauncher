@@ -26,6 +26,8 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 - Settings: Ray-traced shadows (`kRayShadows`), likewise.
 - Settings: Ray tracing quality (`kRayQuality`, NativeXRenderer's `native_x_renderer_ray_quality`): low, medium, high or
   ultra. The ray tracing's rows warn while the game's switch they need (`kRayTracingNeeds`) is off.
+- Settings: the ray tracing's rows are locked, and say why, where no graphics card has ray queries
+  (`VK_KHR_ray_query`): they could be switched on there and did nothing.
 - Settings: Dust in the lights (`kDust`, NativeXRenderer's `native_x_renderer_dust`): off, low or high.
 - Settings: Smoke in the lights (`kSmoke`, NativeXRenderer's `native_x_renderer_smoke`), likewise.
 - Settings: Lens blur (`kLensBlur`, NativeXRenderer's `native_x_renderer_depth_of_field`), likewise.
