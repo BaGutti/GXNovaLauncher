@@ -63,6 +63,8 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   Death, For Whom The Bell Tolls, Master of Puppets, Seek & Destroy, The Unforgiven) go to their own cameras. That game
   numbers them from 127 and ours from 128, so each cut went to the camera beside its own. And its note 147, a screen
   filter, no longer cuts to the audience's camera (King Nothing, No Leaf Clover).
+- PLAY's notice of what a newer importer converts better says everything that importing a game again brings, not only the
+  last change.
 - GH Smash Hits' vocals (notes, lyrics and phrases) on the singer's voice. The disc has them 40 to 115 ms late; the 27
   songs without official times are moved earlier, by about the same for all (Killer Queen by its official times), so a
   few stay some 30 ms off. The songs are offered again.

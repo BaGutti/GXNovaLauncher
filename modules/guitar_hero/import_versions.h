@@ -15,6 +15,7 @@
 #include <map>
 #include <span>
 #include <string>
+#include <vector>
 
 #include "character_import.h"
 
@@ -26,18 +27,21 @@ const char* ImportKindName(ImportKind kind);
 
 int ImporterVersion(SourceGame game, ImportKind kind);
 
-// What a kind's last change brings, for PLAY's notice (GuitarHeroTexts::in_news, in this order).
+// What a kind's change brings, for PLAY's notice (GuitarHeroTexts::in_news, in this order).
 enum class ImportNews {
   kNone, kDrill, kHair, kModSize, kStageLights, kGuestShows, kRoundCameras, kGh5Outfits, kLongHair, kEyes,
-  kScreenFilters, kTitleLooks, kCount
+  kScreenFilters, kTitleLooks, kLateVocals, kCount
 };
-ImportNews NewsOf(SourceGame game, ImportKind kind);
+// What every change after `version` (the one it was imported with) brings, the oldest first, each once.
+std::vector<ImportNews> NewsSince(SourceGame game, ImportKind kind, int version);
 
 constexpr const char* kImportVersionsFile = "import_versions.txt";
 // The record of what was just imported into `folder` (a pack's or the songs'): each kind at its version now.
 void WriteImportVersions(const std::filesystem::path& folder, SourceGame game, std::span<const ImportKind> kinds);
 // A folder's record: kind name -> version; empty when it has none.
 std::map<std::string, int> ReadImportVersions(const std::filesystem::path& folder);
+// The version recorded for `kind`, 1 when it is not in the record.
+int RecordedVersion(const std::map<std::string, int>& recorded, ImportKind kind);
 // Whether `recorded` (ReadImportVersions) has `kind` below its version now (1 when it is not in the record).
 bool ImportOutdated(const std::map<std::string, int>& recorded, SourceGame game, ImportKind kind);
 

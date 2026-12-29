@@ -192,6 +192,10 @@ bool GuitarHero::AsksBeforePlay() {
     for (const ImportKind kind : kKinds) {
       if (!Has(s.outdated, ImportKindName(kind)) || Has(own_.import_ignored, IgnoredKey(s.game, kind))) continue;
       row.kinds.push_back(kind);
+      const auto from = s.outdated_from.find(ImportKindName(kind));
+      for (const ImportNews news : NewsSince(s.game, kind, from == s.outdated_from.end() ? 1 : from->second)) {
+        if (std::find(row.news.begin(), row.news.end(), news) == row.news.end()) row.news.push_back(news);
+      }
       if (kind == ImportKind::kSongs) row.what.songs = true;
       else pack = true;
     }
@@ -232,6 +236,7 @@ bool GuitarHero::AsksBeforePlay() {
     }
     what += row.name + ":";
     for (const ImportKind kind : row.kinds) what += std::string(" ") + ImportKindName(kind);
+    what += " (" + std::to_string(row.news.size()) + " reasons)";
     if (row.source.empty()) what += " (its files are not known)";
   }
   Log("Play: a newer version converts these better: %s", what.c_str());
@@ -343,9 +348,8 @@ void GuitarHero::DrawImportNotice() {
           std::string kinds;
           for (const ImportKind kind : row.kinds) {
             kinds += (kinds.empty() ? "" : ", ") + std::string(KindText(t, kind));
-            const ImportNews news = NewsOf(row.game, kind);
-            if (news != ImportNews::kNone) brings += (brings.empty() ? "" : " ") + std::string(t.in_news[size_t(news)]);
           }
+          for (const ImportNews news : row.news) brings += (brings.empty() ? "" : " ") + std::string(t.in_news[size_t(news)]);
           name += "  \xC2\xB7  " + kinds;
         }
         std::string where;

@@ -73,6 +73,7 @@ constexpr Bump kBumps[] = {
     // Hits' vocals on the voice too, late before in 27 songs.
     {SourceGame::kGhm, ImportKind::kSongs, 4, ImportNews::kScreenFilters},
     {SourceGame::kGhsh, ImportKind::kSongs, 3, ImportNews::kScreenFilters},
+    {SourceGame::kGhsh, ImportKind::kSongs, 3, ImportNews::kLateVocals},
     {SourceGame::kGhvh, ImportKind::kSongs, 3, ImportNews::kScreenFilters},
     // Each game's song title at the song's start: its fonts, from the player's disc (title_looks.h).
     {SourceGame::kGhwt, ImportKind::kSongs, 3, ImportNews::kTitleLooks},
@@ -104,12 +105,17 @@ int ImporterVersion(SourceGame game, ImportKind kind) {
   return version;
 }
 
-ImportNews NewsOf(SourceGame game, ImportKind kind) {
-  const Bump* last = nullptr;
+std::vector<ImportNews> NewsSince(SourceGame game, ImportKind kind, int version) {
+  std::vector<Bump> later;
   for (const Bump& b : kBumps) {
-    if (b.game == game && b.kind == kind && (!last || b.version > last->version)) last = &b;
+    if (b.game == game && b.kind == kind && b.version > version && b.news != ImportNews::kNone) later.push_back(b);
   }
-  return last ? last->news : ImportNews::kNone;
+  std::stable_sort(later.begin(), later.end(), [](const Bump& a, const Bump& b) { return a.version < b.version; });
+  std::vector<ImportNews> news;
+  for (const Bump& b : later) {
+    if (std::find(news.begin(), news.end(), b.news) == news.end()) news.push_back(b.news);
+  }
+  return news;
 }
 
 void WriteImportVersions(const std::filesystem::path& folder, SourceGame game, std::span<const ImportKind> kinds) {
@@ -135,9 +141,13 @@ std::map<std::string, int> ReadImportVersions(const std::filesystem::path& folde
   return out;
 }
 
-bool ImportOutdated(const std::map<std::string, int>& recorded, SourceGame game, ImportKind kind) {
+int RecordedVersion(const std::map<std::string, int>& recorded, ImportKind kind) {
   const auto it = recorded.find(ImportKindName(kind));
-  return (it == recorded.end() ? 1 : it->second) < ImporterVersion(game, kind);
+  return it == recorded.end() ? 1 : it->second;
+}
+
+bool ImportOutdated(const std::map<std::string, int>& recorded, SourceGame game, ImportKind kind) {
+  return RecordedVersion(recorded, kind) < ImporterVersion(game, kind);
 }
 
 }  // namespace launcher

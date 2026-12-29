@@ -196,7 +196,9 @@ void GuitarHero::ReadCharacterSources() {
         const auto pack_versions = ReadImportVersions(ModsFolder(exe_dir) / pack);
         const auto song_versions = ReadImportVersions(DlcFolder(exe_dir) / SongFolderName(info.game));
         const auto check = [&](ImportKind kind, bool present, const std::map<std::string, int>& recorded) {
-          if (present && ImportOutdated(recorded, info.game, kind)) source.outdated.push_back(ImportKindName(kind));
+          if (!present || !ImportOutdated(recorded, info.game, kind)) return;
+          source.outdated.push_back(ImportKindName(kind));
+          source.outdated_from[ImportKindName(kind)] = RecordedVersion(recorded, kind);
         };
         check(ImportKind::kCharacters, !source.looks.empty(), pack_versions);
         check(ImportKind::kInstruments, !source.instruments.empty(), pack_versions);

@@ -239,6 +239,7 @@ class GuitarHero final : public Module {
     // The kinds imported by an older version of their importer (import_versions.h), by name: importing again brings
     // what changed. DLC > Import, its section and the DLC tab say so.
     std::vector<std::string> outdated;
+    std::map<std::string, int> outdated_from;  // the version each of those was imported with
   };
   struct CharacterImportJob {
     SourceGame game = SourceGame::kGh3;
@@ -260,6 +261,7 @@ class GuitarHero final : public Module {
       SourceGame game = SourceGame::kGh3;
       std::string name;
       std::vector<ImportKind> kinds;  // behind, and not ignored
+      std::vector<ImportNews> news;   // what importing them again brings
       ImportWhat what;                // what is imported again
       std::filesystem::path source;   // from where; empty: the player says
       bool own_songs = false;         // the row of the player's own songs
