@@ -49,6 +49,9 @@ Header Read(Span d) {
   std::memcpy(&h.duration, &dur, 4);
   h.bones = U16(d, 0x2C);
   h.end = U32(d, 0x74), h.q0 = U32(d, 0x78), h.t0 = U32(d, 0x7C), h.qs = U32(d, 0x80), h.ts = U32(d, 0x84);
+  // A community tool's faces say 129 bones over tables of 128 (their bone block says 128 too, and starts where the last
+  // table ends): the 129th entry is the next block's first bytes.
+  if (h.bones == 129 && h.ts - h.qs == 0x100 && U32(d, 0x18) == h.ts + 0x100) h.bones = 128;
   for (uint16_t i = 0; i < h.bones; ++i) {
     h.qsz.push_back(U16(d, h.qs + 2 * i));
     h.tsz.push_back(U16(d, h.ts + 2 * i));
@@ -204,6 +207,7 @@ std::vector<uint8_t> SkaV0To1F4(Span d, std::string* error) {
     uint32_t b1 = (h.flags >> 16) & 0xFF;
     b1 = (b1 & 0x3F) | (b1 & 0x02 ? 0x08 : 0) | (h.duration > 10.0f ? 0x40 : 0);
     Put32(out, 0x24, 0x96000000u | b1 << 16 | (h.flags & 0xF7FF) | 0x1000);
+    out[0x2C] = uint8_t(nb >> 8), out[0x2D] = uint8_t(nb);
     Put32(out, 0x78, uint32_t(q0));
     Put32(out, 0x7C, uint32_t(t0));
     Put32(out, 0x80, uint32_t(qs));

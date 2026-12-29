@@ -52,6 +52,9 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 - World Tour: Definitive Edition's songs: the singer's face animations made with a community tool are read (Foghat's Slow
   Ride, Cream's Sunshine of Your Love, Story of My Life, F.C.P.R.E.M.I.X. and Through the Fire and Flames in co-op).
   Their table of keys counts from the file's start, so they were left out as unreadable.
+- World Tour: Definitive Edition's songs: the singer's face animations of Bulls on Parade, Even Flow, When You Were Young
+  and Monsters keep the list of the bones they move. They say 129 bones where their tables have 128, and the converter
+  lost the start of that list.
 - Settings > Graphics: a Ray tracing row under Ambient occlusion, for a game that sets `game::kAmbientOcclusionRays`
   (NativeXRenderer's `native_x_renderer_ao_rays`, D-next-16): off by default, 4 rays a pixel when on.
 - World Tour: Definitive Edition's songs: hundreds that were left out are converted (Guitar Hero Van Halen's, World
