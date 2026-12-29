@@ -289,8 +289,10 @@ std::vector<std::filesystem::path> ReadImportedHighways(const std::filesystem::p
   return out;
 }
 
-int RemoveHighwayPictures(const std::vector<std::filesystem::path>& pictures, const std::filesystem::path& mods_folder,
-                          const std::filesystem::path& except_pack, const std::vector<std::filesystem::path>& keep) {
+int RemoveHighwayPictures(const std::vector<std::filesystem::path>& pictures, const std::filesystem::path& folder,
+                          const std::filesystem::path& mods_folder, const std::filesystem::path& except_pack,
+                          const std::vector<std::filesystem::path>& keep) {
+  if (folder.empty()) return 0;
   auto same = [](const std::filesystem::path& a, const std::filesystem::path& b) {
     std::error_code ec;
     if (std::filesystem::exists(a, ec) && std::filesystem::exists(b, ec)) return std::filesystem::equivalent(a, b, ec);
@@ -304,12 +306,13 @@ int RemoveHighwayPictures(const std::vector<std::filesystem::path>& pictures, co
   std::error_code ec;
   for (const auto& entry : std::filesystem::directory_iterator(mods_folder, ec)) {
     if (!entry.is_directory(ec) || same(entry.path(), except_pack)) continue;
-    const std::wstring folder = entry.path().filename().wstring();
-    if (!folder.empty() && folder[0] == L'.') continue;  // a pack being written or removed
+    const std::wstring name = entry.path().filename().wstring();
+    if (!name.empty() && name[0] == L'.') continue;  // a pack being written or removed
     for (std::filesystem::path& p : ReadImportedHighways(entry.path())) others.push_back(std::move(p));
   }
   int removed = 0;
   for (const std::filesystem::path& picture : pictures) {
+    if (!same(picture.parent_path(), folder)) continue;
     if (std::any_of(others.begin(), others.end(), [&](const std::filesystem::path& o) { return same(o, picture); })) {
       continue;
     }

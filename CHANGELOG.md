@@ -84,6 +84,9 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   Osbourne, Rob Trujillo) have them. Their mouth's texture is one their game shares, and Warriors of Rock has another
   picture of the same name, with no teeth. The importer now compares the two pictures, and a character whose game's is
   another one brings it under a name of its own. Import the characters of those four games again to get them.
+- Guitar Hero: importing a game's songs alone no longer deletes the pictures its highways had in the Highway gallery, and
+  no import or removal deletes a picture outside the gallery's folder (a copy of the userdata folder lists the
+  original's). Import that game's highways again to get lost ones back.
 - Settings > Graphics: a Ray tracing row under Ambient occlusion, for a game that sets `game::kAmbientOcclusionRays`
   (NativeXRenderer's `native_x_renderer_ao_rays`, D-next-16): off by default, 4 rays a pixel when on.
 - World Tour: Definitive Edition's songs: hundreds that were left out are converted (Guitar Hero Van Halen's, World

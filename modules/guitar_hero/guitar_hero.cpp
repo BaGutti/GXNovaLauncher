@@ -717,7 +717,8 @@ std::function<void()> GuitarHero::PackGoes(const std::filesystem::path& folder) 
   if (pictures.empty()) return {};
   return [this, folder, pictures] {
     Log("mod pack %s: %d of its %d highways' pictures deleted", LogText(folder.filename().wstring()).c_str(),
-        RemoveHighwayPictures(pictures, ModsFolder(exe_dir_), folder), int(pictures.size()));
+        RemoveHighwayPictures(pictures, highway::PathFromUtf8(own_.highway_folder), ModsFolder(exe_dir_), folder),
+        int(pictures.size()));
   };
 }
 

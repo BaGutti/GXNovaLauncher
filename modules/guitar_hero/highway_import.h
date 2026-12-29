@@ -25,8 +25,10 @@ void ImportHighways(SourceGame game, const SourceFiles& files, const std::filesy
 // The pictures a pack wrote (its highways.txt), as they are listed.
 std::vector<std::filesystem::path> ReadImportedHighways(const std::filesystem::path& pack_dir);
 // Deletes the pictures of `pictures` that no pack of `mods_folder` but `except_pack` lists and `keep` does not hold
-// (a pack deleted, or replaced by another import); the count deleted.
-int RemoveHighwayPictures(const std::vector<std::filesystem::path>& pictures, const std::filesystem::path& mods_folder,
-                          const std::filesystem::path& except_pack, const std::vector<std::filesystem::path>& keep = {});
+// (a pack deleted, or replaced by another import), only those that lie in `folder`, the gallery's: a pack lists them by
+// their whole path, and a copy of the userdata folder lists the original's. The count deleted.
+int RemoveHighwayPictures(const std::vector<std::filesystem::path>& pictures, const std::filesystem::path& folder,
+                          const std::filesystem::path& mods_folder, const std::filesystem::path& except_pack,
+                          const std::vector<std::filesystem::path>& keep = {});
 
 }  // namespace launcher

@@ -139,7 +139,7 @@ struct ImportWhat {
   bool instruments = true;
   bool venues = true;  // GH5's and Band Hero's venues (venue_import.h)
   // GH Metallica's and GH Van Halen's highways as pictures of the Highway gallery's folder (highway_import.h); none
-  // when the folder is empty.
+  // when the folder is empty. The folder is told without them too: a pack replaced takes its old ones out of it.
   bool highways = true;
   std::filesystem::path highway_folder;
   // GH Metallica's songs into the game's DLC folder (dlc.h's DlcFolder), a content folder of their own
