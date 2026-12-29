@@ -1309,6 +1309,16 @@ std::unordered_map<uint32_t, uint32_t> SideCameraNotes(const QbGlobals& disc) {
   return out;
 }
 
+// The same cameras in the songs of World Tour: Definitive Edition, by its own map: 127 to 146 in the order of our notes,
+// which start one later, so each cut went to the camera beside its own. Its 147 is no camera but the screen filter GH
+// Metallica's disc has at 127, and goes back to that number.
+std::unordered_map<uint32_t, uint32_t> WtdeSideCameraNotes() {
+  constexpr uint32_t kWtdeFirst = 127, kWtdeFilter = 147, kDiscFilter = 127;
+  std::unordered_map<uint32_t, uint32_t> out{{kWtdeFilter, kDiscFilter}};
+  for (uint32_t i = 0; i < 4 * kSideShots; ++i) out[kWtdeFirst + i] = kSideCameraFirst + i;
+  return out;
+}
+
 const uint32_t kCamNote = K("gh5_camera_note"), kActorLoops = K("gh5_actor_loops");
 const uint32_t kActorLoopLists = K("gh6_actor_loops");
 
@@ -1384,7 +1394,7 @@ AnimStructs SongAnimStructs(const Bytes& scripts, const std::string& key) {
 
 // ghm_song.perf_file. structs (SongAnimStructs; GH Smash Hits): the guitar, bass and vocals members take the song's
 // own sets (pak, anim_set and the anim fields it names; the rest stays ActorLoops'), plain and _alt alike.
-// `side_notes`: SideCameraNotes.
+// `side_notes`: SideCameraNotes, WtdeSideCameraNotes.
 Bytes PerfFile(const Mid& a, const std::string& key, const std::string& dlc, const AnimStructs* structs,
                const std::unordered_map<uint32_t, uint32_t>& side_notes) {
   const auto v = a.Words(key + "_cameras_notes");
@@ -4828,7 +4838,8 @@ WtSongPak WtSongConverter::Convert(std::span<const uint8_t> pak, const WtSong& s
       result.second_pedal = (drums.data[i + 6] & 0x60) == 0x40;
     }
   };
-  Bytes out = SongPak(disc, key, name, st, song.official, false, true, false, {}, edit);
+  const auto side_notes = song.custom ? WtdeSideCameraNotes() : std::unordered_map<uint32_t, uint32_t>();
+  Bytes out = SongPak(disc, key, name, st, song.official, false, true, false, side_notes, edit);
   int added = 0;
   out = WithGlobalClips(out, name, sh.wor, added);
   out = WithoutLostClips(out, name, sh.wor, broken, result.clips, result.lost_clips);
