@@ -31,6 +31,7 @@
 #include "launcher_log.h"
 #include "rockband_import.h"
 #include "sng_file.h"
+#include "wtde_disc_songs.h"
 #include "ui/backdrop.h"
 #include "ui/board.h"
 #include "ui/gfx.h"
@@ -1167,6 +1168,7 @@ void GuitarHero::CustomSongsBoard(const ImRect& window) {
         AskConfirm(gt().songs_remove_title, gt().songs_remove_text, gt().songs_remove, [this] {
           ForgetSongGeneration();
           RemoveCloneHero(CloneHeroFolder(exe_dir_));
+          RemoveWtdeDiscSongs(exe_dir_, CloneHeroFolder(exe_dir_));
           own_.clonehero_folders.clear();
           songs_notice_.clear();
           songs_changes_.reset();
@@ -1218,6 +1220,7 @@ void GuitarHero::CustomSongsBoard(const ImRect& window) {
     Changed();
     if (all.empty()) {
       RemoveCloneHero(CloneHeroFolder(exe_dir_));
+      RemoveWtdeDiscSongs(exe_dir_, CloneHeroFolder(exe_dir_));
       songs_notice_.clear();
       songs_changes_.reset();
       ReadCloneHero();

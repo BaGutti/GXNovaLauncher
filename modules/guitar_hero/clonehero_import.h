@@ -134,6 +134,7 @@ struct CloneHeroResult {
   int songs = 0;           // in the library
   int converted = 0;       // of them, new or changed
   int left_out = 0;
+  int on_disc_numbers = 0;  // not in the library: World Tour: Definitive Edition's under the disc's own numbers
   int pending = 0;         // changed and not chosen: as they were (new ones not added), offered again at the next scan
   bool cancelled = false;  // ok and cancelled: what was converted before the cancel is kept, the rest as it was
   std::vector<std::string> missing;  // folders that are not there now: their songs stay as they were
@@ -267,6 +268,9 @@ struct CloneHeroScan {
   const CloneHeroChoice* choice = nullptr;  // none: everything that changed
   std::function<void(const CloneHeroProgress&)> progress;
   const std::atomic<bool>* cancel = nullptr;
+  // The launcher's folder: World Tour: Definitive Edition's new songs that the game's disc lists by number go under it
+  // (wtde_disc_songs.h). Empty: none does.
+  std::filesystem::path exe_dir;
 };
 CloneHeroResult ScanCloneHero(const std::vector<std::filesystem::path>& roots, const std::filesystem::path& folder,
                               const CloneHeroScan& how);
