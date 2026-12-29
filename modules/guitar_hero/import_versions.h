@@ -29,7 +29,7 @@ int ImporterVersion(SourceGame game, ImportKind kind);
 // What a kind's last change brings, for PLAY's notice (GuitarHeroTexts::in_news, in this order).
 enum class ImportNews {
   kNone, kDrill, kHair, kModSize, kStageLights, kGuestShows, kRoundCameras, kGh5Outfits, kLongHair, kEyes,
-  kScreenFilters, kCount
+  kScreenFilters, kTitleLooks, kCount
 };
 ImportNews NewsOf(SourceGame game, ImportKind kind);
 

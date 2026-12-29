@@ -364,6 +364,7 @@ class GuitarHero final : public Module {
   SourceGame characters_notice_game_ = SourceGame::kGh3;  // the source game it is about
   int characters_focus_kind_ = 0;  // the footer's hints: 0 a button, 1 a character, 2 a look, 3 a game, 4 a band
   std::string character_pack_to_enable_;  // a pack just imported: switched on once the Mods folder is read again
+  std::string title_pack_to_enable_;      // its songs' title pack (title_looks.h), likewise
 
   // The Mods tab's Import section (page_import.cpp; game::kCharacterImport): a row per source game (not GH III, Gustavo
   // 2026-12-02), its kinds ticked (all at first), Import or Import again for its ticked kinds, Choose…, Delete; Import

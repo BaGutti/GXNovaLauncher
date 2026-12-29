@@ -24,6 +24,7 @@
 #include "highway_import.h"
 #include "import_versions.h"
 #include "song_import.h"
+#include "title_looks.h"
 #include "venue_import.h"
 #include "wtde_skin.h"
 #include "xenos_tex.h"
@@ -3984,6 +3985,8 @@ ImportResult ImportCharacters(SourceGame game, const SourceFiles& files, const s
       if (result.songs > 0) WriteImportVersions(songs_work, game, std::array{ImportKind::kSongs});
       std::filesystem::create_directories(what.songs_folder);
       std::filesystem::rename(songs_work, songs_dir);
+      // Their titles as their game writes them.
+      WriteTitlePack(game, files, parent, result.songs > 0, result);
     }
     result.ok = true;
     // The highways' pictures the pack had before and this import did not write again (another language's names,

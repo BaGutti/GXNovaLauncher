@@ -170,6 +170,7 @@ struct ImportResult {
   int highways = 0;                  // the highways' pictures written (highway_import.h)
   std::vector<std::filesystem::path> highway_files;  // where
   int songs = 0;                     // the songs written (song_import.h)
+  bool title_pack_added = false;     // the songs' title pack (title_looks.h) was not there before
   std::vector<std::string> skipped;  // a look not converted and why (the log)
   std::vector<std::string> notes;    // what was done, for the log (each venue's summary)
   uint64_t bytes = 0;                // the pack's size

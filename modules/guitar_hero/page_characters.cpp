@@ -35,6 +35,7 @@
 #include "pages.h"
 #include "profile_store.h"
 #include "song_import.h"
+#include "title_looks.h"
 
 namespace launcher {
 
@@ -322,6 +323,13 @@ void GuitarHero::RemoveImportedCharacters(SourceGame game) {
                    removed = true;
                    break;
                  }
+                 const std::string titles = TitlePackFolderName(game);
+                 for (size_t i = 0; i < mod_packs_->packs.size(); ++i) {
+                   if (mod_packs_->packs[i].folder != titles) continue;
+                   RemoveModPackAt(i);
+                   removed = true;
+                   break;
+                 }
                }
                if (!removed) return;
                characters_notice_ = Formatted(gt().characters_removed, name);
@@ -452,6 +460,8 @@ void GuitarHero::PollCharacters() {
           r.with_hair, int(r.skipped.size()));
       // PLAY's notice leaves a pack that was off as it was.
       if (!import_notice_.working || import_notice_.pack_on) character_pack_to_enable_ = PackFolderName(info.game);
+      // A title pack is on from its first import; after that, as the player left it.
+      if (r.title_pack_added) title_pack_to_enable_ = TitlePackFolderName(info.game);
       if (character_import_->game != SourceGame::kGhwtde) {
         own_.import_sources[info.id] = character_import_->source;
         Changed();
@@ -486,14 +496,17 @@ void GuitarHero::PollCharacters() {
     }
   }
   // A pack just imported: switched on once the Mods folder's reading has it.
-  if (!character_pack_to_enable_.empty() && mod_packs_ && !mod_packs_scan_.valid() && !mod_pack_adding_.valid()) {
-    for (size_t i = 0; i < mod_packs_->packs.size(); ++i) {
-      ModPack& pack = mod_packs_->packs[i];
-      if (pack.folder != character_pack_to_enable_ || pack.on) continue;
-      const bool written = pack.state == ModPack::State::kReady && SetModPackOn(exe_dir_, *mod_packs_, i, true);
-      Log("characters: pack %s %s", pack.folder.c_str(), written ? "on" : "not switched on");
+  if (mod_packs_ && !mod_packs_scan_.valid() && !mod_pack_adding_.valid()) {
+    for (std::string* wanted : {&character_pack_to_enable_, &title_pack_to_enable_}) {
+      if (wanted->empty()) continue;
+      for (size_t i = 0; i < mod_packs_->packs.size(); ++i) {
+        ModPack& pack = mod_packs_->packs[i];
+        if (pack.folder != *wanted || pack.on) continue;
+        const bool written = pack.state == ModPack::State::kReady && SetModPackOn(exe_dir_, *mod_packs_, i, true);
+        Log("characters: pack %s %s", pack.folder.c_str(), written ? "on" : "not switched on");
+      }
+      wanted->clear();
     }
-    character_pack_to_enable_.clear();
   }
 }
 
