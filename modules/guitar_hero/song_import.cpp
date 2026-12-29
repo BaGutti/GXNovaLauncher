@@ -3105,6 +3105,28 @@ Bytes GuitarSingerStand(Bytes b, const std::string& dlc) {
   return b;
 }
 
+// GH Smash Hits' discs have the vocals after the voice, 40 to 115 ms in every song of the 47 that is sung. Where the
+// official import's own are not in its table they are moved earlier: Killer Queen's by what its official pack moves
+// them, the others by the middle of what the 21 songs with both need to reach the voice (left out one at a time, the
+// song left is 12 ms off in the middle case and 35 at most).
+constexpr uint32_t kLateVocalsMs = 85, kLateVocalsKillerQueenMs = 64;
+
+bool HasOfficialVocals(const OfficialSong* fix) {
+  return fix && std::any_of(fix->whole.begin(), fix->whole.end(),
+                            [](const OfficialSong::Whole& w) { return w.section == "vocals"; });
+}
+
+// Everything the singer reads moves together: the notes, their syllables, the phrases and what covers them.
+void MoveVocalsEarlier(Sections& sec, uint32_t ms) {
+  for (const char* name : {"vocals", "vocalphrase", "vocallyrics", "vocalstarpower", "vocalfreeform", "vocalsmarkers"}) {
+    Section& s = sec.at(name);
+    for (size_t i = 0; s.size && i + s.size <= s.data.size(); i += s.size) {
+      const uint32_t at = W(s.data, i);
+      gh::PutBE32(s.data, i, at > ms ? at - ms : 0);
+    }
+  }
+}
+
 // ghm_song.song_pak: the disc's song pak -> the import's b<dlc>_song.pak.xen (without the disc pak's anims).
 struct SongTexts {
   std::array<std::unordered_map<std::string, Texts>, 5> by_lang;  // kLangs' order: song key -> section names
@@ -4194,7 +4216,10 @@ SongImportResult ImportSongs(SourceGame game, const SourceFiles& files, const st
       const auto mocap_name = MocapPak(sh.ghm, key);
       const std::vector<Entry>* mocap = mocap_name ? &sh.Pak(*mocap_name) : nullptr;
       Bytes song = SongPak(disc, key, dlc, st, fix, src->star_from_expert, src->song_sets, src->rebuild_drums,
-                           camera_notes);
+                           camera_notes, [&](Sections& sec) {
+                             if (src->game != SourceGame::kGhsh || HasOfficialVocals(fix)) return;
+                             MoveVocalsEarlier(sec, key == "killerqueen" ? kLateVocalsKillerQueenMs : kLateVocalsMs);
+                           });
       if (src->global_clips) {
         int clips = 0;
         song = WithGlobalClips(song, dlc, sh.ghm, clips);
