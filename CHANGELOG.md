@@ -59,6 +59,11 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   Death, For Whom The Bell Tolls, Master of Puppets, Seek & Destroy, The Unforgiven) go to their own cameras. That game
   numbers them from 127 and ours from 128, so each cut went to the camera beside its own. And its note 147, a screen
   filter, no longer cuts to the audience's camera (King Nothing, No Leaf Clover).
+- The screen filters of GH Metallica's, Smash Hits' and Van Halen's songs (the whole picture in black and white, sepia or
+  tinted, as in Enter Sandman and King Nothing), left out before: the converter writes them as events of the song
+  (`imported_screen_filter`), each at the camera cut that puts it on, and a game that knows the event draws them. World
+  Tour: Definitive Edition's songs have them too, in the same new conversion as the band's events above. Import the songs
+  of those three games again to get them.
 - Settings > Graphics: a Ray tracing row under Ambient occlusion, for a game that sets `game::kAmbientOcclusionRays`
   (NativeXRenderer's `native_x_renderer_ao_rays`, D-next-16): off by default, 4 rays a pixel when on.
 - World Tour: Definitive Edition's songs: hundreds that were left out are converted (Guitar Hero Van Halen's, World
