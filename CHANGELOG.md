@@ -49,6 +49,9 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   loops after a clip, the loops' tempo, the hands on the guitar and the microphone stands. The discs' songs had them
   already, and only those were offered again. The next scan, and Play's notice, offer to convert the ones already there
   again: their notes only, their audio is not read. A song without those events comes out as it was.
+- World Tour: Definitive Edition's songs: the singer's face animations made with a community tool are read (Foghat's Slow
+  Ride, Cream's Sunshine of Your Love, Story of My Life, F.C.P.R.E.M.I.X. and Through the Fire and Flames in co-op).
+  Their table of keys counts from the file's start, so they were left out as unreadable.
 - Settings > Graphics: a Ray tracing row under Ambient occlusion, for a game that sets `game::kAmbientOcclusionRays`
   (NativeXRenderer's `native_x_renderer_ao_rays`, D-next-16): off by default, 4 rays a pixel when on.
 - World Tour: Definitive Edition's songs: hundreds that were left out are converted (Guitar Hero Van Halen's, World

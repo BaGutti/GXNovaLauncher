@@ -6,6 +6,7 @@
 #include <cstring>
 #include <stdexcept>
 #include <unordered_map>
+#include <utility>
 
 namespace gh {
 namespace {
@@ -125,6 +126,7 @@ std::vector<uint8_t> SkaV0To1F4(Span d, std::string* error) {
     Bytes rot;
     std::unordered_map<uint32_t, uint32_t> where;  // a key's offset in the old rotation data -> in the new
     std::vector<uint16_t> qsz;
+    std::vector<std::vector<std::pair<uint16_t, uint32_t>>> times(nb);  // each bone's keys: the time, the new offset
     size_t at = h.q0;
     for (size_t i = 0; i < nb; ++i) {
       if (at + h.qsz[i] > d.size()) throw std::runtime_error("read past the end");
@@ -133,6 +135,7 @@ std::vector<uint8_t> SkaV0To1F4(Span d, std::string* error) {
       const uint32_t first = uint32_t(rot.size());
       for (const RotKey& k : keys) {
         where[start + uint32_t(k.offset)] = uint32_t(rot.size());
+        times[i].emplace_back(k.time, uint32_t(rot.size()));
         Append16(rot, k.time);
         Append16(rot, uint16_t(k.x));
         Append16(rot, uint16_t(k.y));
@@ -209,14 +212,34 @@ std::vector<uint8_t> SkaV0To1F4(Span d, std::string* error) {
     const uint32_t list = U32(d, 0x0C);
     if (list != 0xFFFFFFFFu) {
       const uint32_t chunks = U32(d, list) / 4;
+      // A community tool's (GH III's singers in GHWT: Definitive Edition's songs) count from the file's start, not from
+      // the rotations', and every chunk names its bone's first key: those are made anew.
+      bool ours = true, from_start = true;
       for (uint32_t k = 0; k < chunks; ++k) {
         const size_t arr = list + U32(d, list + 4 * k);
         for (size_t i = 0; i < nb; ++i) {
           const uint32_t v = U32(d, arr + 4 * i);
           if (v == 0xFFFFFFFFu) continue;
-          const auto it = where.find(v);
-          if (it == where.end()) throw std::runtime_error("a chunk names no key");
-          Put32(out, size_t(int64_t(arr) + shift) + 4 * i, it->second);
+          ours = ours && where.count(v);
+          from_start = from_start && v >= h.q0 && where.count(v - h.q0);
+        }
+      }
+      if (!ours && !from_start) throw std::runtime_error("a chunk names no key");
+      for (uint32_t k = 0; k < chunks; ++k) {
+        const size_t arr = list + U32(d, list + 4 * k);
+        // Where the chunk starts (60ths): the disc's name the last key half a 60th or more before it.
+        const float start = h.duration * 60.0f * float(k) / float(chunks) - 0.5f;
+        for (size_t i = 0; i < nb; ++i) {
+          const uint32_t v = U32(d, arr + 4 * i);
+          if (v == 0xFFFFFFFFu) continue;
+          uint32_t key = where[ours ? v : v - h.q0];
+          if (!ours) {
+            for (const auto& [time, offset] : times[i]) {
+              if (float(time) > start) break;
+              key = offset;
+            }
+          }
+          Put32(out, size_t(int64_t(arr) + shift) + 4 * i, key);
         }
       }
     }
