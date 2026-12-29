@@ -71,6 +71,10 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   (`imported_screen_filter`), each at the camera cut that puts it on, and a game that knows the event draws them. World
   Tour: Definitive Edition's songs have them too, in the same new conversion as the band's events above. Import the songs
   of those three games again to get them.
+- Guitar Hero: importing the songs of GH Metallica, Van Halen, Smash Hits, 5, World Tour or Band Hero also imports,
+  from the player's own copy, the fonts its songs' titles are written with (and World Tour's picture behind them), into
+  a mod pack of their own (`imported-<game>-titles`, removed with the game's imports); a game that knows the pak shows
+  an imported song's title as its own game did. Import the songs of those six games again to get them.
 - Settings > Graphics: a Ray tracing row under Ambient occlusion, for a game that sets `game::kAmbientOcclusionRays`
   (NativeXRenderer's `native_x_renderer_ao_rays`, D-next-16): off by default, 4 rays a pixel when on.
 - World Tour: Definitive Edition's songs: hundreds that were left out are converted (Guitar Hero Van Halen's, World

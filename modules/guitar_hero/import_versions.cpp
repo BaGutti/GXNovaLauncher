@@ -74,6 +74,13 @@ constexpr Bump kBumps[] = {
     {SourceGame::kGhm, ImportKind::kSongs, 4, ImportNews::kScreenFilters},
     {SourceGame::kGhsh, ImportKind::kSongs, 3, ImportNews::kScreenFilters},
     {SourceGame::kGhvh, ImportKind::kSongs, 3, ImportNews::kScreenFilters},
+    // Each game's song title at the song's start: its fonts, from the player's disc (title_looks.h).
+    {SourceGame::kGhwt, ImportKind::kSongs, 3, ImportNews::kTitleLooks},
+    {SourceGame::kGhm, ImportKind::kSongs, 5, ImportNews::kTitleLooks},
+    {SourceGame::kGhsh, ImportKind::kSongs, 4, ImportNews::kTitleLooks},
+    {SourceGame::kGhvh, ImportKind::kSongs, 4, ImportNews::kTitleLooks},
+    {SourceGame::kGh5, ImportKind::kSongs, 3, ImportNews::kTitleLooks},
+    {SourceGame::kBh, ImportKind::kSongs, 3, ImportNews::kTitleLooks},
 };
 
 }  // namespace
