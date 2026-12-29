@@ -15,6 +15,9 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 - World Tour: Definitive Edition's songs: the singer's face animations of Bulls on Parade, Even Flow, When You Were Young
   and Monsters keep the list of the bones they move. They say 129 bones where their tables have 128, and the converter
   lost the start of that list.
+- World Tour: Definitive Edition's songs: Bulls on Parade's singer moves. The song names the archive of all the loops
+  where the list of the singer's own goes, so the game loaded none and the singer stood in the bind pose through the
+  song, an arm stretched to the microphone.
 - World Tour: Definitive Edition's songs: hundreds that were left out are converted (Guitar Hero Van Halen's, World
   Tour's downloaded ones, those with GH Metallica's drummer, and those that name their files in another way or have no
   scripts), and some no longer crash the game as they start. Their folders are found in whatever case they are written
