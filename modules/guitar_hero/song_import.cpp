@@ -1814,6 +1814,42 @@ std::vector<std::pair<uint32_t, std::vector<ClipMember>>> ClipAnims(Span scripts
   return out;
 }
 
+// The frames a clip of the later format (its `characters`: World Tour's Definitive Edition's, Warriors of Rock's) plays
+// by itself: from its first character's start to its last one's end, or to the end of the longest animation when none
+// says an end.
+struct ClipFrames {
+  int64_t start = 0, end = 0;
+};
+std::unordered_map<uint32_t, ClipFrames> OwnClipFrames(Span scripts, const std::unordered_map<uint32_t, int>& frames) {
+  std::unordered_map<uint32_t, ClipFrames> out;
+  for (const QbItem& it : Items(scripts)) {
+    if (it.type != 0x0A) continue;
+    const ValuePtr v = Decode(scripts, it);
+    const qb::Comp* characters = v ? Last(v->comps, K("characters")) : nullptr;
+    if (!characters || characters->type != 0x0C || !characters->v) continue;
+    ClipFrames clip;
+    int64_t said = 0, longest = 0;
+    bool any = false;
+    for (const ValuePtr& member : characters->v->elems) {
+      if (!member) continue;
+      const auto anim = WordOf(Last(member->comps, K("anim")));
+      if (!anim || *anim == kNone) continue;
+      const auto number = [&](const char* key) {
+        return std::max<int64_t>(0, int32_t(WordOf(Last(member->comps, K(key))).value_or(0)));
+      };
+      const int64_t start = number("startframe");
+      clip.start = any ? std::min(clip.start, start) : start;
+      said = std::max(said, number("endframe"));
+      if (const auto f = frames.find(*anim); f != frames.end()) longest = std::max<int64_t>(longest, f->second);
+      any = true;
+    }
+    if (!any) continue;
+    clip.end = said ? said : longest;
+    out[it.key] = clip;
+  }
+  return out;
+}
+
 // build_mocap_test.drummer_anims.
 std::set<uint32_t> DrummerAnims(Span scripts) {
   std::set<uint32_t> out;
@@ -2163,6 +2199,7 @@ Bytes ScripteventsWithClips(const std::vector<Entry>& song, const std::string& d
       if (m.type == 0x0D && m.anim != kNone) v.emplace_back(m.member, m.anim);
     clip_members[clip] = std::move(v);  // the last struct of a name with anims
   }
+  const auto own_frames = OwnClipFrames(*scripts, frames);
   auto scr_of = [](const ValuePtr& ev) { return WordOf(First(ev->comps, kScr)); };
   auto time_of = [](const ValuePtr& ev) { return WordOf(First(ev->comps, kTime)); };
   std::vector<ValuePtr> out, loops;
@@ -2262,7 +2299,10 @@ Bytes ScripteventsWithClips(const std::vector<Entry>& song, const std::string& d
       const auto& pp = pc->v->comps;
       const uint32_t clip = WordOf(Last(pp, K("clip"))).value_or(0);
       const qb::Comp* sf = Last(pp, K("startframe"));
-      const int64_t startframe = sf ? int64_t(int32_t(sf->v->word)) : 0;
+      const auto own = own_frames.find(clip);
+      const int64_t startframe = sf                        ? int64_t(int32_t(sf->v->word))
+                                 : own != own_frames.end() ? own->second.start
+                                                           : 0;
       const auto mit = clip_members.find(clip);
       static const std::vector<std::pair<uint32_t, uint32_t>> kNoMembers;
       const auto& members = mit != clip_members.end() ? mit->second : kNoMembers;
@@ -2278,6 +2318,7 @@ Bytes ScripteventsWithClips(const std::vector<Entry>& song, const std::string& d
           endframe = any ? std::max(endframe, x) : x;
           any = true;
         }
+        if (!any && own != own_frames.end()) endframe = own->second.end;
       }
       if (startframe < 0 || endframe < 0) throw Failure("a clip's frames out of range");
       const uint32_t time = time_of(ev).value_or(0);
