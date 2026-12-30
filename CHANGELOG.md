@@ -5,6 +5,9 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 
 ## Unreleased
 
+- Guitar Hero, GHWT: Definitive Edition's songs: a song whose band has one of the game's loops that comes without cameras
+  (Can You Feel My Heart, My Favourite Game) never got past the loading screen. The member gets another loop. Such a
+  song gets it when it is converted again.
 - Guitar Hero: a song that names no section (some of GHWT: Definitive Edition's, some of Clone Hero's) is one section with
   the song's title. The game showed "MARKER TEXT ERROR" where such a song was failed. A song already converted gets it when
   it is converted again.
