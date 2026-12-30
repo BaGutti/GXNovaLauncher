@@ -5044,13 +5044,16 @@ WtSongConverter::~WtSongConverter() = default;
 namespace {
 
 // The entry of the community song's own file `file` ("<key>.mid.qb"): under Activision's name (songs\<file>), else
-// without the folder, else with that name in the entry's other field. Null when there is none.
+// without the folder, else with that name in the entry's other field, else under another folder: that field then has the
+// name alone ("<key>"). Null when there is none.
 Entry* OwnFile(std::vector<Entry>& disc, const std::string& file) {
-  const uint32_t full = K("songs\\" + file), bare = K(file);
+  const uint32_t full = K("songs\\" + file), bare = K(file), name = K(file.substr(0, file.find('.')));
   for (Entry& e : disc)
-    if (e.full == full) return &e;
+    if (e.kind == kQb && e.full == full) return &e;
   for (Entry& e : disc)
     if (e.kind == kQb && (e.full == bare || e.name == full)) return &e;
+  for (Entry& e : disc)
+    if (e.kind == kQb && e.name == name) return &e;
   return nullptr;
 }
 
@@ -5058,8 +5061,10 @@ Entry* OwnFile(std::vector<Entry>& disc, const std::string& file) {
 // a script file is not read empty.
 void WithOwnFiles(std::vector<Entry>& disc, const std::string& key) {
   const std::string mid = key + ".mid.qb", scripts = key + "_song_scripts.qb";
-  if (Entry* e = OwnFile(disc, mid)) e->full = K("songs\\" + mid);
-  const uint32_t full = K("songs\\" + scripts);
+  const uint32_t notes = K("songs\\" + mid), full = K("songs\\" + scripts);
+  // A compiler leaves a file of another kind beside each one, in some songs under the same name.
+  std::erase_if(disc, [&](const Entry& e) { return e.kind != kQb && (e.full == notes || e.full == full); });
+  if (Entry* e = OwnFile(disc, mid)) e->full = notes;
   if (Entry* e = OwnFile(disc, scripts)) {
     e->full = full;
   } else {
