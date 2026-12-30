@@ -69,8 +69,9 @@ constexpr int kRockBandVersion = 2;  // 2: Rock Band's own face animation
 // 2: songs left out or crashing the game as they start. 3: the band's events the converter left out (song_import.cpp,
 // band_kinds: back to their loops, the loops' tempo, the hands, the mic stand), which came with the discs' songs.
 // Also the singer's face animations of a community tool (ska_v0.cpp), the songs' screen filters and the round stage's
-// cameras (song_import.cpp, CameraNotes).
-constexpr int kWtdeVersion = 3;
+// cameras (song_import.cpp, CameraNotes). 4: the hands of captures made on another game's mic stand, the ends of clips,
+// the loops the game lacks and those held for minutes.
+constexpr int kWtdeVersion = 4;
 constexpr int kWtdeMeasureVersion = 1;
 // A change in how a song's audio is measured (its length, loudness and limiter): the next scan offers to read every
 // song's audio again. 1: BS.1770 over the whole song and a limiter (converter 8).
