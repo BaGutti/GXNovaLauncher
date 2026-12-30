@@ -3,6 +3,16 @@
 GXNova Launcher's versions (`include/launcher_version.h`), newest first. Each game shows its own version beside it.
 Versions up to 3.46.0 were released as RecompLauncher. The paths in older entries are of the tree as it was then.
 
+## Unreleased
+
+- Guitar Hero: the screen filters of GH Metallica's, Smash Hits' and Van Halen's songs (the whole picture in black and
+  white, sepia or tinted, as in Enter Sandman and King Nothing), left out before: the converter writes them as events of
+  the song (`imported_screen_filter`), each at the camera cut that puts it on, and a game that knows the event draws
+  them. World Tour: Definitive Edition's songs have them too. Import the songs of those three games again to get them;
+  the next scan offers to convert World Tour: Definitive Edition's.
+- World Tour: Definitive Edition's songs: the cuts to the cameras of GH Metallica's round stage go to their own cameras.
+  That game numbers them from 127 and ours from 128, so each cut went to the camera beside its own.
+
 ## 4.5.0
 
 - Play looks for missing files of the game first (a folder copied by hand, a tool that extracted part of it): a window

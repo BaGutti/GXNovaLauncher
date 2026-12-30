@@ -50,6 +50,10 @@ constexpr Bump kBumps[] = {
     {SourceGame::kGhvh, ImportKind::kSongs, 2, ImportNews::kGuestShows},
     {SourceGame::kGh5, ImportKind::kSongs, 2, ImportNews::kGuestShows},
     {SourceGame::kBh, ImportKind::kSongs, 2, ImportNews::kGuestShows},
+    // The songs' screen filters (black and white, sepia, tints), left out before: the three games that have them.
+    {SourceGame::kGhm, ImportKind::kSongs, 4, ImportNews::kScreenFilters},
+    {SourceGame::kGhsh, ImportKind::kSongs, 3, ImportNews::kScreenFilters},
+    {SourceGame::kGhvh, ImportKind::kSongs, 3, ImportNews::kScreenFilters},
 };
 
 }  // namespace

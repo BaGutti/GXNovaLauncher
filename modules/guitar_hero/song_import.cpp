@@ -1299,6 +1299,48 @@ std::unordered_map<uint32_t, uint32_t> SideCameraNotes(const QbGlobals& disc) {
   return out;
 }
 
+// The same cameras in the songs of World Tour: Definitive Edition, by its own map: 127 to 146 in the order of our notes,
+// which start one later, so each cut went to the camera beside its own. Its 147 is no camera but the screen filter GH
+// Metallica's disc has at 127, and goes back to that number.
+std::unordered_map<uint32_t, uint32_t> WtdeSideCameraNotes() {
+  constexpr uint32_t kWtdeFirst = 127, kWtdeFilter = 147, kDiscFilter = 127;
+  std::unordered_map<uint32_t, uint32_t> out{{kWtdeFilter, kDiscFilter}};
+  for (uint32_t i = 0; i < 4 * kSideShots; ++i) out[kWtdeFirst + i] = kSideCameraFirst + i;
+  return out;
+}
+
+// The screen filters of GH Metallica's, Smash Hits' and Van Halen's songs (black and white, sepia, tints): notes of the
+// camera track (81 to 88 and 110 to 127) that name a filter by the game's own map, CameraCuts_NoteMapping. The next cut
+// puts it on, and it stays until another or `default`. The same note is another filter in Van Halen's game.
+constexpr uint32_t kSetScreenFilter = 0x14844736;  // the script those notes call, with the filter in `effect`
+std::unordered_map<uint32_t, uint32_t> ScreenFilterNotes(const QbGlobals& disc) {
+  std::unordered_map<uint32_t, uint32_t> out;
+  const ValuePtr map = disc.FirstData(K("CameraCuts_NoteMapping"));
+  for (const ValuePtr& e : map ? map->elems : std::vector<ValuePtr>()) {
+    if (!e || e->ref || WordOf(Last(e->comps, K("scr"))) != kSetScreenFilter) continue;
+    const auto note = WordOf(Last(e->comps, K("MidiNote")));
+    const qb::Comp* p = Last(e->comps, K("params"));
+    const auto filter = p && p->v && !p->v->ref ? WordOf(Last(p->v->comps, K("effect"))) : std::nullopt;
+    if (note && filter) out[*note] = *filter;
+  }
+  return out;
+}
+// World Tour: Definitive Edition's: GH Metallica's map (its 147 is the disc's 127, WtdeSideCameraNotes).
+std::unordered_map<uint32_t, uint32_t> WtdeScreenFilterNotes() {
+  return {{81, 0x156A0EB0},  {82, 0x4F474172},  {83, 0x93454D95},  {84, 0x3E1E8DFC},  {85, 0xD9AF33FE},
+          {86, 0xDC2B84D6},  {87, 0x2C363A16},  {88, 0xBDF51854},  {110, K("default")}, {111, 0xE3D194CD},
+          {112, 0x98B32091}, {113, K("vignette")}, {114, 0xA35589A9}, {115, 0x9048CC2B}, {116, 0x512C7CBC},
+          {117, K("yellow")}, {118, K("green")}, {119, 0x57A2AC4B}, {120, 0xDF6B7D51}, {121, 0x04BEFF62},
+          {122, 0x2BF027B8}, {123, 0x12B0EAC6}, {124, 0x9BE5DE04}, {126, 0x16573599}, {127, 0xECE2EE92}};
+}
+
+// What a source's camera notes mean, by note: ours for its round stage's cameras (SideCameraNotes) and its screen
+// filters, with the game whose filters they are ("" for none).
+struct CameraNotes {
+  std::unordered_map<uint32_t, uint32_t> side, filters;
+  std::string look;
+};
+
 const uint32_t kCamNote = K("gh5_camera_note"), kActorLoops = K("gh5_actor_loops");
 const uint32_t kActorLoopLists = K("gh6_actor_loops");
 
@@ -1372,18 +1414,45 @@ AnimStructs SongAnimStructs(const Bytes& scripts, const std::string& key) {
   return out;
 }
 
-// ghm_song.perf_file. structs (SongAnimStructs; GH Smash Hits): the guitar, bass and vocals members take the song's
-// own sets (pak, anim_set and the anim fields it names; the rest stays ActorLoops'), plain and _alt alike.
-// `side_notes`: SideCameraNotes.
-Bytes PerfFile(const Mid& a, const std::string& key, const std::string& dlc, const AnimStructs* structs,
-               const std::unordered_map<uint32_t, uint32_t>& side_notes) {
+// The song's camera notes, its round stage's cameras as ours.
+std::vector<Cam> SongCameraNotes(const Mid& a, const std::string& key, const CameraNotes& map) {
   const auto v = a.Words(key + "_cameras_notes");
   std::vector<Cam> notes;
   for (size_t i = 0; i + 1 < v.size(); i += 2) notes.push_back({v[i], v[i + 1] & 0xFFFF, (v[i + 1] >> 16) & 0xFF});
   if (v.size() % 2) throw Failure("a camera notes array of an odd length");
   for (Cam& c : notes)
-    if (const auto it = side_notes.find(c.note); it != side_notes.end()) c.note = it->second;
-  const std::vector<Cam> cuts = Autocut(notes);
+    if (const auto it = map.side.find(c.note); it != map.side.end()) c.note = it->second;
+  return notes;
+}
+
+ValuePtr EventV(uint32_t time, uint32_t scr, ValuePtr params);  // below
+
+// The song's screen filters as script events of ours (imported_screen_filter), each at the cut that puts it on: the first
+// at or after its note, or the cut a game frame before it, as the games read the filter a frame after the cut. Of several
+// before one cut the last counts, and one that is on already is left out (Smash Hits' songs say `default` at each cut).
+std::vector<ValuePtr> ScreenFilterEvents(std::vector<Cam> notes, const std::vector<Cam>& cuts, const CameraNotes& map) {
+  constexpr uint32_t kGameFrameMs = 16;
+  std::vector<ValuePtr> out;
+  if (map.look.empty()) return out;
+  std::erase_if(notes, [&](const Cam& c) { return !map.filters.count(c.note); });
+  std::stable_sort(notes.begin(), notes.end(), [](const Cam& a, const Cam& b) { return a.t < b.t; });
+  uint32_t now = K("default");
+  size_t i = 0;
+  for (const Cam& cut : cuts) {
+    uint32_t next = now;
+    for (; i < notes.size() && FrameMs(notes[i].t - std::min(notes[i].t, kGameFrameMs)) <= int64_t(cut.t); ++i)
+      next = map.filters.at(notes[i].note);
+    if (next == now) continue;
+    now = next;
+    out.push_back(EventV(cut.t, K("imported_screen_filter"),
+                         StructV({C(0x0D, K("look"), WordV(K(map.look))), C(0x0D, K("filter"), WordV(now))})));
+  }
+  return out;
+}
+
+// ghm_song.perf_file. structs (SongAnimStructs; GH Smash Hits): the guitar, bass and vocals members take the song's
+// own sets (pak, anim_set and the anim fields it names; the rest stays ActorLoops'), plain and _alt alike.
+Bytes PerfFile(const std::string& dlc, const AnimStructs* structs, const std::vector<Cam>& cuts) {
   Bytes out;
   for (uint32_t x : {0x40A001A3u, K(dlc), 6u, K("perf"), 0x0930B9AEu, 0x6Cu, 0u}) A32(out, x);
   A32(out, K("autocutcameras"));
@@ -3016,8 +3085,7 @@ struct SongTexts {
 // own loop sets, and the drummer's animation layer made again where the disc's is incomplete (RebuiltDrumLayer).
 Bytes SongPak(const std::vector<Entry>& disc, const std::string& key, const std::string& dlc, const SongTexts& st,
               const OfficialSong* fix, bool star_from_expert, bool song_sets, bool rebuild_drums,
-              const std::unordered_map<uint32_t, uint32_t>& side_notes,
-              const std::function<void(Sections&)>& edit = {}) {
+              const CameraNotes& camera_notes, const std::function<void(Sections&)>& edit = {}) {
   const Bytes* m = FileOf(disc, K("songs\\" + key + ".mid.qb"));
   if (!m) throw Failure("the disc's songs\\" + key + ".mid.qb not found");
   const Mid a(*m);
@@ -3050,10 +3118,12 @@ Bytes SongPak(const std::vector<Entry>& disc, const std::string& key, const std:
   }
   entries.push_back(MakeEntry(kQb, K("songs\\" + dlc + "_song_scripts.qb"), K(dlc + "_song_scripts"),
                               SongScripts(*scripts, key, dlc)));
-  entries.push_back(MakeEntry(kQb, K("songs\\" + dlc + ".perf.xml.qb"), kd, PerfXml(dlc)));
+  const std::vector<Cam> cameras = SongCameraNotes(a, key, camera_notes), cuts = Autocut(cameras);
+  entries.push_back(MakeEntry(kQb, K("songs\\" + dlc + ".perf.xml.qb"), kd,
+                              PerfXml(dlc, ScreenFilterEvents(cameras, cuts, camera_notes))));
   const AnimStructs structs = song_sets ? SongAnimStructs(*scripts, key) : AnimStructs{};
   entries.push_back(MakeEntry(kPerf, K("songs/" + dlc + ".perf"), kd,
-                              PerfFile(a, key, dlc, song_sets ? &structs : nullptr, side_notes)));
+                              PerfFile(dlc, song_sets ? &structs : nullptr, cuts)));
   return ghqb::WritePak(entries);
 }
 
@@ -3179,6 +3249,8 @@ struct SongSource {
   bool renamed = false;
   // Guitar Hero World Tour's: its animations are .ska version 0 (SkaV0ToCurrent).
   bool ska_v0 = false;
+  // The game's own screen filters (CameraNotes::look): those of its three games that have them.
+  const char* filters = nullptr;
 };
 const OfficialTable& NoOfficialTable() {
   static const OfficialTable t;
@@ -3186,11 +3258,12 @@ const OfficialTable& NoOfficialTable() {
 }
 const SongSource kSongSources[] = {
     {SourceGame::kGhm, kGhmSongs, kGhmLoopAnimPaks, kGhmLoopNames, "imported-songs-ghm", 2108070, "gh4_1_songlist",
-     false, true, true, &GhmOfficialTable},
+     false, true, true, &GhmOfficialTable, false, true, false, false, false, "ghm"},
     {SourceGame::kGhvh, kGhvhSongs, kGhvhLoopAnimPaks, kGhvhLoopNames, "imported-songs-ghvh", 2108071,
-     "gh4_3_songlist", true, true, false, &GhvhOfficialTable},
+     "gh4_3_songlist", true, true, false, &GhvhOfficialTable, false, true, false, false, false,
+     "ghvh"},
     {SourceGame::kGhsh, kGhshSongs, {}, {}, "imported-songs-ghsh", 2108072, "gh4_2_songlist", false, true, false,
-     &GhshOfficialTable, true, false, true},
+     &GhshOfficialTable, true, false, true, false, false, "ghsh"},
     {SourceGame::kGh5, kGh5Songs, {}, {}, "imported-songs-gh5", 2108073, "gh5_0_songlist", false, false, false,
      &NoOfficialTable, false, false, false, true},
     {SourceGame::kBh, kBhSongs, {}, {}, "imported-songs-bh", 2108074, "gh5_1_songlist", false, false, false,
@@ -4052,7 +4125,11 @@ SongImportResult ImportSongs(SourceGame game, const SourceFiles& files, const st
 
   std::error_code ec;
   std::filesystem::create_directories(out_dir, ec);
-  const auto side_notes = SideCameraNotes(sh.ghm);
+  CameraNotes camera_notes{SideCameraNotes(sh.ghm), {}, ""};
+  if (src->filters) {
+    camera_notes.filters = ScreenFilterNotes(sh.ghm);
+    camera_notes.look = src->filters;
+  }
   GameLoops loops(sh, SongFolderName(game).substr(std::string_view("imported-songs-").size()), wor_data, out_dir);
   std::vector<const GhmSong*> songs;
   for (const GhmSong& s : src->songs)
@@ -4100,7 +4177,7 @@ SongImportResult ImportSongs(SourceGame game, const SourceFiles& files, const st
       const auto mocap_name = MocapPak(sh.ghm, key);
       const std::vector<Entry>* mocap = mocap_name ? &sh.Pak(*mocap_name) : nullptr;
       Bytes song = SongPak(disc, key, dlc, st, fix, src->star_from_expert, src->song_sets, src->rebuild_drums,
-                           side_notes);
+                           camera_notes);
       if (src->global_clips) {
         int clips = 0;
         song = WithGlobalClips(song, dlc, sh.ghm, clips);
@@ -4769,7 +4846,9 @@ WtSongPak WtSongConverter::Convert(std::span<const uint8_t> pak, const WtSong& s
       result.second_pedal = (drums.data[i + 6] & 0x60) == 0x40;
     }
   };
-  Bytes out = SongPak(disc, key, name, st, song.official, false, true, false, {}, edit);
+  const CameraNotes camera_notes =
+      song.custom ? CameraNotes{WtdeSideCameraNotes(), WtdeScreenFilterNotes(), "wtde"} : CameraNotes{};
+  Bytes out = SongPak(disc, key, name, st, song.official, false, true, false, camera_notes, edit);
   int added = 0;
   out = WithGlobalClips(out, name, sh.wor, added);
   out = WithoutLostClips(out, name, sh.wor, broken, result.clips, result.lost_clips);
