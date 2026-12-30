@@ -2563,6 +2563,7 @@ void MakeWtde(Work& w, const fs::path& charts, WtdeTools& tools, bool analyze) {
     if (c.double_kick) b.Add("double_kick", "1");
   }
   if (LowerAscii(song.Info("singer")) == "female") b.Add("singer", "female");
+  if (c.singer_hidden) b.Add("singer_hidden", "1");  // the game gives this singer no guitar, which would show them
   b.Add("rate", std::to_string(rate));
   b.Add("frames", std::to_string(frames));
   b.Add("volume_db", volume);

@@ -4852,6 +4852,7 @@ WtSongPak WtSongConverter::Convert(std::span<const uint8_t> pak, const WtSong& s
     result.other_loops = lists.replaced;
     if (lists.kept + lists.replaced) PerfWithLists(made, name, lists);
     if (lists.singer_hidden) SingerShotsToGuitarist(made);
+    result.singer_hidden = lists.singer_hidden;
     merged.pak = ghqb::WritePak(made);
     // What it brings of its own, for the show of a song that brings none.
     for (const char* track : {"anim", "drums", "crowd", "lightshow"}) result.tracks[track] = {};

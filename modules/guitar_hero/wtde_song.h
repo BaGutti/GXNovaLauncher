@@ -70,6 +70,7 @@ struct WtdeChart {
   bool double_kick = false;
   uint32_t last_ms = 0;      // its last note's end
   bool own_show = false;     // the song brings its show
+  bool singer_hidden = false;  // WtSongPak's
   int anims = 0, lost_anims = 0, clips = 0, lost_clips = 0;
   int loops = 0, other_loops = 0;
   size_t notes_cut = 0;      // CapNotes
