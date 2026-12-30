@@ -131,6 +131,9 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   game has no such word, and the bassist's hands stayed where the clip before had them.
 - Guitar Hero, GHWT: Definitive Edition's songs: a guitarist's capture played on the drummer keeps the drummer's hands
   within reach and the stick in the left one. The arms were stretched to one side and the stick floated away from them.
+- Guitar Hero, GHWT: Definitive Edition's songs: a singer the song keeps under the stage, because its guitarist sings,
+  stays there. The conversion put one of the game's own loops in place of the song's, and the singer stood inside the
+  guitarist. The shots of the singer show the guitarist in these songs. The songs are offered to be converted again.
 
 ## 4.5.0
 
