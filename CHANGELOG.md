@@ -7,6 +7,8 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 
 - World Tour: Definitive Edition's characters: the eyes of those with a cube map of their own (Guitar Hero 5's outfits,
   Warriors of Rock's Midori) are no longer white. DLC > Import offers to import them again. A game changes nothing.
+- World Tour: Definitive Edition's characters: long hair whose locks follow the face's bones was compared with itself and
+  its character taken for bald (Axel Steel, Casey Lynch, Clive Winston). DLC > Import offers to import them again.
 - World Tour: Definitive Edition's characters: a normal map darker than usual was taken for the hair's color, and the hair
   was not found (Izzy Sparks's Sideshow).
 - World Tour: Definitive Edition's characters: more of their hair moves. A ponytail that falls close behind the neck was

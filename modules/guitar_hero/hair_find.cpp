@@ -292,6 +292,30 @@ FoundHair FindHair(Span skin, const Skeleton& s, const std::function<Image(uint3
     }
   }
 
+  // How much of the middle of the face each island holds: of 12 lines from the neck's bone up to the eyes' height, each
+  // straight ahead, those that cross it (a bit a line).
+  constexpr int kLines = 12;
+  std::map<uint32_t, uint32_t> crossed;
+  for (size_t mi = 0; mi < meshes.size(); ++mi) {
+    const Mesh& m = meshes[mi];
+    for (size_t t = 0; t < m.tri.size(); t += 3) {
+      const V3 &a = m.pos[m.tri[t]], &b = m.pos[m.tri[t + 1]], &c = m.pos[m.tri[t + 2]];
+      const double flat = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+      if (std::fabs(flat) < 1e-12) continue;
+      for (int l = 0; l < kLines; ++l) {
+        const double x = eye[0] + 0.002, y = neck[1] + (eye[1] - neck[1]) * (l + 0.5) / kLines;
+        const double u = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / flat;
+        const double w = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / flat;
+        if (u < 0 || w < 0 || u + w > 1) continue;
+        if (a[2] + u * (b[2] - a[2]) + w * (c[2] - a[2]) > neck[2]) crossed[find(first_vertex[mi] + m.tri[t])] |= 1u << l;
+      }
+    }
+  }
+  const auto holds_middle = [&](uint32_t island) {
+    const auto it = crossed.find(island);
+    return it != crossed.end() && std::popcount(it->second) * 4 >= kLines;
+  };
+
   const double height = std::max(top - neck[1], 0.05);  // the head's
   std::vector<uint8_t> crown(tris.size()), skin_of(tris.size());
   size_t crowns = 0, skins = 0;
@@ -329,23 +353,42 @@ FoundHair FindHair(Span skin, const Skeleton& s, const std::function<Image(uint3
     }
   }
   const V3 hair_color = MedianColor(tris, crown);
-  const V3 skin_color = skins >= 6 ? MedianColor(tris, skin_of) : V3{999, 0, 0};
+  V3 skin_color = skins >= 6 ? MedianColor(tris, skin_of) : V3{999, 0, 0};
+  // Before it is called bald: long hair weighted to the face's bones can have more of the "face" than of the crown, and
+  // was compared with itself (Casey Lynch's). The skin is then what holds the middle of the face, and a mesh with some
+  // of the crown and nothing of that middle is the hair's.
+  if (Distance(hair_color, skin_color) < 18) {
+    std::vector<uint8_t> holds(meshes.size()), face_of(tris.size());
+    size_t faces = 0;
+    for (const Triangle& t : tris) holds[t.mesh] |= uint8_t(holds_middle(t.island));
+    for (size_t i = 0; i < tris.size(); ++i) {
+      face_of[i] = skin_of[i] && holds_middle(tris[i].island);
+      faces += face_of[i];
+    }
+    const V3 face_color = faces >= 6 ? MedianColor(tris, face_of) : skin_color;
+    if (Distance(hair_color, face_color) >= 18) {
+      skin_color = face_color;
+      for (Triangle& t : tris) {
+        if (holds[t.mesh] || of_crown[t.mesh] < 6) continue;
+        of_skin[t.mesh] = 0;
+        t.head += t.face;
+        t.face = 0;
+      }
+    }
+  }
   if (Distance(hair_color, skin_color) < 18) {
     out.report = "the crown is the skin's color: bald";
     return out;
   }
 
   // The islands: how much of each is of the hair's color, hangs from the head and from the face's bones, how high
-  // it reaches, and how much of the middle of the face it holds: of 12 lines from the neck's bone up to the eyes' height, each
-  // straight ahead, those that cross it. One that a quarter of them cross is the face's or the neck's skin (or a mask, a
-  // beard), whatever its color: hair falls at the sides. A bald head and a yellow one were taken for hair without this.
+  // it reaches. One that holds the middle of the face, a quarter of its lines, is the face's or the neck's skin (or a mask,
+  // a beard), whatever its color: hair falls at the sides. A bald head and a yellow one were taken for hair without this.
   struct Island {
     double area = 0, like = 0, head = 0, face = 0, high = -1e9;
-    uint32_t crossed = 0;  // a bit a line
     bool fits = false, hair = false;
   };
   std::map<uint32_t, Island> islands;
-  constexpr int kLines = 12;
   for (size_t i = 0; i < tris.size(); ++i) {
     const Triangle& t = tris[i];
     Island& s2 = islands[t.island];
@@ -363,15 +406,6 @@ FoundHair FindHair(Span skin, const Skeleton& s, const std::function<Image(uint3
       for (const V3* p : {&a, &b, &c}) {
         s2.high = std::max(s2.high, (*p)[1]);
       }
-      const double flat = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
-      if (std::fabs(flat) < 1e-12) continue;
-      for (int l = 0; l < kLines; ++l) {
-        const double x = eye[0] + 0.002, y = neck[1] + (eye[1] - neck[1]) * (l + 0.5) / kLines;
-        const double u = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / flat;
-        const double w = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / flat;
-        if (u < 0 || w < 0 || u + w > 1) continue;
-        if (a[2] + u * (b[2] - a[2]) + w * (c[2] - a[2]) > neck[2]) s2.crossed |= 1u << l;
-      }
     }
   }
   std::vector<uint32_t> next;
@@ -379,7 +413,7 @@ FoundHair FindHair(Span skin, const Skeleton& s, const std::function<Image(uint3
   for (auto& [id, i] : islands) {
     const double area = std::max(i.area, 1e-12);
     i.fits = i.like / area > 0.6 && i.face / area < 0.25;
-    if (i.fits && std::popcount(i.crossed) * 4 >= kLines) {
+    if (i.fits && holds_middle(id)) {
       i.fits = false;
       bald = true;
     }
@@ -396,7 +430,7 @@ FoundHair FindHair(Span skin, const Skeleton& s, const std::function<Image(uint3
   }
   for (auto& [id, i] : islands) {
     const double area = std::max(i.area, 1e-12);
-    const bool holds_face = i.face / area >= 0.25 || std::popcount(i.crossed) * 4 >= kLines;
+    const bool holds_face = i.face / area >= 0.25 || holds_middle(id);
     if (i.fits || holds_face || !hair_meshes.contains(mesh_of.at(id))) continue;
     i.fits = true;
     i.hair = i.high > eye[1] && i.head / area > 0.15;

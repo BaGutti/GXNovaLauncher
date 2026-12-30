@@ -36,6 +36,8 @@ constexpr Bump kBumps[] = {
     {SourceGame::kGhwtde, ImportKind::kCharacters, 4, ImportNews::kEyes},
     // 5: ponytails close behind the neck, hair on bones of its own and ribbons in the hair move too (hair_find.h).
     {SourceGame::kGhwtde, ImportKind::kCharacters, 5, ImportNews::kLongHair},
+    // 6: long hair with locks on the face's bones, or with a darkened normal map, was taken for a bald head (hair_find.h).
+    {SourceGame::kGhwtde, ImportKind::kCharacters, 6, ImportNews::kLongHair},
     // The 20 outfits Warriors of Rock has too, as they looked in GH5: they were left out.
     {SourceGame::kGh5, ImportKind::kCharacters, 2, ImportNews::kGh5Outfits},
     // The stage's spotlights and the band's shadows, which the venues of World Tour's era were imported without (2); the
