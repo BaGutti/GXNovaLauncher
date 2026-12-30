@@ -2991,7 +2991,8 @@ std::vector<PlaylistSong> PlaylistSongsOf(const std::vector<const Block*>& block
   std::vector<PlaylistSong> songs;
   songs.reserve(blocks.size());
   for (const Block* b : blocks) {
-    songs.push_back({PathOf(FolderOf(*b)), b->Get("source") == "rockband", b->Get("playlist_tag"), b->Get("sub_playlist")});
+    songs.push_back({PathOf(FolderOf(*b)), b->Get("source") == "rockband", b->Get("playlist_tag"), b->Get("sub_playlist"),
+                     b->Get("title")});
   }
   return songs;
 }

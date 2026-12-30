@@ -19,6 +19,10 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   kept the pages from answering anything else. A game that sets neither sees no change.
 - On Linux the texts no longer speak of Windows (its default device, its volume, its language, its Explorer), and
   Upscaling does not offer FSR 3.1 and DLSS, which NativeXRenderer does not have there.
+- Guitar Hero, Custom > Songs: a folder that only wraps one song is no playlist any more. Many downloads unpack as a
+  folder inside another of the same name (`whatsup\whatsup`, `Radiohead - Creep\Creep`), and each such song stood alone
+  under a heading of its own. It is now in the playlist above, with its other versions. A playlist with one song that has
+  another name stays. The list is made again the next time the songs are scanned.
 
 ## 4.5.0
 
