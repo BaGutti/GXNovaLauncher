@@ -9,6 +9,8 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   behind his back and the sticks were left in the air. The songs are offered to be converted again. A game changes nothing.
 - Guitar Hero, GHWT: Definitive Edition's songs: a clip that holds a hand to the "bass" holds it to the instrument. The
   game has no such word, and the bassist's hands stayed where the clip before had them.
+- Guitar Hero, GHWT: Definitive Edition's songs: a guitarist's capture played on the drummer keeps the drummer's hands
+  within reach and the stick in the left one. The arms were stretched to one side and the stick floated away from them.
 
 ## 4.5.0
 
