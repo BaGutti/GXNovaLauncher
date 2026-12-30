@@ -5,6 +5,9 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 
 ## Unreleased
 
+- Guitar Hero: a song that names no section (some of GHWT: Definitive Edition's, some of Clone Hero's) is one section with
+  the song's title. The game showed "MARKER TEXT ERROR" where such a song was failed. A song already converted gets it when
+  it is converted again.
 - **Linux.** The launcher builds and runs on Linux as one program, without `gxnova.dll`. The pages and services are the
   same files; `src/posix/` has the part of Win32 they use (its `windows.h` is among the include directories only outside
   Windows), and SDL's GPU API, stb_image and libcurl take the place of Direct3D 11, WIC and WinHTTP. A game includes

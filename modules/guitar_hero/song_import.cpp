@@ -4885,6 +4885,11 @@ WtSongPak WtSongConverter::Convert(std::span<const uint8_t> pak, const WtSong& s
       for (int l = 0; l < 5; ++l) names[l].Set(k, impl_->labels[it->second][size_t(l)]);
     }
   }
+  // Without a name every marker is left out (below): the whole song is one section (NameWholeSong).
+  const U16 whole_song = song.custom && names[0].list.empty() ? Strip(song.title) : U16();
+  if (!whole_song.empty()) {
+    for (Texts& t : names) t.Set(QsKey(whole_song), whole_song);
+  }
   for (int l = 0; l < 5; ++l)
     if (!names[l].list.empty()) st.by_lang[l][key] = names[l];
 
@@ -4927,6 +4932,10 @@ WtSongPak WtSongConverter::Convert(std::span<const uint8_t> pak, const WtSong& s
         if (W(marks.data, i + 4)) named.insert(named.end(), marks.data.begin() + i, marks.data.begin() + i + 8);
       }
       marks.data = std::move(named);
+      if (marks.data.empty() && !whole_song.empty()) {
+        A32(marks.data, 0);
+        A32(marks.data, CustomMarkerKey(whole_song));
+      }
       marks.n = uint32_t(marks.data.size() / 8);
     }
     for (const auto& [section, s] : sec) result.counts[section] = s.n;
@@ -4985,7 +4994,7 @@ WtSongPak WtSongConverter::Convert(std::span<const uint8_t> pak, const WtSong& s
       }
     }
     const Bytes& marks = result.sections["guitarmarkers"].data;
-    for (size_t i = 0; i + 8 <= marks.size(); i += 8) {
+    for (size_t i = 0; whole_song.empty() && i + 8 <= marks.size(); i += 8) {
       if (const U16* t = texts.Get(W(marks, i + 4))) result.section_names.emplace_back(W(marks, i), PlainSection(*t));
     }
   }
@@ -5021,6 +5030,16 @@ CustomSection EmptySection(const std::string& name) {
 std::vector<uint8_t> SongBankKey(std::string_view name) { return FsbKey(name); }
 
 uint32_t CustomMarkerKey(const std::u16string& name) { return QsKey(SectionName(name)); }
+
+void NameWholeSong(CustomSong& song, const std::u16string& title) {
+  const U16 name = Strip(title);
+  if (!song.section_names.empty() || name.empty()) return;
+  CustomSection marker = EmptySection("guitarmarkers");
+  A32(marker.data, 0);
+  A32(marker.data, CustomMarkerKey(name));
+  song.sections["guitarmarkers"] = std::move(marker);
+  song.section_names.push_back(name);
+}
 
 size_t CapNotes(std::map<std::string, CustomSection>& sections, const std::string& key,
                 std::map<std::string, CustomSection>* whole) {

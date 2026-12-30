@@ -2755,6 +2755,8 @@ void Make(Work& w, const fs::path& charts, const DrumScan& scan, WtdeTools& tool
       Log("clone hero: %s: %d notes past the game's %d a part: a second chart has them",
           Utf8Of(w.folder).c_str(), int(c.notes_cut), int(kMaxTrackNotes));
     }
+    const std::wstring wide_title = WideOf(title);
+    NameWholeSong(c.song, {wide_title.begin(), wide_title.end()});
     if (c.parts & (kChartGuitar | kChartBass | kChartDrums)) pak = CustomSongPak(c.song);
     if (c.notes_cut && !pak.empty()) {
       for (auto& [name, section] : c.whole) c.song.sections[name] = std::move(section);
