@@ -326,7 +326,7 @@ void GuitarHero::BuildCloneHeroLists() {
   const std::vector<CloneHeroSong>& songs = songs_library_.songs;
   std::vector<PlaylistSong> placed;
   placed.reserve(songs.size());
-  for (const CloneHeroSong& s : songs) placed.push_back({s.folder, !s.package.empty(), s.playlist, s.sub_playlist});
+  for (const CloneHeroSong& s : songs) placed.push_back({s.folder, !s.package.empty(), s.playlist, s.sub_playlist, s.title});
   const std::vector<PlaylistPlace> places = PlacePlaylists(placed, roots);
   PlaylistNames names = ReadPlaylistNames(CloneHeroFolder(exe_dir_));
   AdoptFolderNames(names, places);

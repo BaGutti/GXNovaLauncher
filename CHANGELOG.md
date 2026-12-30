@@ -121,6 +121,10 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   them again. A game changes nothing.
 - Guitar Hero: the singers a game's own menu chooses for the songs a man sings and those a woman sings
   (`game::kMaleVocalistCvar`, `game::kFemaleVocalistCvar`) are kept when the launcher writes the options file.
+- Guitar Hero, Custom > Songs: a folder that only wraps one song is no playlist any more. Many downloads unpack as a
+  folder inside another of the same name (`whatsup\whatsup`, `Radiohead - Creep\Creep`), and each such song stood alone
+  under a heading of its own. It is now in the playlist above, with its other versions. A playlist with one song that has
+  another name stays. The list is made again the next time the songs are scanned.
 
 ## 4.5.0
 
