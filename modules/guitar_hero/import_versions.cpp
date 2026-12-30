@@ -46,6 +46,8 @@ constexpr Bump kBumps[] = {
     // Metallica's 3: the round stage's own cameras in its six songs in the round, whose close-ups fell on the member.
     {SourceGame::kGhwt, ImportKind::kSongs, 2, ImportNews::kGuestShows},
     {SourceGame::kGhm, ImportKind::kSongs, 3, ImportNews::kRoundCameras},
+    // 4: a singer's left fingers as captured, without the chord's pose, while the hand is off the guitar's neck.
+    {SourceGame::kGhm, ImportKind::kSongs, 4, ImportNews::kSingerHand},
     {SourceGame::kGhsh, ImportKind::kSongs, 2, ImportNews::kGuestShows},
     {SourceGame::kGhvh, ImportKind::kSongs, 2, ImportNews::kGuestShows},
     {SourceGame::kGh5, ImportKind::kSongs, 2, ImportNews::kGuestShows},

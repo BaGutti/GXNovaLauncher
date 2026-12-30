@@ -3,6 +3,13 @@
 GXNova Launcher's versions (`include/launcher_version.h`), newest first. Each game shows its own version beside it.
 Versions up to 3.46.0 were released as RecompLauncher. The paths in older entries are of the tree as it was then.
 
+## Unreleased
+
+- Guitar Hero: GH Metallica's singers who play the guitar open their left hand when it leaves the neck. The importer adds
+  the poses of a song's chords to their fingers, and they stayed there: James prayed in Enter Sandman and King Nothing
+  with one hand open and the other one holding a chord. Import GH Metallica's songs again to get it (GH Metallica's songs,
+  version 4).
+
 ## 4.5.0
 
 - Play looks for missing files of the game first (a folder copied by hand, a tool that extracted part of it): a window
