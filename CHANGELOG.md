@@ -94,6 +94,13 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   changes between it and others of the song's style, at the start of a section or on a camera cut.
 - World Tour: Definitive Edition's songs: a clip whose event does not say where it ends (all of Helicopter's and Bulls on
   Parade's) is given its animation's length. It was given 0.
+- Guitar Hero: GH Metallica's singers who play (James, Lemmy) open their left hand when it leaves the guitar's neck. The
+  poses of a chord added to their fingers stayed on them, so James prayed in Enter Sandman with one hand open and the
+  other one holding a chord. Import GH Metallica's songs again to get it.
+- World Tour: Definitive Edition's songs: the guitar no longer slips out of the hands of a singer or a guitarist whose
+  animation was made on another game's microphone stand (GH Metallica's band, Guitar Hero 5's Johnny Cash), as in
+  Aerials, Silvera and King For a Day. Each animation is measured, so songs that mix them are right too. The next scan
+  offers to convert the songs again.
 - Settings > Graphics: a Ray tracing row under Ambient occlusion, for a game that sets `game::kAmbientOcclusionRays`
   (NativeXRenderer's `native_x_renderer_ao_rays`, D-next-16): off by default, 4 rays a pixel when on.
 - World Tour: Definitive Edition's songs: hundreds that were left out are converted (Guitar Hero Van Halen's, World

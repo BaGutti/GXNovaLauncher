@@ -70,8 +70,19 @@ struct FingerChange {
   int tick = 0;
   const FingerPose* pose = nullptr;
 };
+// How much the left hand of a capture (0x19A, 0x1F4) is on its guitar's neck at each tick (60ths of a second, the anim's length
+// and one more): 1 with the palm's target by the neck, 0 when it left it (a clap, a prayer), between them on its way.
+// `skeleton`: the .ske the anim's translations are for. All 1 when the anim does not move the guitar or the target;
+// empty for another version.
+std::vector<double> LeftHandOnNeck(Span ska, Span skeleton);
+// The mic stand a capture (0x19A, 0x1F4) of a player was made on, as its difference with `skeleton`'s (WoR's rockers'), for
+// ShiftMicChain: the hands' targets hang from the stand, so on another one they miss the guitar by 20 cm. Told by where
+// the left hand spends its time: by the neck on that stand and not on `skeleton`'s. Empty: `skeleton`'s own, or unknown.
+MicShift StandOfCapture(Span ska, Span skeleton);
 // A .ska (0x19A) with poses added to the left hand's fingers: `first`, then each change in order, blended as GH
-// Metallica does. nullopt when it is another version, a finger has no track or a track would be too long.
-std::optional<Bytes> AddFingerPoses(Span ska, const FingerPose& first, const std::vector<FingerChange>& changes);
+// Metallica does. `on_neck` (LeftHandOnNeck; empty: always): how much of the pose at each tick, the capture's own
+// fingers for the rest. nullopt when it is another version, a finger has no track or a track would be too long.
+std::optional<Bytes> AddFingerPoses(Span ska, const FingerPose& first, const std::vector<FingerChange>& changes,
+                                    const std::vector<double>& on_neck = {});
 
 }  // namespace launcher::venue_wt
