@@ -19,6 +19,9 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   kept the pages from answering anything else. A game that sets neither sees no change.
 - On Linux the texts no longer speak of Windows (its default device, its volume, its language, its Explorer), and
   Upscaling does not offer FSR 3.1 and DLSS, which NativeXRenderer does not have there.
+- Guitar Hero, GHWT: Definitive Edition's songs: a song whose band has one of the game's loops that comes without cameras
+  (Can You Feel My Heart, My Favourite Game) never got past the loading screen. The member gets another loop. The launcher
+  offers to convert these songs again.
 
 ## 4.5.0
 

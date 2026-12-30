@@ -4415,7 +4415,8 @@ constexpr const char* kStockLoops[3][2] = {{"guit_jeff_lowkey_100_01", "guit_jef
                                            {"guit_jeff_lowkey_100_02", "guit_jeff_lowkey_100_f_02"},
                                            {"sing_jeff_lowkey_100_01", "sing_jeff_lowkey_100_f_01"}};
 
-// Whether `loop` is, or now is, in a member's list.
+// Whether `loop` is, or now is, in a member's list. One that lacks a camera of its own is in none: the game looks for each
+// name listed as the song loads, and stops at one it does not have.
 bool ListLoop(BandLists& lists, size_t who, size_t sex, uint32_t loop, const LoopArchive& archive) {
   std::vector<uint32_t>& list = lists.loops[who][sex];
   if (std::find(list.begin(), list.end(), loop) != list.end()) return true;
@@ -4425,7 +4426,8 @@ bool ListLoop(BandLists& lists, size_t who, size_t sex, uint32_t loop, const Loo
   size_t bytes = it->second;
   for (size_t c = 1; c <= cameras; ++c) {
     const auto camera = archive.find(KeyWith(loop, "_c0" + std::to_string(c)));
-    if (camera != archive.end()) bytes += camera->second;
+    if (camera == archive.end()) return false;
+    bytes += camera->second;
   }
   if ((list.size() + 1) * (1 + cameras) > kListedLoops || lists.bytes[sex] + bytes > kLoopBytes) return false;
   lists.bytes[sex] += bytes;
