@@ -3,6 +3,12 @@
 GXNova Launcher's versions (`include/launcher_version.h`), newest first. Each game shows its own version beside it.
 Versions up to 3.46.0 were released as RecompLauncher. The paths in older entries are of the tree as it was then.
 
+## Unreleased
+
+- Guitar Hero, GHWT: Definitive Edition's songs: a song whose band has one of the game's loops that comes without cameras
+  (Can You Feel My Heart, My Favourite Game) never got past the loading screen. The member gets another loop. The launcher
+  offers to convert these songs again.
+
 ## 4.5.0
 
 - Play looks for missing files of the game first (a folder copied by hand, a tool that extracted part of it): a window
