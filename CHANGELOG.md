@@ -3,6 +3,13 @@
 GXNova Launcher's versions (`include/launcher_version.h`), newest first. Each game shows its own version beside it.
 Versions up to 3.46.0 were released as RecompLauncher. The paths in older entries are of the tree as it was then.
 
+## Unreleased
+
+- Guitar Hero, GHWT: Definitive Edition's songs: eight more of the author's camera shots are played: the stage's
+  rear, across it from the singer, each member's vertical one, the drummer's moving one and
+  the pan over the guitarist's face. The conversion left them out, and the shot before each stayed until the next one (in
+  "Silvera", the drums through seconds of the solo). The songs are offered to be converted again.
+
 ## 4.5.0
 
 - Play looks for missing files of the game first (a folder copied by hand, a tool that extracted part of it): a window

@@ -1216,6 +1216,12 @@ bool AutocutKeep(uint32_t n) {
   return (n >= 8 && n < 32) || (n >= 33 && n < 37) || (n >= kSideCameraFirst && n < kSideCameraEnd) ||
          InSet(n, {38, 43, 45, 46, 48, 57, 60, 74, 75});
 }
+// Verts_Rear, S_across_stage, each member's _vert, Drummer_motion and Guitar_Face_Pan, by both games' maps: the discs'
+// conversion leaves them out, as Activision's did, and the shot before them stays on through their time. World Tour:
+// Definitive Edition's songs keep them. The game's own venues
+// have a camera for each; in an imported one its script takes the venue's nearest. Not 66 and 67 (across the stage from
+// the drummer), which only one venue has.
+bool StageShotNote(uint32_t n) { return n == 58 || (n >= 61 && n < 66) || n == 68 || n == 69; }
 bool MomentNote(uint32_t n) { return (n >= 3 && n < 7) || (n >= 90 && n < 100); }
 constexpr uint32_t kStandIns[] = {15, 60, 61, 10, 13, 8};
 
@@ -1231,9 +1237,10 @@ struct Cam {
 // ghm_song.autocut. Notes the autocut never keeps are left out before the frames are taken: GH Smash Hits' camera
 // track has a note 110 (and 111-124) beside nearly every cut, at the same time, which sorted after the shot's note
 // won the frame and dropped the cut. GH Metallica's and GH Van Halen's such notes never
-// share a frame with a shot, so their cuts are the same.
-std::vector<Cam> Autocut(std::vector<Cam> notes) {
-  std::erase_if(notes, [](const Cam& c) { return !AutocutKeep(c.note) && !MomentNote(c.note); });
+// share a frame with a shot, so their cuts are the same. `stage_shots`: StageShotNote's are kept too.
+std::vector<Cam> Autocut(std::vector<Cam> notes, bool stage_shots) {
+  const auto keep = [&](uint32_t n) { return AutocutKeep(n) || (stage_shots && StageShotNote(n)); };
+  std::erase_if(notes, [&](const Cam& c) { return !keep(c.note) && !MomentNote(c.note); });
   std::sort(notes.begin(), notes.end(), [](const Cam& a, const Cam& b) {
     return std::tie(a.t, a.length, a.note) < std::tie(b.t, b.length, b.note);
   });
@@ -1255,7 +1262,7 @@ std::vector<Cam> Autocut(std::vector<Cam> notes) {
         n = kStandIns[si % std::size(kStandIns)];
         ++si;
       }
-    } else if (!AutocutKeep(n)) {
+    } else if (!keep(n)) {
       continue;
     }
     cuts.push_back({t, length, n});
@@ -1374,16 +1381,16 @@ AnimStructs SongAnimStructs(const Bytes& scripts, const std::string& key) {
 
 // ghm_song.perf_file. structs (SongAnimStructs; GH Smash Hits): the guitar, bass and vocals members take the song's
 // own sets (pak, anim_set and the anim fields it names; the rest stays ActorLoops'), plain and _alt alike.
-// `side_notes`: SideCameraNotes.
+// `side_notes`: SideCameraNotes. `stage_shots`: Autocut's.
 Bytes PerfFile(const Mid& a, const std::string& key, const std::string& dlc, const AnimStructs* structs,
-               const std::unordered_map<uint32_t, uint32_t>& side_notes) {
+               const std::unordered_map<uint32_t, uint32_t>& side_notes, bool stage_shots) {
   const auto v = a.Words(key + "_cameras_notes");
   std::vector<Cam> notes;
   for (size_t i = 0; i + 1 < v.size(); i += 2) notes.push_back({v[i], v[i + 1] & 0xFFFF, (v[i + 1] >> 16) & 0xFF});
   if (v.size() % 2) throw Failure("a camera notes array of an odd length");
   for (Cam& c : notes)
     if (const auto it = side_notes.find(c.note); it != side_notes.end()) c.note = it->second;
-  const std::vector<Cam> cuts = Autocut(notes);
+  const std::vector<Cam> cuts = Autocut(notes, stage_shots);
   Bytes out;
   for (uint32_t x : {0x40A001A3u, K(dlc), 6u, K("perf"), 0x0930B9AEu, 0x6Cu, 0u}) A32(out, x);
   A32(out, K("autocutcameras"));
@@ -3014,10 +3021,11 @@ struct SongTexts {
 
 // song_sets, rebuild_drums: GH Smash Hits': the .perf's anim structs from the song's
 // own loop sets, and the drummer's animation layer made again where the disc's is incomplete (RebuiltDrumLayer).
+// stage_shots: Autocut's.
 Bytes SongPak(const std::vector<Entry>& disc, const std::string& key, const std::string& dlc, const SongTexts& st,
               const OfficialSong* fix, bool star_from_expert, bool song_sets, bool rebuild_drums,
               const std::unordered_map<uint32_t, uint32_t>& side_notes,
-              const std::function<void(Sections&)>& edit = {}) {
+              const std::function<void(Sections&)>& edit = {}, bool stage_shots = false) {
   const Bytes* m = FileOf(disc, K("songs\\" + key + ".mid.qb"));
   if (!m) throw Failure("the disc's songs\\" + key + ".mid.qb not found");
   const Mid a(*m);
@@ -3053,7 +3061,7 @@ Bytes SongPak(const std::vector<Entry>& disc, const std::string& key, const std:
   entries.push_back(MakeEntry(kQb, K("songs\\" + dlc + ".perf.xml.qb"), kd, PerfXml(dlc)));
   const AnimStructs structs = song_sets ? SongAnimStructs(*scripts, key) : AnimStructs{};
   entries.push_back(MakeEntry(kPerf, K("songs/" + dlc + ".perf"), kd,
-                              PerfFile(a, key, dlc, song_sets ? &structs : nullptr, side_notes)));
+                              PerfFile(a, key, dlc, song_sets ? &structs : nullptr, side_notes, stage_shots)));
   return ghqb::WritePak(entries);
 }
 
@@ -4769,7 +4777,7 @@ WtSongPak WtSongConverter::Convert(std::span<const uint8_t> pak, const WtSong& s
       result.second_pedal = (drums.data[i + 6] & 0x60) == 0x40;
     }
   };
-  Bytes out = SongPak(disc, key, name, st, song.official, false, true, false, {}, edit);
+  Bytes out = SongPak(disc, key, name, st, song.official, false, true, false, {}, edit, song.custom);
   int added = 0;
   out = WithGlobalClips(out, name, sh.wor, added);
   out = WithoutLostClips(out, name, sh.wor, broken, result.clips, result.lost_clips);
