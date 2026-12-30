@@ -456,6 +456,10 @@ inline constexpr const char* kGameVenuesOffCvar = nullptr;
 // artists take in every imported game, written to this cvar: "all" (every part, the players' too), "bots" (the parts
 // no one plays) or "off". The game's own menu writes the same cvar. Null: no row, and the options file gains no key.
 inline constexpr const char* kAutoAssignCharactersCvar = nullptr;
+// The singers chosen in the game's own menu for the songs a man sings and those a woman sings (a character's key each):
+// the launcher has no row for them and only keeps them when it writes the options file.
+inline constexpr const char* kMaleVocalistCvar = nullptr;
+inline constexpr const char* kFemaleVocalistCvar = nullptr;
 // The Guitar Hero module's content index of every package (dlc_index.h): the games of
 // Guitar Hero 5's engine load the song lists of one package only, the one whose content index (cdl<N>.pak) has the
 // highest number, so a community package's songs were missing whenever another package's number was higher. Before

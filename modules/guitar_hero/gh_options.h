@@ -77,6 +77,9 @@ struct GuitarHeroOptions {
   // Each source game's band in its songs (SourceGameInfo::band_cvar): its cvar -> one of its band_looks ("off" when
   // the file has none of them). Also a drummer's kit outside its venues (SourceGameInfo::kit_cvar: "1".."5").
   std::map<std::string, std::string> band_looks;
+  // The singers chosen in the game's menu (game::kMaleVocalistCvar, kFemaleVocalistCvar), kept as the game wrote them.
+  std::string vocalist_male;
+  std::string vocalist_female;
   // launcher_import_defaults: 2 once the bands and guests that were "off" have taken the new defaults (on) once.
   int import_defaults = 2;
   // Each source game's imported venues' brightness (SourceGameInfo::venue_brightness_cvar): its cvar -> percent, one of

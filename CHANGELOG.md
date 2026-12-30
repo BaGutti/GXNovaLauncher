@@ -3,6 +3,11 @@
 GXNova Launcher's versions (`include/launcher_version.h`), newest first. Each game shows its own version beside it.
 Versions up to 3.46.0 were released as RecompLauncher. The paths in older entries are of the tree as it was then.
 
+## Unreleased
+
+- Guitar Hero: the singers a game's own menu chooses for the songs a man sings and those a woman sings
+  (`game::kMaleVocalistCvar`, `game::kFemaleVocalistCvar`) are kept when the launcher writes the options file.
+
 ## 4.5.0
 
 - Play looks for missing files of the game first (a folder copied by hand, a tool that extracted part of it): a window
