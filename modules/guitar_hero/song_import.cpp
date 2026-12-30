@@ -2787,7 +2787,9 @@ Merged MergedSongPak(Shared& sh, const Bytes& song_pak, const Bytes& anims_pak, 
       const auto before = shifted.find(e.name);
       const Bytes& data = before != shifted.end() ? before->second : e.data;
       const auto [first, changes] = FingerChanges(fingers, clips, e.name, venue_wt::SkaFrames(data) * 2);
-      auto d = venue_wt::AddFingerPoses(data, *first, changes);
+      // Not while the hand is off the neck: James joins his palms in Enter Sandman and King Nothing, and his left
+      // fingers held a chord.
+      auto d = venue_wt::AddFingerPoses(data, *first, changes, venue_wt::LeftHandOnNeck(data, sh.wor_axel));
       if (!d) continue;
       shifted[e.name] = std::move(*d);
       singer_hands.insert(e.name);

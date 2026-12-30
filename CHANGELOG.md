@@ -19,6 +19,10 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   kept the pages from answering anything else. A game that sets neither sees no change.
 - On Linux the texts no longer speak of Windows (its default device, its volume, its language, its Explorer), and
   Upscaling does not offer FSR 3.1 and DLSS, which NativeXRenderer does not have there.
+- Guitar Hero: GH Metallica's singers who play the guitar open their left hand when it leaves the neck. The importer adds
+  the poses of a song's chords to their fingers, and they stayed there: James prayed in Enter Sandman and King Nothing
+  with one hand open and the other one holding a chord. Import GH Metallica's songs again to get it (GH Metallica's songs,
+  version 4).
 
 ## 4.5.0
 
