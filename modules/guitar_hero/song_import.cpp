@@ -2408,6 +2408,7 @@ struct Shared {
   std::unordered_map<uint32_t, U16> wor_texts;
   std::map<std::string, Bytes> ghm_skeletons;  // by name (global_rag_skel)
   Bytes wor_axel;                               // GH_Rocker_Axel_1.ske
+  bool own_stands = false;  // each capture's mic stand is told by the capture (StandOfCapture)
   venue_wt::MicRotations mic_rotations;
   std::map<uint32_t, venue_wt::FingerPose> finger_poses;  // GH Metallica's of the left hand, by anim (SingerFingers)
   DrumBinds drum;
@@ -2881,6 +2882,13 @@ Merged MergedSongPak(Shared& sh, const Bytes& song_pak, const Bytes& anims_pak, 
       Bytes d = e.data;
       if (auto with_chain = venue_wt::MicTracks(d, sh.mic_rotations)) d = std::move(*with_chain);
       shifted[e.name] = venue_wt::ShiftMicChain(d, s->second);
+    }
+  }
+  if (sh.own_stands) {  // the community's songs mix captures of several games', whatever their song.ini says
+    for (const Entry& e : anims) {
+      if (e.kind != kSka || drums.count(e.name) || shifted.count(e.name)) continue;
+      const venue_wt::MicShift stand = venue_wt::StandOfCapture(e.data, sh.wor_axel);
+      if (!stand.empty()) shifted[e.name] = venue_wt::ShiftMicChain(e.data, stand);
     }
   }
   std::set<uint32_t> singer_hands;
@@ -4766,12 +4774,15 @@ WtSongConverter::WtSongConverter(const std::filesystem::path& wor_data) : impl_(
   {  // for the songs with GH Metallica's drummer: his sticks' tracks are World Tour's
     const std::filesystem::path archives = wor_data / "pak" / "archive";
     gh::ArchiveReader a;
-    std::optional<Bytes> drummer;
+    std::optional<Bytes> drummer, axel;
     for (const char* name : {"cas_pieces", "cas_globalarchive"}) {
-      if (drummer || !a.Open(archives / (std::string(name) + ".pak.xen"), archives / (std::string(name) + ".pab.xen"))) continue;
-      if (auto d = a.Read("skeletons\\GH_Drummer_Axel_1.ske")) drummer = std::move(*d);
+      if ((drummer && axel) || !a.Open(archives / (std::string(name) + ".pak.xen"), archives / (std::string(name) + ".pab.xen"))) continue;
+      if (auto d = a.Read("skeletons\\GH_Drummer_Axel_1.ske"); d && !drummer) drummer = std::move(*d);
+      if (auto d = a.Read("skeletons\\GH_Rocker_Axel_1.ske"); d && !axel) axel = std::move(*d);
     }
-    if (!drummer) throw Failure("WoR's drummer skeleton not found");
+    if (!drummer || !axel) throw Failure("WoR's Axel skeletons not found");
+    sh.wor_axel = std::move(*axel);
+    sh.own_stands = true;
     sh.drum = DrumBindsOf(*drummer);
   }
   impl_->loops = ReadLoopArchive(wor_data);

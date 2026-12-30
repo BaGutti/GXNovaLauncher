@@ -481,19 +481,29 @@ Bytes WithTracks(Span d, const std::map<int, Bytes>& rot, const std::map<int, By
   return out;
 }
 
-std::vector<double> LeftHandOnNeck(Span d, Span skeleton) {
+namespace {
+
+// A rocker's animation: GH Metallica's version or WoR's, which lay their tracks out alike.
+bool IsCapture(Span d) {
+  return d.size() >= 0x88 && (U32(d, 8) == 0x19A || U32(d, 8) == 0x1F4) && U16(d, 0x2C) == 128;
+}
+
+// How far (meters) a capture's left palm's target is from its guitar's neck, every `step` ticks, on `skeleton` with
+// `stand` added to its mic chain. nullopt for another version; empty when the anim does not move the guitar or the target.
+std::optional<std::vector<double>> LeftHandFromNeck(Span d, Span skeleton, int step, const MicShift& stand = {}) {
   // In the guitar's space the palm's target slides along a line beside the neck, x from 0.25 to 0.66 (within 2 cm of
   // the line nine tenths of the time in GH Metallica's captures). Any place along it counts, with a margin.
   constexpr double kFrom = 0.10, kTo = 0.80, kSideY = -0.08, kSideZ = 0.02;
-  constexpr double kNear = 0.09, kFar = 0.15;  // meters from that line: the whole pose, none of it
   constexpr int kGuitar = 112, kTarget = 126;  // BONE_GUITAR_BODY, BONE_IK_HAND_SLAVE_L
 
-  if (U32(d, 8) != 0x19A || U16(d, 0x2C) != 128) return {};
+  if (!IsCapture(d)) return std::nullopt;
   const Ska a = ReadSka(d);
-  if (!(a.duration >= 0 && a.duration < 1000)) return {};
-  std::vector<double> out(size_t(a.duration * 60.0) + 2, 1.0);
-  const gh::Skeleton s = gh::ReadSkeleton(skeleton);
+  if (!(a.duration >= 0 && a.duration < 1000)) return std::nullopt;
+  std::vector<double> out;
+  gh::Skeleton s = gh::ReadSkeleton(skeleton);
   if (s.count != a.bones) return out;
+  for (const auto& [b, move] : stand)
+    for (int c = 0; c < 3; ++c) s.t[b][c] += move[c];
   if (!a.HasRot(kGuitar) || !a.HasTrans(kGuitar) || !a.HasTrans(kTarget)) return out;
 
   // A bone and its parents, the root last, with their keys. A bone without a track stays in its bind pose; a
@@ -571,17 +581,59 @@ std::vector<double> LeftHandOnNeck(Span d, Span skeleton) {
     return p;
   };
   const std::vector<Link> guitar = chain_of(kGuitar), target = chain_of(kTarget);
-  for (size_t t = 0; t < out.size(); ++t) {
-    const Place g = place(guitar, int(t)), h = place(target, int(t));
+  for (int t = 0, end = int(a.duration * 60.0) + 2; t < end; t += step) {
+    const Place g = place(guitar, t), h = place(target, t);
     std::array<double, 3> v{};
     for (int c = 0; c < 3; ++c)
       for (int k = 0; k < 3; ++k) v[c] += (h.at[k] - g.at[k]) * g.axes[c][k];
     const double along = std::max({kFrom - v[0], v[0] - kTo, 0.0}), y = v[1] - kSideY, z = v[2] - kSideZ;
-    const double away = std::sqrt(along * along + y * y + z * z);
-    const double f = std::clamp((kFar - away) / (kFar - kNear), 0.0, 1.0);
+    out.push_back(std::sqrt(along * along + y * y + z * z));
+  }
+  return out;
+}
+
+}  // namespace
+
+std::vector<double> LeftHandOnNeck(Span d, Span skeleton) {
+  constexpr double kNear = 0.09, kFar = 0.15;  // meters from the neck: the whole pose, none of it
+  const auto away = LeftHandFromNeck(d, skeleton, 1);
+  if (!away) return {};
+  std::vector<double> out(size_t(ReadSka(d).duration * 60.0) + 2, 1.0);
+  for (size_t t = 0; t < away->size(); ++t) {
+    const double f = std::clamp((kFar - (*away)[t]) / (kFar - kNear), 0.0, 1.0);
     out[t] = f * f * (3 - 2 * f);
   }
   return out;
+}
+
+MicShift StandOfCapture(Span d, Span skeleton) {
+  // Bone_Mic_Adjust_Height and Bone_Mic_Adjust_Angle against WoR's rockers': GH Metallica's band's, GH5's Johnny Cash's.
+  static const MicShift kStands[] = {{{123, {-0.2122, 0, 0}}, {124, {0.2936, 0, 0}}},
+                                     {{123, {-0.2122, 0, 0}}, {124, {0.2933, 0.0147, 0}}}};
+  constexpr int kStep = 30;                            // half a second
+  constexpr double kOn = 0.06, kMost = 0.5, kMore = 0.3;  // meters; shares of the capture's length
+  const auto on_neck = [&](const MicShift& stand) {
+    const auto away = LeftHandFromNeck(d, skeleton, kStep, stand);
+    if (!away || away->empty()) return std::pair{0.0, 0.0};
+    const auto near = std::count_if(away->begin(), away->end(), [](double v) { return v < kOn; });
+    double sum = 0;
+    for (const double v : *away) sum += std::min(v, 1.0);
+    return std::pair{double(near) / double(away->size()), -sum / double(away->size())};
+  };
+  if (!IsCapture(d)) return {};
+  const Ska a = ReadSka(d);
+  for (const int b : {123, 124})
+    if (!a.HasTrans(b)) return {};  // nothing of the stand to move
+  const double own = on_neck({}).first;
+  std::pair<double, double> best{0, 0};
+  const MicShift* found = nullptr;
+  for (const MicShift& stand : kStands) {
+    const auto got = on_neck(stand);
+    if (got.first < kMost || got.first < own + kMore || (found && got.second <= best.second)) continue;
+    best = got;
+    found = &stand;
+  }
+  return found ? *found : MicShift{};
 }
 
 std::optional<Bytes> AddFingerPoses(Span d, const FingerPose& first, const std::vector<FingerChange>& changes,
