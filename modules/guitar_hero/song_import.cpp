@@ -4408,6 +4408,7 @@ struct BandLists {
   std::array<std::array<std::vector<uint32_t>, 2>, 3> loops;  // the guitarist's, the bassist's, the singer's; a man's, a woman's
   std::array<size_t, 2> bytes{};
   int kept = 0, replaced = 0;
+  bool singer_hidden = false;  // from the start to the end of the song (UnderStageLoops)
 };
 // A man's and a woman's loops hold 5.5 MB at most in the game's own songs.
 constexpr size_t kLoopBytes = 5'500'000;
@@ -4431,6 +4432,29 @@ bool ListLoop(BandLists& lists, size_t who, size_t sex, uint32_t loop, const Loo
   lists.bytes[sex] += bytes;
   list.push_back(loop);
   return true;
+}
+
+// The song's own animations that hold a member under the stage. A song whose guitarist sings (GHWT: Definitive Edition's
+// Band_Singing_Guitarist) keeps its singer out of sight with one of them as a loop.
+std::unordered_set<uint32_t> UnderStageLoops(const std::vector<Entry>& song) {
+  // The hips' first axis is the height, in metres from where they rest (1.03 over the floor): this far down, the top of
+  // the head is under the floor too.
+  constexpr double kUnder = -1.9;
+  std::unordered_set<uint32_t> out;
+  for (const Entry& e : song) {
+    if (e.kind != kSka || e.data.size() < 0x88 || H(e.data, 0x2C) != 128) continue;
+    const SkaKeys keys = ReadSkaKeys(e.data);
+    const auto hips = keys.trans.find(1);
+    if (hips == keys.trans.end() || hips->second.empty()) continue;
+    const auto root = keys.trans.find(0);
+    if (root != keys.trans.end() && std::any_of(root->second.begin(), root->second.end(), [](const TransKey& k) {
+          return k.v[0] != 0 || k.v[1] != 0 || k.v[2] != 0;
+        }))
+      continue;  // carried elsewhere: the hips alone do not say where
+    if (std::all_of(hips->second.begin(), hips->second.end(), [&](const TransKey& k) { return k.v[0] < kUnder; }))
+      out.insert(e.name);
+  }
+  return out;
 }
 
 // The song's own events as Warriors of Rock's songs have theirs (ScripteventsWithClips leaves some out, as Activision's
@@ -4476,6 +4500,8 @@ BandLists LiveEvents(std::vector<Entry>& song, const std::string& name, const Qb
   std::vector<ValuePtr> rest = live->value->elems;  // those the merger made, not yet placed
   std::vector<ValuePtr> out;
   std::array<bool, 3> from_start{};
+  const std::unordered_set<uint32_t> under_stage = UnderStageLoops(song);
+  bool hidden_at_start = false, singer_shown = false;
   std::map<uint32_t, std::set<std::array<uint32_t, 3>>> clip_uses;  // a clip's frames and speeds
   for (const ValuePtr& ev : performance->elems) {
     if (!ev) continue;
@@ -4484,6 +4510,18 @@ BandLists LiveEvents(std::vector<Entry>& song, const std::string& name, const Qb
       const size_t who = size_t(std::find(std::begin(kWho), std::end(kWho), word(ev, "name")) - std::begin(kWho));
       if (who >= 3) continue;  // the drummer plays his notes
       std::array<uint32_t, 2> loop{word(ev, "male"), word(ev, "female")};
+      if (who == 2 && under_stage.count(loop[0]) && under_stage.count(loop[1])) {
+        // The song brings it itself, so it is in no list of the .perf's; the lists keep one of the game's for the singer.
+        for (size_t sex = 0; sex < 2; ++sex)
+          if (lists.loops[who][sex].empty()) ListLoop(lists, who, sex, K(kStockLoops[who][sex]), archive);
+        ++lists.kept;
+        if (time == 0) from_start[who] = hidden_at_start = true;
+        out.push_back(EventV(time, kLoop,
+                             StructV({C(0x0D, K("name"), WordV(kWho[who])), C(0x0D, K("male"), WordV(loop[0])),
+                                      C(0x0D, K("female"), WordV(loop[1])), C(0x01, K("start_frame"), WordV(0))})));
+        continue;
+      }
+      if (who == 2) singer_shown = true;
       bool own = true;
       for (size_t sex = 0; sex < 2; ++sex) {
         if (ListLoop(lists, who, sex, loop[sex], archive)) continue;
@@ -4499,6 +4537,7 @@ BandLists LiveEvents(std::vector<Entry>& song, const std::string& name, const Qb
                                     C(0x0D, K("female"), WordV(loop[1])),
                                     C(0x01, K("start_frame"), WordV(own ? word(ev, "startframe") : 0))})));
     } else if (scr == kIdle) {
+      if (word(ev, "name") == K("vocalist")) singer_shown = true;
       out.push_back(ev);
     } else {
       const auto same = std::find_if(rest.begin(), rest.end(), [&](const ValuePtr& r) {
@@ -4525,6 +4564,7 @@ BandLists LiveEvents(std::vector<Entry>& song, const std::string& name, const Qb
       rest.erase(same);
     }
   }
+  lists.singer_hidden = hidden_at_start && !singer_shown;
   const bool loops = lists.kept + lists.replaced > 0;
   std::vector<ValuePtr> first;
   for (size_t who = 0; loops && who < 3; ++who) {
@@ -4610,6 +4650,26 @@ void PerfWithLists(std::vector<Entry>& song, const std::string& name, const Band
     }
     out.insert(out.end(), e.data.begin() + at, e.data.end());
     e.data = std::move(out);
+  }
+}
+
+// The shots that follow the singer, for a song that hides the singer: the guitarist's, who sings in it. The mocap
+// cameras (15, 16) stay: the song's clips place them, not the singer.
+void SingerShotsToGuitarist(std::vector<Entry>& song) {
+  for (Entry& e : song) {
+    if (e.kind != kPerf) continue;
+    size_t at = 0x1C;
+    for (uint32_t i = 0, n = W(e.data, 8); i < n; ++i) {
+      const uint32_t count = W(e.data, at + 4), type = W(e.data, at + 8);
+      if (type != kCamNote) break;
+      at += 12;
+      for (uint32_t j = 0; j < count; ++j, at += 7) {
+        uint8_t& note = e.data[at + 6];
+        if (note == 13) note = 8;         // close
+        else if (note == 14) note = 9;    // from the stage
+        else if (note == 61) note = 60;   // across
+      }
+    }
   }
 }
 
@@ -4791,6 +4851,7 @@ WtSongPak WtSongConverter::Convert(std::span<const uint8_t> pak, const WtSong& s
     result.loops = lists.kept;
     result.other_loops = lists.replaced;
     if (lists.kept + lists.replaced) PerfWithLists(made, name, lists);
+    if (lists.singer_hidden) SingerShotsToGuitarist(made);
     merged.pak = ghqb::WritePak(made);
     // What it brings of its own, for the show of a song that brings none.
     for (const char* track : {"anim", "drums", "crowd", "lightshow"}) result.tracks[track] = {};

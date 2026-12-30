@@ -3,6 +3,12 @@
 GXNova Launcher's versions (`include/launcher_version.h`), newest first. Each game shows its own version beside it.
 Versions up to 3.46.0 were released as RecompLauncher. The paths in older entries are of the tree as it was then.
 
+## Unreleased
+
+- Guitar Hero, GHWT: Definitive Edition's songs: a singer the song keeps under the stage, because its guitarist sings,
+  stays there. The conversion put one of the game's own loops in place of the song's, and the singer stood inside the
+  guitarist. The shots of the singer show the guitarist in these songs. The songs are offered to be converted again.
+
 ## 4.5.0
 
 - Play looks for missing files of the game first (a folder copied by hand, a tool that extracted part of it): a window
