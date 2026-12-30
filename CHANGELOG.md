@@ -3,6 +3,11 @@
 GXNova Launcher's versions (`include/launcher_version.h`), newest first. Each game shows its own version beside it.
 Versions up to 3.46.0 were released as RecompLauncher. The paths in older entries are of the tree as it was then.
 
+## Unreleased
+
+- Guitar Hero, GHWT: Definitive Edition's songs: the library says which game a song is from, by the category its
+  song.ini names (`game=gh3`), for a game that shows it. It is written at each scan; no song is converted again.
+
 ## 4.5.0
 
 - Play looks for missing files of the game first (a folder copied by hand, a tool that extracted part of it): a window

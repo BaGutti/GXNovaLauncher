@@ -2968,11 +2968,18 @@ void AddLeftOut(std::string& text, const CloneHeroLeftOut& o, const std::string&
           OneLine(o.detail) + "\t" + stamp + "\n";
 }
 
-// song.ini's place of the song in its playlist, as the library has it: made again at each scan, converted or not.
-void SetPlaylistLines(Block& b, const Ini& ini) {
+// song.ini's place of the song in its playlist, as the library has it: made again at each scan, converted or not. So is
+// game=, the category a song of World Tour: Definitive Edition names (GameCategory: gh3, gha, ghwtdlc, or a mod's own), in
+// lower case, for the game to tell which of its games the song is from.
+void SetPlaylistLines(Block& b, const Work& w) {
+  const Ini& ini = w.ini;
   std::erase_if(b.lines, [](const auto& line) {
-    return line.first == "playlist_tag" || line.first == "sub_playlist" || line.first == "track";
+    return line.first == "playlist_tag" || line.first == "sub_playlist" || line.first == "track" ||
+           line.first == "game";
   });
+  if (w.wtde) {
+    if (const std::string game = LowerAscii(OneLine(w.wtde->Info("gamecategory"))); !game.empty()) b.Add("game", game);
+  }
   if (const std::string tag = OneLine(Plain(Get(ini, "playlist"))); !tag.empty()) b.Add("playlist_tag", tag);
   if (const std::string sub = OneLine(Plain(Get(ini, "sub_playlist"))); !sub.empty()) b.Add("sub_playlist", sub);
   // 16000: Clone Hero's "no number".
@@ -3755,7 +3762,7 @@ CloneHeroResult ScanSongs(const std::vector<fs::path>& roots, const fs::path& fo
     }
     for (const size_t i : rest) {
       Make(works[i], charts, drums, tools, analysis != nullptr);
-      if (works[i].made) SetPlaylistLines(*works[i].made, works[i].ini);
+      if (works[i].made) SetPlaylistLines(*works[i].made, works[i]);
     }
     std::atomic<int> done{0};
     try {
@@ -3766,7 +3773,7 @@ CloneHeroResult ScanSongs(const std::vector<fs::path>& roots, const fs::path& fo
           Make(works[i], charts, drums, tools, analysis != nullptr);
           took[i] += std::chrono::duration<double>(Clock::now() - t).count();
         }
-        if (works[i].made) SetPlaylistLines(*works[i].made, works[i].ini);
+        if (works[i].made) SetPlaylistLines(*works[i].made, works[i]);
         credit(i, 0.9);
         const int n = ++done;
         if (how.progress) {
@@ -4222,7 +4229,7 @@ void GenerateDrumQueue(const fs::path& folder, DrumQueue& queue, const std::atom
           if (!work->out && work->same_files) {
             Make(*work, charts, scan, tools);
             updated = std::move(work->made);
-            if (updated) SetPlaylistLines(*updated, work->ini);
+            if (updated) SetPlaylistLines(*updated, *work);
           }
           if (work->out) reason = work->out->detail;
         }
