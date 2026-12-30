@@ -1228,6 +1228,12 @@ bool AutocutKeep(uint32_t n) {
   return (n >= 8 && n < 32) || (n >= 33 && n < 37) || (n >= kSideCameraFirst && n < kSideCameraEnd) ||
          InSet(n, {38, 43, 45, 46, 48, 57, 60, 74, 75});
 }
+// Verts_Rear, S_across_stage, each member's _vert, Drummer_motion and Guitar_Face_Pan, by both games' maps: the discs'
+// conversion leaves them out, as Activision's did, and the shot before them stays on through their time. World Tour:
+// Definitive Edition's songs keep them. The game's own venues
+// have a camera for each; in an imported one its script takes the venue's nearest. Not 66 and 67 (across the stage from
+// the drummer), which only one venue has.
+bool StageShotNote(uint32_t n) { return n == 58 || (n >= 61 && n < 66) || n == 68 || n == 69; }
 bool MomentNote(uint32_t n) { return (n >= 3 && n < 7) || (n >= 90 && n < 100); }
 constexpr uint32_t kStandIns[] = {15, 60, 61, 10, 13, 8};
 
@@ -1243,9 +1249,10 @@ struct Cam {
 // ghm_song.autocut. Notes the autocut never keeps are left out before the frames are taken: GH Smash Hits' camera
 // track has a note 110 (and 111-124) beside nearly every cut, at the same time, which sorted after the shot's note
 // won the frame and dropped the cut. GH Metallica's and GH Van Halen's such notes never
-// share a frame with a shot, so their cuts are the same.
-std::vector<Cam> Autocut(std::vector<Cam> notes) {
-  std::erase_if(notes, [](const Cam& c) { return !AutocutKeep(c.note) && !MomentNote(c.note); });
+// share a frame with a shot, so their cuts are the same. `stage_shots`: StageShotNote's are kept too.
+std::vector<Cam> Autocut(std::vector<Cam> notes, bool stage_shots) {
+  const auto keep = [&](uint32_t n) { return AutocutKeep(n) || (stage_shots && StageShotNote(n)); };
+  std::erase_if(notes, [&](const Cam& c) { return !keep(c.note) && !MomentNote(c.note); });
   std::sort(notes.begin(), notes.end(), [](const Cam& a, const Cam& b) {
     return std::tie(a.t, a.length, a.note) < std::tie(b.t, b.length, b.note);
   });
@@ -1267,7 +1274,7 @@ std::vector<Cam> Autocut(std::vector<Cam> notes) {
         n = kStandIns[si % std::size(kStandIns)];
         ++si;
       }
-    } else if (!AutocutKeep(n)) {
+    } else if (!keep(n)) {
       continue;
     }
     cuts.push_back({t, length, n});
@@ -1351,6 +1358,7 @@ std::unordered_map<uint32_t, uint32_t> WtdeScreenFilterNotes() {
 struct CameraNotes {
   std::unordered_map<uint32_t, uint32_t> side, filters;
   std::string look;
+  bool stage_shots = false;  // Autocut's
 };
 
 const uint32_t kCamNote = K("gh5_camera_note"), kActorLoops = K("gh5_actor_loops");
@@ -3354,7 +3362,8 @@ Bytes SongPak(const std::vector<Entry>& disc, const std::string& key, const std:
   }
   entries.push_back(MakeEntry(kQb, K("songs\\" + dlc + "_song_scripts.qb"), K(dlc + "_song_scripts"),
                               SongScripts(*scripts, key, dlc)));
-  const std::vector<Cam> cameras = SongCameraNotes(a, key, camera_notes), cuts = Autocut(cameras);
+  const std::vector<Cam> cameras = SongCameraNotes(a, key, camera_notes),
+                         cuts = Autocut(cameras, camera_notes.stage_shots);
   entries.push_back(MakeEntry(kQb, K("songs\\" + dlc + ".perf.xml.qb"), kd,
                               PerfXml(dlc, ScreenFilterEvents(cameras, cuts, camera_notes))));
   const AnimStructs structs = song_sets ? SongAnimStructs(*scripts, key) : AnimStructs{};
@@ -5213,6 +5222,7 @@ void SingerShotsToGuitarist(std::vector<Entry>& song) {
         if (note == 13) note = 8;         // close
         else if (note == 14) note = 9;    // from the stage
         else if (note == 61) note = 60;   // across
+        else if (note == 62) note = 63;   // vertical
       }
     }
   }
@@ -5435,7 +5445,7 @@ WtSongPak WtSongConverter::Convert(std::span<const uint8_t> pak, const WtSong& s
     }
   };
   const CameraNotes camera_notes =
-      song.custom ? CameraNotes{WtdeSideCameraNotes(), WtdeScreenFilterNotes(), "wtde"} : CameraNotes{};
+      song.custom ? CameraNotes{WtdeSideCameraNotes(), WtdeScreenFilterNotes(), "wtde", true} : CameraNotes{};
   Bytes out = SongPak(disc, key, name, st, song.official, false, true, false, camera_notes, edit);
   int added = 0;
   out = WithGlobalClips(out, name, sh.wor, added);

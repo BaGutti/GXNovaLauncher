@@ -134,6 +134,10 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 - Guitar Hero, GHWT: Definitive Edition's songs: a singer the song keeps under the stage, because its guitarist sings,
   stays there. The conversion put one of the game's own loops in place of the song's, and the singer stood inside the
   guitarist. The shots of the singer show the guitarist in these songs. The songs are offered to be converted again.
+- Guitar Hero, GHWT: Definitive Edition's songs: eight more of the author's camera shots are played: the stage's
+  rear, across it from the singer, each member's vertical one, the drummer's moving one and
+  the pan over the guitarist's face. The conversion left them out, and the shot before each stayed until the next one (in
+  "Silvera", the drums through seconds of the solo). The songs are offered to be converted again.
 
 ## 4.5.0
 

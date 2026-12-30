@@ -71,7 +71,8 @@ constexpr int kRockBandVersion = 2;  // 2: Rock Band's own face animation
 // Also the singer's face animations of a community tool (ska_v0.cpp), the songs' screen filters and the round stage's
 // cameras (song_import.cpp, CameraNotes). 4: the hands of captures made on another game's mic stand, the ends of clips,
 // the loops the game lacks and those held for minutes. 5: the drummer's captures, and a singer the song hides.
-constexpr int kWtdeVersion = 5;
+// 6: every shot of the stage and the members, and the library's mark of a hidden singer.
+constexpr int kWtdeVersion = 6;
 constexpr int kWtdeMeasureVersion = 1;
 // A change in how a song's audio is measured (its length, loudness and limiter): the next scan offers to read every
 // song's audio again. 1: BS.1770 over the whole song and a limiter (converter 8).
