@@ -162,6 +162,7 @@ struct WtSongPak {
   size_t notes_cut = 0;         // of a community song: notes past kMaxTrackNotes left out
   bool second_pedal = false;    // its expert drums have the second pedal's notes
   uint32_t last_ms = 0;         // its last note's end
+  bool singer_hidden = false;   // of a community song: the singer is kept under the stage the whole song
   std::vector<uint32_t> own_events;  // its own scripts its events call that the game's list of events lacks
   // A song made by the community: the events that play one of the band's loops the game has, and those of another
   // (they play one of the game's); its .note's sections; its note tracks by name (anim, drums, crowd, lightshow,

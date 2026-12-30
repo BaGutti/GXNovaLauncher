@@ -5483,6 +5483,7 @@ WtSongPak WtSongConverter::Convert(std::span<const uint8_t> pak, const WtSong& s
     result.other_loops = lists.replaced;
     if (lists.kept + lists.replaced) PerfWithLists(made, name, lists);
     if (lists.singer_hidden) SingerShotsToGuitarist(made);
+    result.singer_hidden = lists.singer_hidden;
     merged.pak = ghqb::WritePak(made);
   }
   result.own_events = OwnScriptEvents(Entries(merged.pak), name, sh.wor);

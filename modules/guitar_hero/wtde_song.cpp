@@ -523,6 +523,7 @@ WtdeChart MakeWtdeChart(const WtSongConverter& converter, const WtdeSong& song, 
   }
   out.double_kick = made.second_pedal;
   out.last_ms = made.last_ms;
+  out.singer_hidden = made.singer_hidden;
   out.anims = made.anims;
   out.lost_anims = made.lost_anims;
   out.clips = made.clips;
