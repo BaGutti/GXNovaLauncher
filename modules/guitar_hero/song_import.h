@@ -145,6 +145,7 @@ struct WtSong {
   const OfficialSong* official = nullptr;
   bool custom = false;  // a song made by the community: what its compiler left as a stand-in is taken out
   std::string genre;    // a community song's: what the loops the game lacks are replaced by
+  std::u16string title;  // of such a song: the name of its one section where it names none (NameWholeSong)
 };
 // A section of the .note: its elements' type and size, and the elements.
 struct CustomSection {
@@ -215,6 +216,10 @@ std::vector<uint8_t> SongBankKey(std::string_view name);
 
 // The key a guitar marker names its section by: its text's, as the pak's .qs files write it.
 uint32_t CustomMarkerKey(const std::u16string& name);
+// A song without section names: the game reads its list of them without looking whether there is one (it shows "MARKER
+// TEXT ERROR" where the song is failed), so the whole song is one section with the song's title. A song that names any
+// keeps its own; without a title nothing changes.
+void NameWholeSong(CustomSong& song, const std::u16string& title);
 // The song's pak (<id>_song.pak.xen) as the imported songs' are laid out: the .note, the .mid.qb's empty arrays, the
 // section names in the five languages, the song's show and its singers' faces.
 std::vector<uint8_t> CustomSongPak(const CustomSong& song);

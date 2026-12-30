@@ -101,6 +101,13 @@ std::string Utf8Of(const std::u16string& s) {
   return out;
 }
 
+std::u16string Utf16Of(const std::string& s) {
+  if (s.empty()) return {};
+  std::wstring w(size_t(MultiByteToWideChar(CP_UTF8, 0, s.data(), int(s.size()), nullptr, 0)), L'\0');
+  MultiByteToWideChar(CP_UTF8, 0, s.data(), int(s.size()), w.data(), int(w.size()));
+  return {w.begin(), w.end()};
+}
+
 const CustomSection* Of(const WtSongPak& song, const std::string& name) {
   const auto it = song.sections.find(name);
   return it == song.sections.end() || !it->second.size ? nullptr : &it->second;
@@ -166,7 +173,8 @@ std::vector<Lyric> Lyrics(const WtSongPak& song) {
 
 // The pak of a song that brings no show of its own: its sections with the show Clone Hero's songs get. What it does bring
 // (the drummer's hits, most of the time) stays.
-std::vector<uint8_t> WithShow(const WtSongPak& song, const std::string& id, const std::string& genre) {
+std::vector<uint8_t> WithShow(const WtSongPak& song, const std::string& id, const std::string& genre,
+                              const std::u16string& title) {
   CustomSong out;
   out.id = id;
   out.sections = song.sections;
@@ -182,6 +190,7 @@ std::vector<uint8_t> WithShow(const WtSongPak& song, const std::string& id, cons
     gh::AppendBE32(markers.data, CustomMarkerKey(name));
     show.sections.emplace_back(time, Utf8Of(name));
   }
+  NameWholeSong(out, title);  // the show stays that of a song without sections
   if (const CustomSection* beats = Of(song, "fretbar")) {
     for (size_t at = 0; at + 4 <= beats->data.size(); at += 4) show.beats.push_back(gh::BE32(beats->data, at));
   }
@@ -489,6 +498,7 @@ WtdeChart MakeWtdeChart(const WtSongConverter& converter, const WtdeSong& song, 
   wt.name = id;
   wt.custom = true;
   wt.genre = song.Info("genre");
+  wt.title = Utf16Of(song.Info("title"));
   wt.key = Lower(song.checksum);
   // Its name inside the pak: song.ini's, else the file's.
   std::string file = Lower(Utf8Of(song.pak.filename()));
@@ -521,7 +531,7 @@ WtdeChart MakeWtdeChart(const WtSongConverter& converter, const WtdeSong& song, 
   out.other_loops = made.other_loops;
   out.notes_cut = made.notes_cut;
   out.own_show = made.clips || made.loops || made.other_loops || !made.tracks["lightshow"].empty();
-  out.pak = out.own_show ? std::move(made.pak) : WithShow(made, id, song.Info("genre"));
+  out.pak = out.own_show ? std::move(made.pak) : WithShow(made, id, song.Info("genre"), wt.title);
   return out;
 }
 
