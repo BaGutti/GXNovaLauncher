@@ -138,6 +138,8 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   rear, across it from the singer, each member's vertical one, the drummer's moving one and
   the pan over the guitarist's face. The conversion left them out, and the shot before each stayed until the next one (in
   "Silvera", the drums through seconds of the solo). The songs are offered to be converted again.
+- Guitar Hero, GHWT: Definitive Edition's songs: the library says which game a song is from, by the category its
+  song.ini names (`game=gh3`), for a game that shows it. It is written at each scan; no song is converted again.
 
 ## 4.5.0
 
