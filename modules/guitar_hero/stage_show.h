@@ -90,6 +90,9 @@ std::vector<std::pair<double, float>> SingingForce(const ShowSong& song);
 // The game's own loops for a member of a song of that genre and tempo: the style's, the nearest tempo's, a man's and a
 // woman's name each. A singer's with the microphone down where nothing is sung.
 enum class LoopKind { kGuitar, kSings, kSilent };
-std::vector<std::pair<std::string, std::string>> LoopsFor(LoopKind kind, const std::string& genre, double bpm);
+std::vector<std::pair<std::string, std::string>> LoopsFor(LoopKind kind, const std::string& genre, double bpm,
+                                                          bool lively = true);
+// Whether a section's name is a chorus', a solo's or a breakdown's.
+bool LivelySection(const std::string& name);
 
 }  // namespace launcher

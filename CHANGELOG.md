@@ -90,6 +90,8 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 - World Tour: Definitive Edition's songs: a loop of the band's that Warriors of Rock lacks is replaced by one of the
   song's style and tempo, another for each, and a singer's by one with the microphone up only where something is sung.
   They all got the member's first loop, often one made for waiting.
+- World Tour: Definitive Edition's songs: a member left in one loop for more than 45 seconds with no clip to move them
+  changes between it and others of the song's style, at the start of a section or on a camera cut.
 - Settings > Graphics: a Ray tracing row under Ambient occlusion, for a game that sets `game::kAmbientOcclusionRays`
   (NativeXRenderer's `native_x_renderer_ao_rays`, D-next-16): off by default, 4 rays a pixel when on.
 - World Tour: Definitive Edition's songs: hundreds that were left out are converted (Guitar Hero Van Halen's, World

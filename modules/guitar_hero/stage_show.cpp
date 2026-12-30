@@ -1144,9 +1144,10 @@ StageShow MakeStageShow(const ShowSong& song) {
   return std::move(show.out);
 }
 
-std::vector<std::pair<std::string, std::string>> LoopsFor(LoopKind kind, const std::string& genre, double bpm) {
+std::vector<std::pair<std::string, std::string>> LoopsFor(LoopKind kind, const std::string& genre, double bpm,
+                                                          bool lively) {
   const Style style = StyleOf(genre);
-  const int tempo = LoopTempo(bpm, true);
+  const int tempo = LoopTempo(bpm, lively);
   std::vector<std::pair<std::string, std::string>> best;
   const auto nearest = [&](const auto& table) {
     int least = 1 << 30;
@@ -1162,6 +1163,11 @@ std::vector<std::pair<std::string, std::string>> LoopsFor(LoopKind kind, const s
   if (kind == LoopKind::kSings) nearest(kSingLoops);
   if (kind == LoopKind::kSilent) nearest(kNoSingLoops);
   return best;
+}
+
+bool LivelySection(const std::string& name) {
+  Part part;
+  return PartOf(name, part) && (part == Part::kChorus || part == Part::kSolo || part == Part::kBreakdown);
 }
 
 }  // namespace launcher

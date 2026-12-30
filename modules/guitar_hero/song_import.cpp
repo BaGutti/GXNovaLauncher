@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <functional>
 #include <future>
 #include <map>
 #include <memory>
@@ -4541,7 +4542,7 @@ LoopArchive ReadLoopArchive(const std::filesystem::path& wor_data) {
 struct BandLists {
   std::array<std::array<std::vector<uint32_t>, 2>, 3> loops;  // the guitarist's, the bassist's, the singer's; a man's, a woman's
   std::array<size_t, 2> bytes{};
-  int kept = 0, replaced = 0;
+  int kept = 0, replaced = 0, added = 0;
 };
 // A man's and a woman's loops hold 5.5 MB at most in the game's own songs.
 constexpr size_t kLoopBytes = 5'500'000;
@@ -4554,6 +4555,8 @@ struct LoopSong {
   std::string genre;
   double bpm = 120;
   std::vector<std::pair<uint32_t, uint32_t>> sung;  // ms, from and to
+  std::vector<std::pair<uint32_t, bool>> sections;  // when each starts, and whether it is a lively one
+  std::vector<uint32_t> cuts;                       // when the camera changes
 };
 LoopSong LoopSongOf(const std::string& genre, const std::map<std::string, CustomSection>& sections) {
   LoopSong out;
@@ -4587,6 +4590,119 @@ bool ListLoop(BandLists& lists, size_t who, size_t sex, uint32_t loop, const Loo
   lists.bytes[sex] += bytes;
   list.push_back(loop);
   return true;
+}
+
+// A song that leaves a member in one loop for minutes, with no clip to move them, gets others in between: the game's own
+// songs change theirs. At the start of a section, or where the camera cuts; never while a clip plays. The song's own loop
+// comes back in the sections like the one it chose it for, and another plays in the others. `events` in order;
+// `loop_event(time, who, loops)` makes one.
+template <typename MakeEvent>
+std::vector<ValuePtr> LoopsInBetween(const std::vector<ValuePtr>& events, BandLists& lists, const LoopArchive& archive,
+                                     const LoopSong& about, const std::string& name, const MakeEvent& loop_event) {
+  constexpr uint32_t kLongest = 45'000, kShortest = 15'000;  // ms a loop is seen
+  const uint32_t kWho[] = {K("guitarist"), K("bassist"), K("vocalist")};
+  struct Held {
+    uint32_t from;
+    std::array<uint32_t, 2> loop;
+  };
+  std::array<std::vector<Held>, 3> held;
+  std::vector<std::pair<uint32_t, uint32_t>> clips;
+  uint32_t end = 0;
+  for (const ValuePtr& ev : events) {
+    const uint32_t time = WordOf(First(ev->comps, kTime)).value_or(0), scr = WordOf(First(ev->comps, kScr)).value_or(0);
+    const qb::Comp* params = First(ev->comps, kParams);
+    if (!params || !params->v) continue;
+    const auto word = [&](const char* key) { return WordOf(Last(params->v->comps, K(key))).value_or(0); };
+    if (scr == K("band_playloop")) {
+      const size_t who = size_t(std::find(std::begin(kWho), std::end(kWho), word("name")) - std::begin(kWho));
+      if (who < 3) held[who].push_back({time, {word("male"), word("female")}});
+    } else if (scr == K("Band_PlayClip")) {
+      float speed = 1;
+      if (const uint32_t bits = word("timefactor")) std::memcpy(&speed, &bits, 4);
+      const int64_t frames = int64_t(int32_t(word("endframe"))) - int32_t(word("startframe"));
+      if (frames > 0 && speed > 0) clips.emplace_back(time, time + uint32_t(double(frames) * 1000 / 30 / speed));
+    }
+  }
+  for (const auto& [from, to] : about.sung) end = std::max(end, to);
+  if (!about.cuts.empty()) end = std::max(end, about.cuts.back());
+  std::sort(clips.begin(), clips.end());
+  // How long of it no clip plays.
+  const auto seen = [&](uint32_t from, uint32_t to) {
+    uint32_t sum = 0;
+    for (const auto& [a, b] : clips) {
+      if (a >= to) break;
+      if (a > from) sum += a - from;
+      from = std::max(from, std::min(b, to));
+    }
+    return sum + (to > from ? to - from : 0);
+  };
+  const auto free = [&](uint32_t t) {
+    return std::none_of(clips.begin(), clips.end(), [&](const auto& c) { return c.first <= t && t < c.second; });
+  };
+  const auto lively = [&](uint32_t t) {
+    bool is = false;
+    for (const auto& [from, l] : about.sections)
+      if (from <= t + 500) is = l;
+    return is;
+  };
+  std::vector<uint32_t> starts;
+  for (const auto& s : about.sections) starts.push_back(s.first);
+
+  std::vector<ValuePtr> out;
+  for (size_t who = 0; who < 3; ++who) {
+    for (size_t i = 0; i < held[who].size(); ++i) {
+      const Held& own = held[who][i];
+      const uint32_t until = i + 1 < held[who].size() ? held[who][i + 1].from : end;
+      std::vector<uint32_t> at;
+      for (uint32_t from = own.from; until > from && seen(from, until) > kLongest;) {
+        // The last section to start in time; without one the last cut, and then the first of either that comes.
+        std::optional<uint32_t> best, late;
+        for (const std::vector<uint32_t>& times : {std::cref(std::as_const(starts)), std::cref(about.cuts)}) {
+          for (const uint32_t t : times) {
+            if (t <= from || t >= until || !free(t) || seen(from, t) < kShortest || seen(t, until) < kShortest) continue;
+            if (seen(from, t) <= kLongest) best = t;
+            else late = late ? std::min(*late, t) : t;
+          }
+          if (best) break;
+        }
+        const std::optional<uint32_t> next = best ? best : late;
+        if (!next) break;
+        at.push_back(*next);
+        from = *next;
+      }
+      std::array<uint32_t, 2> now = own.loop;
+      const bool own_lively = lively(own.from);
+      for (size_t n = 0; n < at.size(); ++n) {
+        const uint32_t t = at[n], to = n + 1 < at.size() ? at[n + 1] : until;
+        const bool hard = lively(t);
+        LoopKind kind = LoopKind::kGuitar;
+        if (who == 2) {
+          const bool sung = std::any_of(about.sung.begin(), about.sung.end(),
+                                        [&](const auto& s) { return s.first < to && s.second > t; });
+          kind = sung ? LoopKind::kSings : LoopKind::kSilent;
+        }
+        std::array<uint32_t, 2> loop = now;
+        if (who < 2 && hard == own_lively && now != own.loop) {
+          loop = own.loop;
+        } else {
+          // The same in the like sections of the song, each member's own.
+          const auto names = LoopsFor(kind, about.genre, about.bpm, hard);
+          const size_t first = K(name + (hard ? "_lively" : "_calm")) + who;
+          for (size_t k = 0; k < names.size() && loop == now; ++k) {
+            const auto& [male, female] = names[(first + k) % names.size()];
+            const std::array<uint32_t, 2> pair{K(male), K(female)};
+            if (pair == now || pair == own.loop) continue;
+            if (ListLoop(lists, who, 0, pair[0], archive) && ListLoop(lists, who, 1, pair[1], archive)) loop = pair;
+          }
+          if (loop == now && who < 2) loop = own.loop;  // no room for more
+        }
+        if (loop == now) continue;
+        now = loop;
+        out.push_back(loop_event(t, who, loop));
+      }
+    }
+  }
+  return out;
 }
 
 // The song's own events as Warriors of Rock's songs have theirs (ScripteventsWithClips leaves some out, as Activision's
@@ -4729,20 +4845,31 @@ BandLists LiveEvents(std::vector<Entry>& song, const std::string& name, const Qb
     }
   }
   const bool loops = lists.kept + lists.replaced > 0;
+  const auto loop_event = [&](uint32_t time, size_t who, const std::array<uint32_t, 2>& loop) {
+    return EventV(time, kLoop, StructV({C(0x0D, K("name"), WordV(kWho[who])), C(0x0D, K("male"), WordV(loop[0])),
+                                        C(0x0D, K("female"), WordV(loop[1])), C(0x01, K("start_frame"), WordV(0))}));
+  };
   std::vector<ValuePtr> first;
   for (size_t who = 0; loops && who < 3; ++who) {
     if (from_start[who]) continue;
     std::array<uint32_t, 2> loop{};
     for (size_t sex = 0; sex < 2; ++sex) {
-      if (lists.loops[who][sex].empty()) ListLoop(lists, who, sex, K(kStockLoops[who][sex]), archive);
-      loop[sex] = lists.loops[who][sex].empty() ? K(kStockLoops[who][sex]) : lists.loops[who][sex].front();
+      loop[sex] = lists.loops[who][sex].empty() ? stand_in(who, sex, 0, 0) : lists.loops[who][sex].front();
     }
-    first.push_back(EventV(0, kLoop, StructV({C(0x0D, K("name"), WordV(kWho[who])), C(0x0D, K("male"), WordV(loop[0])),
-                                              C(0x0D, K("female"), WordV(loop[1])), C(0x01, K("start_frame"), WordV(0))})));
+    first.push_back(loop_event(0, who, loop));
   }
   out.insert(out.begin(), first.begin(), first.end());
   out.insert(out.end(), rest.begin(), rest.end());
-  std::stable_sort(out.begin(), out.end(), [&](const ValuePtr& a, const ValuePtr& b) { return time_of(a) < time_of(b); });
+  const auto in_order = [&] {
+    std::stable_sort(out.begin(), out.end(), [&](const ValuePtr& a, const ValuePtr& b) { return time_of(a) < time_of(b); });
+  };
+  in_order();
+  if (loops) {
+    std::vector<ValuePtr> more = LoopsInBetween(out, lists, archive, about, name, loop_event);
+    lists.added = int(more.size());
+    out.insert(out.end(), more.begin(), more.end());
+    in_order();
+  }
   if (!out.empty()) {
     auto all = std::make_shared<qb::Value>(*live->value);
     all->elems = std::move(out);
@@ -5035,11 +5162,6 @@ WtSongPak WtSongConverter::Convert(std::span<const uint8_t> pak, const WtSong& s
   result.anims = merged.ska;
   if (song.custom) {
     std::vector<Entry> made = Entries(merged.pak);
-    const BandLists lists = LiveEvents(made, name, sh.wor, impl_->loops, LoopSongOf(song.genre, result.sections));
-    result.loops = lists.kept;
-    result.other_loops = lists.replaced;
-    if (lists.kept + lists.replaced) PerfWithLists(made, name, lists);
-    merged.pak = ghqb::WritePak(made);
     // What it brings of its own, for the show of a song that brings none.
     for (const char* track : {"anim", "drums", "crowd", "lightshow"}) result.tracks[track] = {};
     result.tracks["cameras"] = Mid(*mid).Words(key + "_cameras_notes");
@@ -5058,6 +5180,15 @@ WtSongPak WtSongConverter::Convert(std::span<const uint8_t> pak, const WtSong& s
     for (size_t i = 0; i + 8 <= marks.size(); i += 8) {
       if (const U16* t = texts.Get(W(marks, i + 4))) result.section_names.emplace_back(W(marks, i), PlainSection(*t));
     }
+    LoopSong about = LoopSongOf(song.genre, result.sections);
+    for (const auto& [time, text] : result.section_names) about.sections.emplace_back(time, LivelySection(Latin1(text)));
+    const std::vector<uint32_t>& cameras = result.tracks["cameras"];
+    for (size_t i = 0; i + 1 < cameras.size(); i += 2) about.cuts.push_back(cameras[i]);
+    const BandLists lists = LiveEvents(made, name, sh.wor, impl_->loops, about);
+    result.loops = lists.kept;
+    result.other_loops = lists.replaced;
+    if (lists.kept + lists.replaced) PerfWithLists(made, name, lists);
+    merged.pak = ghqb::WritePak(made);
   }
   result.own_events = OwnScriptEvents(Entries(merged.pak), name, sh.wor);
   result.pak = std::move(merged.pak);
