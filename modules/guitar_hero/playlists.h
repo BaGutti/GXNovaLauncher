@@ -4,8 +4,10 @@
 // A song's playlist is the first folder below the chosen one that holds it ("Anti Hero 2"); the folders between that
 // one and the song are playlists inside it ("[AH2] 01. Classic..."), as Clone Hero's "full playlist" option and YARG's
 // name them. song.ini's playlist= and sub_playlist= win over the folders. Two chosen folders with a playlist of one
-// name have one playlist together. A chosen folder whose songs are all directly in it is a playlist itself; songs
-// directly in one that also has playlists are in none.
+// name have one playlist together. A folder that only wraps one song (and its other versions), as many downloads unpack
+// ("whatsup\whatsup", "Radiohead - Creep\Creep"), is no playlist: its song is in the one above. A chosen folder whose
+// songs are all directly in it, or so wrapped, is a playlist itself; songs directly in one that also has playlists are
+// in none.
 //
 // Playlists the player makes, with songs from anywhere, are to come: the page's lists hold their songs themselves
 // (GuitarHero::SongList::songs), so that a song can be in more than one.
@@ -25,6 +27,7 @@ struct PlaylistSong {
   std::filesystem::path folder;  // CloneHeroSong::folder
   bool rock_band = false;        // its folder is its package (or songs.dta) and its name in it
   std::string playlist, sub_playlist;  // song.ini's
+  std::string title;
 };
 
 struct PlaylistPlace {

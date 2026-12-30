@@ -3,6 +3,13 @@
 GXNova Launcher's versions (`include/launcher_version.h`), newest first. Each game shows its own version beside it.
 Versions up to 3.46.0 were released as RecompLauncher. The paths in older entries are of the tree as it was then.
 
+## Unreleased
+
+- Guitar Hero, Custom > Songs: a folder that only wraps one song is no playlist any more. Many downloads unpack as a
+  folder inside another of the same name (`whatsup\whatsup`, `Radiohead - Creep\Creep`), and each such song stood alone
+  under a heading of its own. It is now in the playlist above, with its other versions. A playlist with one song that has
+  another name stays. The list is made again the next time the songs are scanned.
+
 ## 4.5.0
 
 - Play looks for missing files of the game first (a folder copied by hand, a tool that extracted part of it): a window
