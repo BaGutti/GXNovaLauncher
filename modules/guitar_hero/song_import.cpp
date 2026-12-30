@@ -1672,6 +1672,22 @@ void PutF32(Bytes& b, size_t at, double x) {
   Put32(b, at, u);
 }
 
+// A rotation key and a translation key, as a .ska has them.
+void PutRotKey(Bytes& to, size_t at, uint32_t t, std::array<double, 4> q) {
+  if (q[3] < 0)
+    for (double& c : q) c = -c;
+  int v[3];
+  for (int k = 0; k < 3; ++k) v[k] = int(std::max(-32767.0, std::min(32767.0, std::nearbyint(q[k] * 32767))));
+  Put16(to, at, t);
+  Put16(to, at + 2, uint16_t(int16_t(v[0])));
+  Put16(to, at + 4, uint16_t(int16_t(v[1])));
+  Put16(to, at + 6, uint16_t(int16_t(v[2])));
+}
+void PutTransKey(Bytes& to, size_t at, double t, const std::array<double, 3>& v) {
+  PutF32(to, at, t);
+  for (int c = 0; c < 3; ++c) PutF32(to, at + 4 + 4 * c, v[c]);
+}
+
 // A drummer's capture made on a World Tour-era drummer skeleton, for WoR's (build_mocap_test.drum_to_wor). There the
 // sticks are the root's and the hands' targets hang from them; in WoR the targets are the root's, the hands follow
 // them and the sticks hang from the hands. So a target's keys are its place in the world and a stick's its place under
@@ -1685,20 +1701,6 @@ std::optional<Bytes> DrumToWor(Span d, const DrumBinds& binds) {
     for (int b : s)
       if (!a.rot.count(b) || !a.trans.count(b)) return std::nullopt;
   Bytes out(d.begin(), d.end());
-  auto put_q = [](Bytes& to, size_t at, uint32_t t, std::array<double, 4> q) {
-    if (q[3] < 0)
-      for (double& c : q) c = -c;
-    int v[3];
-    for (int k = 0; k < 3; ++k) v[k] = int(std::max(-32767.0, std::min(32767.0, std::nearbyint(q[k] * 32767))));
-    Put16(to, at, t);
-    Put16(to, at + 2, uint16_t(int16_t(v[0])));
-    Put16(to, at + 4, uint16_t(int16_t(v[1])));
-    Put16(to, at + 6, uint16_t(int16_t(v[2])));
-  };
-  auto put_t = [](Bytes& to, size_t at, double t, const std::array<double, 3>& v) {
-    PutF32(to, at, t);
-    for (int c = 0; c < 3; ++c) PutF32(to, at + 4 + 4 * c, v[c]);
-  };
   std::map<int, Bytes> rot, trans;  // the tracks with other keys than the file's
   for (const auto& s : kSticks) {
     const int stick = s[0], slave = s[1];
@@ -1751,23 +1753,109 @@ std::optional<Bytes> DrumToWor(Span d, const DrumBinds& binds) {
         Bytes& stick_rot = rot[stick] = Bytes(stick_turns.size() * 8);
         Bytes& stick_trans = trans[stick] = Bytes(on_stick.size() * 16);
         size_t at = 0;
-        for (uint32_t t : turns) put_q(target_rot, std::exchange(at, at + 8), t, target_q(t));
+        for (uint32_t t : turns) PutRotKey(target_rot, std::exchange(at, at + 8), t, target_q(t));
         at = 0;
-        for (double t : all) put_t(target_trans, std::exchange(at, at + 16), t, target_t(t));
+        for (double t : all) PutTransKey(target_trans, std::exchange(at, at + 16), t, target_t(t));
         at = 0;
-        for (double t : stick_turns) put_q(stick_rot, std::exchange(at, at + 8), uint32_t(t), stick_q(t));
+        for (double t : stick_turns) PutRotKey(stick_rot, std::exchange(at, at + 8), uint32_t(t), stick_q(t));
         at = 0;
-        for (double t : on_stick) put_t(stick_trans, std::exchange(at, at + 16), t, stick_t(t));
+        for (double t : on_stick) PutTransKey(stick_trans, std::exchange(at, at + 16), t, stick_t(t));
         continue;
       }
     }
-    for (size_t j = 0; j < sl_rot.size(); ++j) put_q(out, a.qoff.at(slave) + 8 * j, sl_rot[j].t, target_q(sl_rot[j].t));
-    for (size_t j = 0; j < sl_tr.size(); ++j) put_t(out, a.toff.at(slave) + 16 * j, sl_tr[j].t, target_t(sl_tr[j].t));
-    for (size_t j = 0; j < st_rot.size(); ++j) put_q(out, a.qoff.at(stick) + 8 * j, st_rot[j].t, stick_q(st_rot[j].t));
-    for (size_t j = 0; j < st_tr.size(); ++j) put_t(out, a.toff.at(stick) + 16 * j, st_tr[j].t, stick_t(st_tr[j].t));
+    for (size_t j = 0; j < sl_rot.size(); ++j) PutRotKey(out, a.qoff.at(slave) + 8 * j, sl_rot[j].t, target_q(sl_rot[j].t));
+    for (size_t j = 0; j < sl_tr.size(); ++j) PutTransKey(out, a.toff.at(slave) + 16 * j, sl_tr[j].t, target_t(sl_tr[j].t));
+    for (size_t j = 0; j < st_rot.size(); ++j) PutRotKey(out, a.qoff.at(stick) + 8 * j, st_rot[j].t, stick_q(st_rot[j].t));
+    for (size_t j = 0; j < st_tr.size(); ++j) PutTransKey(out, a.toff.at(stick) + 16 * j, st_tr[j].t, stick_t(st_tr[j].t));
   }
   if (!rot.empty()) return venue_wt::WithTracks(out, rot, trans);
   return out;
+}
+
+// Whether a drummer's capture is built World Tour's way (DrumToWor): its hands' targets stay by the sticks they hang from
+// and the sticks go about the kit. In WoR's it is the other way round. False without the four tracks.
+bool TargetsOnSticks(Span d) {
+  const SkaKeys a = ReadSkaKeys(d);
+  for (const auto& s : kSticks) {
+    double mean[2];
+    for (int i = 0; i < 2; ++i) {
+      const auto keys = a.trans.find(s[i]);
+      if (!a.rot.count(s[i]) || keys == a.trans.end() || keys->second.empty()) return false;
+      double sum = 0;
+      for (const TransKey& k : keys->second) sum += std::hypot(k.v[0], k.v[1], k.v[2]);
+      mean[i] = sum / double(keys->second.size());
+    }
+    if (mean[1] >= mean[0]) return false;
+  }
+  return true;
+}
+
+// A guitarist's capture that a clip gives the drummer, for his skeleton; both are WoR's, `rocker` (GH_Rocker_Axel_1) and
+// `drummer` (GH_Drummer_Axel_1). A guitarist's hands' targets hang from the mic's chain and his bone 112 is the guitar,
+// from the root; the drummer's targets are the root's and his 112 is the stick in his left hand. So the targets get their
+// place in the world and the stick stays in the hand. nullopt for any other capture: one with a track for 113 (the
+// drummer's other stick, which every capture of his own has), or without those of 112 and the targets.
+std::optional<Bytes> RockerToDrummer(Span d, const gh::Skeleton& rocker, const gh::Skeleton& drummer) {
+  constexpr int kStick = 112, kOtherStick = 113, kChain[] = {125, 124, 123, 122};  // the chain from the targets up
+  const SkaKeys a = ReadSkaKeys(d);
+  if (a.bones != rocker.count || a.bones != drummer.count || a.bones <= 127) return std::nullopt;
+  if (a.rot.count(kOtherStick) || a.trans.count(kOtherStick)) return std::nullopt;
+  for (int b : {kStick, 126, 127})
+    if (!a.rot.count(b) || !a.trans.count(b)) return std::nullopt;
+
+  // A bone against its parent: a rotation takes the bind's place, a translation is added to the bind's.
+  const auto turn = [&](int b, double t) {
+    const auto keys = a.rot.find(b);
+    return QMat(keys == a.rot.end() ? rocker.q[b] : AtTime(keys->second, t));
+  };
+  const auto move = [&](int b, double t) {
+    std::array<double, 3> v{rocker.t[b][0], rocker.t[b][1], rocker.t[b][2]};
+    if (const auto keys = a.trans.find(b); keys != a.trans.end()) {
+      const auto add = AtTime(keys->second, t);
+      for (int c = 0; c < 3; ++c) v[c] += add[c];
+    }
+    return v;
+  };
+  std::map<int, Bytes> rot, trans;
+  for (int target : {126, 127}) {
+    if (a.trans.at(target).size() == 1) continue;  // a still pose's, metres from the hand on either skeleton
+    std::set<uint32_t> turns;  // the times the target turns, and those it or the chain moves at
+    std::set<double> moves;
+    for (const RotKey& k : a.rot.at(target)) turns.insert(k.t);
+    for (const TransKey& k : a.trans.at(target)) moves.insert(k.t);
+    for (int b : kChain) {
+      if (const auto keys = a.rot.find(b); keys != a.rot.end())
+        for (const RotKey& k : keys->second) turns.insert(k.t), moves.insert(k.t);
+      if (const auto keys = a.trans.find(b); keys != a.trans.end())
+        for (const TransKey& k : keys->second) moves.insert(k.t);
+    }
+    if (turns.size() * 8 > 0xFFFF || moves.size() * 16 > 0xFFFF) return std::nullopt;
+    Bytes& q = rot[target] = Bytes(turns.size() * 8);
+    Bytes& v = trans[target] = Bytes(moves.size() * 16);
+    size_t at = 0;
+    for (uint32_t t : turns) {
+      M3 m = turn(target, t);
+      for (int b : kChain) m = Mul(m, turn(b, t));
+      PutRotKey(q, std::exchange(at, at + 8), t, MatQ(m));
+    }
+    at = 0;
+    for (double t : moves) {
+      auto place = move(target, t);
+      for (int b : kChain) {
+        place = RowMul(place, turn(b, t));
+        const auto up = move(b, t);
+        for (int c = 0; c < 3; ++c) place[c] += up[c];
+      }
+      for (int c = 0; c < 3; ++c) place[c] -= drummer.t[target][c];
+      PutTransKey(v, std::exchange(at, at + 16), t, place);
+    }
+  }
+  // The stick: its bind, all along.
+  Bytes& q = rot[kStick] = Bytes(8);
+  PutRotKey(q, 0, 0, drummer.q[kStick]);
+  Bytes& v = trans[kStick] = Bytes(16);
+  PutTransKey(v, 0, 0, {});
+  return venue_wt::WithTracks(d, rot, trans);
 }
 
 // --- build_mocap_test: the song pak with the capture ------------------------------------------------------------------
@@ -1856,6 +1944,23 @@ std::set<uint32_t> DrummerAnims(Span scripts) {
   for (const auto& [clip, ms] : ClipAnims(scripts))
     for (const ClipMember& m : ms)
       if (m.type == 0x0D && m.member == kDrummer && m.anim != kNone) out.insert(m.anim);
+  return out;
+}
+
+// The captures in the clips of the later format (its `characters`), which GHWT: Definitive Edition's songs have: the
+// drummer's, or everybody else's.
+std::set<uint32_t> CharacterAnims(Span scripts, bool drummer) {
+  std::set<uint32_t> out;
+  for (const QbItem& it : Items(scripts)) {
+    if (it.type != 0x0A) continue;
+    const ValuePtr v = Decode(scripts, it);
+    const qb::Comp* characters = v ? Last(v->comps, K("characters")) : nullptr;
+    if (!characters || characters->type != 0x0C || !characters->v) continue;
+    for (const ValuePtr& member : characters->v->elems) {
+      if (!member || (WordOf(Last(member->comps, K("name"))) == kDrummer) != drummer) continue;
+      if (const auto anim = WordOf(Last(member->comps, K("anim"))); anim && *anim != kNone) out.insert(*anim);
+    }
+  }
   return out;
 }
 
@@ -2445,6 +2550,25 @@ DrumBinds DrumBindsOf(const Bytes& drummer) {
 // GH Metallica's tables of the left hand's poses, a chord's anim by its buttons: the usual one and Metallica's own.
 constexpr const char* kFingerTables[] = {"guitarist_finger_anims_car_male", "guitarist_finger_anims_L"};
 
+// The drummer's sticks' binds: World Tour's (GH Metallica's too) and WoR's, from his skeleton (GH_Drummer_Axel_1).
+DrumBinds DrumBindsOf(const Bytes& drummer) {
+  DrumBinds binds;
+  const gh::Skeleton wd = gh::ReadSkeleton(drummer);
+  constexpr int kDrumBones[] = {112, 113, 126, 127};
+  for (int i = 0; i < 4; ++i) {
+    const int b = kDrumBones[i];
+    std::array<double, 3> wt;
+    for (int c = 0; c < 3; ++c) {
+      float f;
+      std::memcpy(&f, &kWtDrumBinds[i][c], 4);
+      wt[c] = f;
+    }
+    binds.wt[b] = wt;
+    binds.wor[b] = {wd.t[b][0], wd.t[b][1], wd.t[b][2]};
+  }
+  return binds;
+}
+
 struct Shared {
   const SourceFiles* files = nullptr;
   QbGlobals ghm, wor;
@@ -2455,6 +2579,8 @@ struct Shared {
   venue_wt::MicRotations mic_rotations;
   std::map<uint32_t, venue_wt::FingerPose> finger_poses;  // GH Metallica's of the left hand, by anim (SingerFingers)
   DrumBinds drum;
+  // WoR's Axel's guitarist and drummer skeletons, for GHWT: Definitive Edition's songs alone (RockerToDrummer)
+  std::optional<std::pair<gh::Skeleton, gh::Skeleton>> rocker_on_drums;
   std::map<std::string, venue_wt::MicShift> shifts;
   std::map<std::string, std::vector<Entry>> paks;  // inflated GH Metallica paks of DATA/COMPRESSED/PAK, read once
   std::unordered_map<uint32_t, std::string> anim_paks, loop_names;
@@ -2955,6 +3081,21 @@ Merged MergedSongPak(Shared& sh, const Bytes& song_pak, const Bytes& anims_pak, 
   for (const Entry& e : anims) {  // the drummer's sticks
     if (e.kind != kSka || !drums.count(e.name)) continue;
     if (auto d = DrumToWor(e.data, sh.drum)) shifted[e.name] = std::move(*d);
+  }
+  if (sh.ska_v0) {  // GHWT: Definitive Edition's songs: the community mixes captures of every game in them
+    const std::set<uint32_t> later = CharacterAnims(*scripts, true);
+    for (const Entry& e : anims) {
+      if (e.kind != kSka || drums.count(e.name) || !later.count(e.name) || !TargetsOnSticks(e.data)) continue;
+      if (auto d = DrumToWor(e.data, sh.drum)) shifted[e.name] = std::move(*d);
+    }
+    if (sh.rocker_on_drums) {
+      const auto& [rocker, drummer] = *sh.rocker_on_drums;
+      const std::set<uint32_t> others = CharacterAnims(*scripts, false);
+      for (const Entry& e : anims) {
+        if (e.kind != kSka || !later.count(e.name) || others.count(e.name) || shifted.count(e.name)) continue;
+        if (auto d = RockerToDrummer(e.data, rocker, drummer)) shifted[e.name] = std::move(*d);
+      }
+    }
   }
   std::vector<std::pair<Entry, Bytes>> loop_entries;
   std::optional<BandLoops> got;
@@ -4537,6 +4678,45 @@ Bytes WithoutLostClips(const Bytes& song_pak, const std::string& name, const QbG
   return ghqb::WritePak(song);
 }
 
+// A clip's hands held to the "bass": GHWT: Definitive Edition's word for the instrument, a bassist's. Warriors of Rock has
+// "guitar" (its own bassists' too) and "slave", and with another word the hands stay on the target they had.
+void HandsOnGuitar(std::vector<Entry>& song, const std::string& name) {
+  const uint32_t full = K("songs\\" + name + "_song_scripts.qb"), kBass = K("bass");
+  for (Entry& e : song) {
+    if (e.kind != kQb || e.full != full) continue;
+    const uint32_t fk = FileKey(e.data);
+    std::vector<OutItem> items = ghqb::ReadQbItems(e.data, fk);
+    bool changed = false;
+    for (OutItem& it : items) {
+      if (it.type != 0x0A || !it.value) continue;
+      std::vector<qb::Comp> clip = it.value->comps;
+      bool ours = false;
+      for (qb::Comp& c : clip) {
+        if (c.name != K("characters") || c.type != 0x0C || !c.v) continue;
+        auto members = std::make_shared<qb::Value>(*c.v);
+        for (ValuePtr& member : members->elems) {
+          if (!member) continue;
+          std::vector<qb::Comp> fields = member->comps;
+          bool held = false;
+          for (qb::Comp& f : fields) {
+            if ((f.name != K("ik_targetl") && f.name != K("ik_targetr")) || WordOf(&f) != kBass) continue;
+            f = C(f.type, f.name, WordV(K("guitar")));
+            held = true;
+          }
+          if (!held) continue;
+          member = StructV(std::move(fields));
+          ours = true;
+        }
+        if (ours) c = C(c.type, c.name, std::move(members));
+      }
+      if (!ours) continue;
+      it.value = StructV(std::move(clip));
+      changed = true;
+    }
+    if (changed) e.data = MakeQb(fk, items);
+  }
+}
+
 // The loop sets the game lacks (World Tour's guests', GHWT:DE's own) in the .perf's structs: without one a member stands
 // in his bind pose. The game's own low-key sets, as Activision's conversion of the downloads has them.
 void KnownLoops(std::vector<Entry>& song, const QbGlobals& wor) {
@@ -5019,6 +5199,7 @@ WtSongConverter::WtSongConverter(const std::filesystem::path& wor_data) : impl_(
       if (auto d = a.Read("skeletons\\GH_Rocker_Axel_1.ske"); d && !axel) axel = std::move(*d);
     }
     if (!drummer || !axel) throw Failure("WoR's Axel skeletons not found");
+    sh.rocker_on_drums.emplace(gh::ReadSkeleton(*axel), gh::ReadSkeleton(*drummer));
     sh.wor_axel = std::move(*axel);
     sh.own_stands = true;
     sh.drum = DrumBindsOf(*drummer);
@@ -5217,6 +5398,7 @@ WtSongPak WtSongConverter::Convert(std::span<const uint8_t> pak, const WtSong& s
   out = WithoutLostClips(out, name, sh.wor, broken, result.clips, result.lost_clips);
   std::vector<Entry> entries = Entries(out);
   KnownLoops(entries, sh.wor);
+  HandsOnGuitar(entries, name);
   // Only the animations something names: the faces' and the clips' that stayed.
   std::unordered_set<uint32_t> named;
   for (const Entry& e : entries) {

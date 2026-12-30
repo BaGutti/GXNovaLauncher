@@ -125,6 +125,12 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   folder inside another of the same name (`whatsup\whatsup`, `Radiohead - Creep\Creep`), and each such song stood alone
   under a heading of its own. It is now in the playlist above, with its other versions. A playlist with one song that has
   another name stays. The list is made again the next time the songs are scanned.
+- Guitar Hero, GHWT: Definitive Edition's songs: the drummer's captures made for World Tour play right. His arms hung
+  behind his back and the sticks were left in the air. The songs are offered to be converted again. A game changes nothing.
+- Guitar Hero, GHWT: Definitive Edition's songs: a clip that holds a hand to the "bass" holds it to the instrument. The
+  game has no such word, and the bassist's hands stayed where the clip before had them.
+- Guitar Hero, GHWT: Definitive Edition's songs: a guitarist's capture played on the drummer keeps the drummer's hands
+  within reach and the stick in the left one. The arms were stretched to one side and the stick floated away from them.
 
 ## 4.5.0
 
