@@ -281,6 +281,9 @@ struct Gh3Game {
 constexpr Gh3Game kGh3Game{"gh3", "GH3", "GH III", 4, kGuests};
 constexpr Gh3Game kGhaGame{"gha", "GHA", "GH Aerosmith", 7, kGhaGuests};
 
+// Bone_Head, Bone_Jaw, Bone_Tongue.
+constexpr uint32_t kHead = 0xDDEC28AF, kJaw = 0x7268C230, kTongue = 0x173BB91A;
+
 // The drum sticks' bones: Bone_Guitar_Body (left), Bone_Guitar_Fret_Pos (right).
 constexpr uint32_t kStickLeft = 0x3BB7EE74, kStickRight = 0x00D7DF90;
 
@@ -332,6 +335,12 @@ void SkinAndTex(const std::vector<uint8_t>& pak, std::vector<uint8_t>& skin, std
     }
     if (e.kind == kTex && e.size > tex.size()) tex.assign(pak.begin() + e.at, pak.begin() + e.at + e.size);
   }
+}
+
+// The key of a bone's parent, 0 when the skeleton lacks the bone.
+uint32_t ParentOf(const gh::Skeleton& s, uint32_t bone) {
+  const auto it = std::find(s.names.begin(), s.names.end(), bone);
+  return it == s.names.end() ? 0 : s.parents[size_t(it - s.names.begin())];
 }
 
 double Distance(const gh::Skeleton& a, const gh::Skeleton& b) {
@@ -3447,6 +3456,9 @@ ImportResult ImportWtde(const SourceFiles& files, const std::filesystem::path& w
       for (uint32_t n : skel.names) {
         if (!inst.count(n)) own.insert(n);
       }
+      // But the tongue under the jaw, as World Tour's newer face has it: WoR's face animations move the tongue from the
+      // head, so it went down twice as the mouth opened, out of sight. A face hung from elsewhere stays as it is.
+      if (ParentOf(skel, kTongue) == kJaw && ParentOf(skel, kJaw) == kHead) own.erase(kTongue);
       const std::vector<uint8_t> guitar = gh::BuildSkeleton(skel, ref.guitar, inst, own);
       const std::vector<uint8_t> drummer = gh::BuildSkeleton(skel, ref.drummer, inst, own);
       std::array<double, 3> left, right;
