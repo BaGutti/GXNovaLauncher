@@ -1144,4 +1144,24 @@ StageShow MakeStageShow(const ShowSong& song) {
   return std::move(show.out);
 }
 
+std::vector<std::pair<std::string, std::string>> LoopsFor(LoopKind kind, const std::string& genre, double bpm) {
+  const Style style = StyleOf(genre);
+  const int tempo = LoopTempo(bpm, true);
+  std::vector<std::pair<std::string, std::string>> best;
+  const auto nearest = [&](const auto& table) {
+    int least = 1 << 30;
+    for (const BandLoop& l : table) {
+      const int cost = (l.style == style ? 0 : 1000) + std::abs(l.tempo - tempo);
+      if (cost > least) continue;
+      if (cost < least) best.clear();
+      least = cost;
+      best.emplace_back(l.male, l.female);
+    }
+  };
+  if (kind == LoopKind::kGuitar) nearest(kGuitarLoops);
+  if (kind == LoopKind::kSings) nearest(kSingLoops);
+  if (kind == LoopKind::kSilent) nearest(kNoSingLoops);
+  return best;
+}
+
 }  // namespace launcher

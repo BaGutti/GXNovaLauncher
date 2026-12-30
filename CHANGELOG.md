@@ -87,6 +87,9 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 - Guitar Hero: importing a game's songs alone no longer deletes the pictures its highways had in the Highway gallery, and
   no import or removal deletes a picture outside the gallery's folder (a copy of the userdata folder lists the
   original's). Import that game's highways again to get lost ones back.
+- World Tour: Definitive Edition's songs: a loop of the band's that Warriors of Rock lacks is replaced by one of the
+  song's style and tempo, another for each, and a singer's by one with the microphone up only where something is sung.
+  They all got the member's first loop, often one made for waiting.
 - Settings > Graphics: a Ray tracing row under Ambient occlusion, for a game that sets `game::kAmbientOcclusionRays`
   (NativeXRenderer's `native_x_renderer_ao_rays`, D-next-16): off by default, 4 rays a pixel when on.
 - World Tour: Definitive Edition's songs: hundreds that were left out are converted (Guitar Hero Van Halen's, World

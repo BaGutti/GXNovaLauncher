@@ -30,6 +30,7 @@
 #include "gh_models.h"
 #include "gh_qb_files.h"
 #include "qb_script.h"
+#include "stage_show.h"
 #include "venue_wt.h"
 
 #pragma clang fp contract(off)
@@ -4548,6 +4549,28 @@ constexpr const char* kStockLoops[3][2] = {{"guit_jeff_lowkey_100_01", "guit_jef
                                            {"guit_jeff_lowkey_100_02", "guit_jeff_lowkey_100_f_02"},
                                            {"sing_jeff_lowkey_100_01", "sing_jeff_lowkey_100_f_01"}};
 
+// What the stand-ins for the loops the game lacks are chosen by.
+struct LoopSong {
+  std::string genre;
+  double bpm = 120;
+  std::vector<std::pair<uint32_t, uint32_t>> sung;  // ms, from and to
+};
+LoopSong LoopSongOf(const std::string& genre, const std::map<std::string, CustomSection>& sections) {
+  LoopSong out;
+  out.genre = genre;
+  if (const auto it = sections.find("fretbar"); it != sections.end() && it->second.data.size() >= 8) {
+    const Bytes& beats = it->second.data;
+    const size_t n = beats.size() / 4;
+    const uint32_t first = W(beats, 0), last = W(beats, (n - 1) * 4);
+    if (last > first) out.bpm = 60000.0 * double(n - 1) / double(last - first);
+  }
+  if (const auto it = sections.find("vocals"); it != sections.end() && it->second.size == 7) {
+    const Bytes& notes = it->second.data;
+    for (size_t i = 0; i + 7 <= notes.size(); i += 7) out.sung.emplace_back(W(notes, i), W(notes, i) + H(notes, i + 4));
+  }
+  return out;
+}
+
 // Whether `loop` is, or now is, in a member's list.
 bool ListLoop(BandLists& lists, size_t who, size_t sex, uint32_t loop, const LoopArchive& archive) {
   std::vector<uint32_t>& list = lists.loops[who][sex];
@@ -4569,7 +4592,8 @@ bool ListLoop(BandLists& lists, size_t who, size_t sex, uint32_t loop, const Loo
 // The song's own events as Warriors of Rock's songs have theirs (ScripteventsWithClips leaves some out, as Activision's
 // conversions do): the loops, the returns to them, and each clip's own speed. `song`: the merged pak's entries, its
 // scriptevents and its scripts changed. Empty lists: it plays no loop of its own.
-BandLists LiveEvents(std::vector<Entry>& song, const std::string& name, const QbGlobals& wor, const LoopArchive& archive) {
+BandLists LiveEvents(std::vector<Entry>& song, const std::string& name, const QbGlobals& wor, const LoopArchive& archive,
+                     const LoopSong& about) {
   BandLists lists;
   Entry *perf_xml = nullptr, *scripts = nullptr;
   const Bytes* mid = nullptr;
@@ -4610,21 +4634,67 @@ BandLists LiveEvents(std::vector<Entry>& song, const std::string& name, const Qb
   std::vector<ValuePtr> out;
   std::array<bool, 3> from_start{};
   std::map<uint32_t, std::set<std::array<uint32_t, 3>>> clip_uses;  // a clip's frames and speeds
+  const auto member_of = [&](const ValuePtr& ev) {
+    return size_t(std::find(std::begin(kWho), std::end(kWho), word(ev, "name")) - std::begin(kWho));
+  };
+  // The loops the song names have their room before any stand-in.
+  std::array<std::vector<uint32_t>, 3> changes;  // when each member's loop changes
+  for (const ValuePtr& ev : performance->elems) {
+    if (!ev || scr_of(ev) != kLoop || member_of(ev) >= 3) continue;
+    changes[member_of(ev)].push_back(time_of(ev));
+    for (size_t sex = 0; sex < 2; ++sex) ListLoop(lists, member_of(ev), sex, word(ev, sex ? "female" : "male"), archive);
+  }
+  for (auto& times : changes) std::sort(times.begin(), times.end());
+  // The game's loop for one it lacks: of the song's style and tempo, a singer's as it is sung until the next change; the
+  // same one each time, and another for another. Without room for more, one of those listed that is not playing.
+  std::array<std::array<uint32_t, 2>, 3> playing{};
+  std::map<std::array<uint32_t, 4>, uint32_t> stand_ins;  // the member, the sex, the loop, whether it is sung
+  const auto stand_in = [&](size_t who, size_t sex, uint32_t loop, uint32_t time) {
+    LoopKind kind = LoopKind::kGuitar;
+    if (who == 2) {
+      const auto next = std::upper_bound(changes[who].begin(), changes[who].end(), time);
+      const uint32_t until = next == changes[who].end() ? 0xFFFFFFFFu : *next;
+      const bool sung = std::any_of(about.sung.begin(), about.sung.end(),
+                                    [&](const auto& s) { return s.first < until && s.second > time; });
+      kind = sung ? LoopKind::kSings : LoopKind::kSilent;
+    }
+    const std::array<uint32_t, 4> of{uint32_t(who), uint32_t(sex), loop, uint32_t(kind)};
+    if (const auto it = stand_ins.find(of); it != stand_ins.end()) return it->second;
+    const auto names = LoopsFor(kind, about.genre, about.bpm);
+    const auto used = [&](uint32_t k) {
+      return std::any_of(stand_ins.begin(), stand_ins.end(),
+                         [&](const auto& s) { return s.first[1] == sex && s.second == k; });
+    };
+    for (const bool again : {false, true}) {
+      for (size_t i = 0; i < names.size(); ++i) {
+        const auto& pair = names[(loop + i) % names.size()];
+        const uint32_t k = K(sex ? pair.second : pair.first);
+        if ((!again && used(k)) || !ListLoop(lists, who, sex, k, archive)) continue;
+        return stand_ins[of] = k;
+      }
+    }
+    const auto& list = lists.loops[who][sex];
+    for (size_t i = 0; i < list.size(); ++i) {
+      const uint32_t k = list[(loop + i) % list.size()];
+      if (k != playing[who][sex]) return k;
+    }
+    if (list.empty()) ListLoop(lists, who, sex, K(kStockLoops[who][sex]), archive);
+    return list.empty() ? K(kStockLoops[who][sex]) : list.front();
+  };
   for (const ValuePtr& ev : performance->elems) {
     if (!ev) continue;
     const uint32_t scr = scr_of(ev), time = time_of(ev);
     if (scr == kLoop) {
-      const size_t who = size_t(std::find(std::begin(kWho), std::end(kWho), word(ev, "name")) - std::begin(kWho));
+      const size_t who = member_of(ev);
       if (who >= 3) continue;  // the drummer plays his notes
       std::array<uint32_t, 2> loop{word(ev, "male"), word(ev, "female")};
       bool own = true;
       for (size_t sex = 0; sex < 2; ++sex) {
         if (ListLoop(lists, who, sex, loop[sex], archive)) continue;
         own = false;
-        const auto& list = lists.loops[who][sex];
-        loop[sex] = list.empty() ? K(kStockLoops[who][sex]) : list.front();
-        if (list.empty()) ListLoop(lists, who, sex, loop[sex], archive);
+        loop[sex] = stand_in(who, sex, loop[sex], time);
       }
+      playing[who] = loop;
       ++(own ? lists.kept : lists.replaced);
       if (time == 0) from_start[who] = true;
       out.push_back(EventV(time, kLoop,
@@ -4965,7 +5035,7 @@ WtSongPak WtSongConverter::Convert(std::span<const uint8_t> pak, const WtSong& s
   result.anims = merged.ska;
   if (song.custom) {
     std::vector<Entry> made = Entries(merged.pak);
-    const BandLists lists = LiveEvents(made, name, sh.wor, impl_->loops);
+    const BandLists lists = LiveEvents(made, name, sh.wor, impl_->loops, LoopSongOf(song.genre, result.sections));
     result.loops = lists.kept;
     result.other_loops = lists.replaced;
     if (lists.kept + lists.replaced) PerfWithLists(made, name, lists);

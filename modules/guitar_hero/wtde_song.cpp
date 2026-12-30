@@ -488,6 +488,7 @@ WtdeChart MakeWtdeChart(const WtSongConverter& converter, const WtdeSong& song, 
   WtSong wt;
   wt.name = id;
   wt.custom = true;
+  wt.genre = song.Info("genre");
   wt.key = Lower(song.checksum);
   // Its name inside the pak: song.ini's, else the file's.
   std::string file = Lower(Utf8Of(song.pak.filename()));

@@ -144,6 +144,7 @@ struct WtSong {
   std::array<std::vector<uint8_t>, 5> section_names;
   const OfficialSong* official = nullptr;
   bool custom = false;  // a song made by the community: what its compiler left as a stand-in is taken out
+  std::string genre;    // a community song's: what the loops the game lacks are replaced by
 };
 // A section of the .note: its elements' type and size, and the elements.
 struct CustomSection {

@@ -72,6 +72,7 @@ function(recomp_launcher_add_import_tool target)
       "${module}/setlists.cpp"
       "${module}/ska_v0.cpp"
       "${module}/song_import.cpp"
+      "${module}/stage_show.cpp"
       "${module}/title_looks.cpp"
       "${module}/venue_import.cpp"
       "${module}/venue_wt_anims.cpp"
