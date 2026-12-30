@@ -111,8 +111,10 @@ std::map<uint32_t, std::vector<uint32_t>> Materials(Span b) {
   return out;
 }
 
-// Mostly blue and even: a normal map, no color.
-bool NormalMap(const Image& t) {
+// What a texture looks like by its mean: a color, a normal map (mostly blue and even), or a darker blue in a flat normal
+// map's proportions, half as much red and green as blue. Some characters' maps were darkened so (Axel Steel's 91, 91, 197).
+enum class Look { kColor, kNormalMap, kDarkMap };
+Look LookOf(const Image& t) {
   double sum[3] = {};
   size_t n = 0;
   for (int y = 0; y < t.height; y += 8) {
@@ -120,8 +122,11 @@ bool NormalMap(const Image& t) {
       for (int c = 0; c < 3; ++c) sum[c] += t.rgba[(size_t(y) * size_t(t.width) + size_t(x)) * 4 + size_t(c)];
     }
   }
-  if (!n) return true;
-  return sum[2] / double(n) > 190 && std::fabs(sum[0] / double(n) - 128) < 30 && std::fabs(sum[1] / double(n) - 128) < 30;
+  if (!n) return Look::kNormalMap;
+  const double r = sum[0] / double(n), g = sum[1] / double(n), b = sum[2] / double(n);
+  if (b > 190 && std::fabs(r - 128) < 30 && std::fabs(g - 128) < 30) return Look::kNormalMap;
+  if (b > 160 && std::fabs(r / b - 0.5) < 0.12 && std::fabs(g / b - 0.5) < 0.12) return Look::kDarkMap;
+  return Look::kColor;
 }
 
 // A color's lightness and its two opponent axes: distances between colors, cheaply.
@@ -211,26 +216,38 @@ FoundHair FindHair(Span skin, const Skeleton& s, const std::function<Image(uint3
     while (group[x] != x) x = group[x] = group[group[x]];
     return x;
   };
-  std::map<uint32_t, Image> pictures;
+  struct Picture {
+    Image image;
+    Look look = Look::kColor;
+  };
+  std::map<uint32_t, Picture> pictures;
   double top = 0;
   for (size_t mi = 0; mi < meshes.size(); ++mi) {
     const Mesh& m = meshes[mi];
     for (size_t v = 0; v < m.pos.size(); ++v) {
       if (m.head[v] + m.face[v] > 0.5f) top = std::max(top, m.pos[v][1]);
     }
-    const Image* picture = nullptr;
+    // Its color: the first of its textures that is no normal map. A material has one such map, so a dark blue one counts as
+    // it only before any other was seen, and gives the color itself when nothing else does.
+    const Image *picture = nullptr, *dark = nullptr;
     if (const auto it = materials.find(m.material); it != materials.end()) {
+      bool mapped = false;
       for (uint32_t key : it->second) {
         auto [p, made] = pictures.try_emplace(key);
         if (made) {
-          p->second = texture(key);
-          if (p->second.width <= 0 || p->second.height <= 0 || NormalMap(p->second)) p->second = {};
+          p->second.image = texture(key);
+          p->second.look = LookOf(p->second.image);
         }
-        if (p->second.width > 0) {
-          picture = &p->second;
+        if (p->second.image.width <= 0 || p->second.image.height <= 0) continue;
+        const bool map = p->second.look == Look::kNormalMap || (p->second.look == Look::kDarkMap && !mapped);
+        if (!map) {
+          picture = &p->second.image;
           break;
         }
+        mapped = true;
+        if (p->second.look == Look::kDarkMap && !dark) dark = &p->second.image;
       }
+      if (!picture) picture = dark;
     }
     for (size_t t = 0; t < m.tri.size(); t += 3) {
       const uint32_t q[3] = {m.tri[t], m.tri[t + 1], m.tri[t + 2]};
