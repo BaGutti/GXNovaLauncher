@@ -1689,6 +1689,24 @@ std::optional<Bytes> DrumToWor(Span d, const DrumBinds& binds) {
   return out;
 }
 
+// Whether a drummer's capture is built World Tour's way (DrumToWor): its hands' targets stay by the sticks they hang from
+// and the sticks go about the kit. In WoR's it is the other way round. False without the four tracks.
+bool TargetsOnSticks(Span d) {
+  const SkaKeys a = ReadSkaKeys(d);
+  for (const auto& s : kSticks) {
+    double mean[2];
+    for (int i = 0; i < 2; ++i) {
+      const auto keys = a.trans.find(s[i]);
+      if (!a.rot.count(s[i]) || keys == a.trans.end() || keys->second.empty()) return false;
+      double sum = 0;
+      for (const TransKey& k : keys->second) sum += std::hypot(k.v[0], k.v[1], k.v[2]);
+      mean[i] = sum / double(keys->second.size());
+    }
+    if (mean[1] >= mean[0]) return false;
+  }
+  return true;
+}
+
 // --- build_mocap_test: the song pak with the capture ------------------------------------------------------------------
 
 const uint32_t kAnims = K("anims"), kNone = K("none"), kDrummer = K("drummer"), kScr = K("scr"), kTime = K("time"),
@@ -1731,6 +1749,22 @@ std::set<uint32_t> DrummerAnims(Span scripts) {
   for (const auto& [clip, ms] : ClipAnims(scripts))
     for (const ClipMember& m : ms)
       if (m.type == 0x0D && m.member == kDrummer && m.anim != kNone) out.insert(m.anim);
+  return out;
+}
+
+// The drummer's captures in the clips of the later format (its `characters`), which GHWT: Definitive Edition's songs have.
+std::set<uint32_t> DrummerCharacterAnims(Span scripts) {
+  std::set<uint32_t> out;
+  for (const QbItem& it : Items(scripts)) {
+    if (it.type != 0x0A) continue;
+    const ValuePtr v = Decode(scripts, it);
+    const qb::Comp* characters = v ? Last(v->comps, K("characters")) : nullptr;
+    if (!characters || characters->type != 0x0C || !characters->v) continue;
+    for (const ValuePtr& member : characters->v->elems) {
+      if (!member || WordOf(Last(member->comps, K("name"))) != kDrummer) continue;
+      if (const auto anim = WordOf(Last(member->comps, K("anim"))); anim && *anim != kNone) out.insert(*anim);
+    }
+  }
   return out;
 }
 
@@ -2296,6 +2330,25 @@ std::vector<uint32_t> OwnScriptEvents(const std::vector<Entry>& song, const std:
 // GH Metallica's tables of the left hand's poses, a chord's anim by its buttons: the usual one and Metallica's own.
 constexpr const char* kFingerTables[] = {"guitarist_finger_anims_car_male", "guitarist_finger_anims_L"};
 
+// The drummer's sticks' binds: World Tour's (GH Metallica's too) and WoR's, from his skeleton (GH_Drummer_Axel_1).
+DrumBinds DrumBindsOf(const Bytes& drummer) {
+  DrumBinds binds;
+  const gh::Skeleton wd = gh::ReadSkeleton(drummer);
+  constexpr int kDrumBones[] = {112, 113, 126, 127};
+  for (int i = 0; i < 4; ++i) {
+    const int b = kDrumBones[i];
+    std::array<double, 3> wt;
+    for (int c = 0; c < 3; ++c) {
+      float f;
+      std::memcpy(&f, &kWtDrumBinds[i][c], 4);
+      wt[c] = f;
+    }
+    binds.wt[b] = wt;
+    binds.wor[b] = {wd.t[b][0], wd.t[b][1], wd.t[b][2]};
+  }
+  return binds;
+}
+
 struct Shared {
   const SourceFiles* files = nullptr;
   QbGlobals ghm, wor;
@@ -2796,6 +2849,13 @@ Merged MergedSongPak(Shared& sh, const Bytes& song_pak, const Bytes& anims_pak, 
   for (const Entry& e : anims) {  // the drummer's sticks
     if (e.kind != kSka || !drums.count(e.name)) continue;
     if (auto d = DrumToWor(e.data, sh.drum)) shifted[e.name] = std::move(*d);
+  }
+  if (sh.ska_v0) {  // GHWT: Definitive Edition's songs: the community mixes captures of every game in them
+    const std::set<uint32_t> later = DrummerCharacterAnims(*scripts);
+    for (const Entry& e : anims) {
+      if (e.kind != kSka || drums.count(e.name) || !later.count(e.name) || !TargetsOnSticks(e.data)) continue;
+      if (auto d = DrumToWor(e.data, sh.drum)) shifted[e.name] = std::move(*d);
+    }
   }
   std::vector<std::pair<Entry, Bytes>> loop_entries;
   std::optional<BandLoops> got;
@@ -4013,19 +4073,7 @@ SongImportResult ImportSongs(SourceGame game, const SourceFiles& files, const st
     }
     if (!axel || !drummer) throw Failure("WoR's Axel skeletons not found");
     sh.wor_axel = std::move(*axel);
-    const gh::Skeleton wd = gh::ReadSkeleton(*drummer);
-    constexpr int kDrumBones[] = {112, 113, 126, 127};
-    for (int i = 0; i < 4; ++i) {
-      const int b = kDrumBones[i];
-      std::array<double, 3> wt;
-      for (int c = 0; c < 3; ++c) {
-        float f;
-        std::memcpy(&f, &kWtDrumBinds[i][c], 4);
-        wt[c] = f;
-      }
-      sh.drum.wt[b] = wt;
-      sh.drum.wor[b] = {wd.t[b][0], wd.t[b][1], wd.t[b][2]};
-    }
+    sh.drum = DrumBindsOf(*drummer);
     // GSB_S_Metallica_NoTempo_01_short (the mic chain's bind rotations) in the permanent anims; GH Van Halen's band
     // skeletons have WoR's mic chain (no shift: none needed)
     if (src->band_skeletons) {
@@ -4628,6 +4676,17 @@ WtSongConverter::WtSongConverter(const std::filesystem::path& wor_data) : impl_(
                        gh::Inflate(ReadFileBytes(wor_data / "compressed" / "PAK" / "qb.pab.xen")));
   sh.band_loops = false;
   sh.ska_v0 = true;
+  {  // for the drummer's captures: his sticks' tracks are World Tour's
+    const std::filesystem::path archives = wor_data / "pak" / "archive";
+    gh::ArchiveReader a;
+    std::optional<Bytes> drummer;
+    for (const char* name : {"cas_pieces", "cas_globalarchive"}) {
+      if (drummer || !a.Open(archives / (std::string(name) + ".pak.xen"), archives / (std::string(name) + ".pab.xen"))) continue;
+      if (auto d = a.Read("skeletons\\GH_Drummer_Axel_1.ske")) drummer = std::move(*d);
+    }
+    if (!drummer) throw Failure("WoR's Axel skeletons not found");
+    sh.drum = DrumBindsOf(*drummer);
+  }
   impl_->loops = ReadLoopArchive(wor_data);
   impl_->labels = GameSectionLabels(wor_data);
   std::unordered_set<std::u16string> have;
