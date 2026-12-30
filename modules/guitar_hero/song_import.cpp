@@ -4405,6 +4405,45 @@ Bytes WithoutLostClips(const Bytes& song_pak, const std::string& name, const QbG
   return ghqb::WritePak(song);
 }
 
+// A clip's hands held to the "bass": GHWT: Definitive Edition's word for the instrument, a bassist's. Warriors of Rock has
+// "guitar" (its own bassists' too) and "slave", and with another word the hands stay on the target they had.
+void HandsOnGuitar(std::vector<Entry>& song, const std::string& name) {
+  const uint32_t full = K("songs\\" + name + "_song_scripts.qb"), kBass = K("bass");
+  for (Entry& e : song) {
+    if (e.kind != kQb || e.full != full) continue;
+    const uint32_t fk = FileKey(e.data);
+    std::vector<OutItem> items = ghqb::ReadQbItems(e.data, fk);
+    bool changed = false;
+    for (OutItem& it : items) {
+      if (it.type != 0x0A || !it.value) continue;
+      std::vector<qb::Comp> clip = it.value->comps;
+      bool ours = false;
+      for (qb::Comp& c : clip) {
+        if (c.name != K("characters") || c.type != 0x0C || !c.v) continue;
+        auto members = std::make_shared<qb::Value>(*c.v);
+        for (ValuePtr& member : members->elems) {
+          if (!member) continue;
+          std::vector<qb::Comp> fields = member->comps;
+          bool held = false;
+          for (qb::Comp& f : fields) {
+            if ((f.name != K("ik_targetl") && f.name != K("ik_targetr")) || WordOf(&f) != kBass) continue;
+            f = C(f.type, f.name, WordV(K("guitar")));
+            held = true;
+          }
+          if (!held) continue;
+          member = StructV(std::move(fields));
+          ours = true;
+        }
+        if (ours) c = C(c.type, c.name, std::move(members));
+      }
+      if (!ours) continue;
+      it.value = StructV(std::move(clip));
+      changed = true;
+    }
+    if (changed) e.data = MakeQb(fk, items);
+  }
+}
+
 // The loop sets the game lacks (World Tour's guests', GHWT:DE's own) in the .perf's structs: without one a member stands
 // in his bind pose. The game's own low-key sets, as Activision's conversion of the downloads has them.
 void KnownLoops(std::vector<Entry>& song, const QbGlobals& wor) {
@@ -4834,6 +4873,7 @@ WtSongPak WtSongConverter::Convert(std::span<const uint8_t> pak, const WtSong& s
   out = WithoutLostClips(out, name, sh.wor, broken, result.clips, result.lost_clips);
   std::vector<Entry> entries = Entries(out);
   KnownLoops(entries, sh.wor);
+  HandsOnGuitar(entries, name);
   // Only the animations something names: the faces' and the clips' that stayed.
   std::unordered_set<uint32_t> named;
   for (const Entry& e : entries) {

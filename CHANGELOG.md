@@ -7,6 +7,8 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 
 - Guitar Hero, GHWT: Definitive Edition's songs: the drummer's captures made for World Tour play right. His arms hung
   behind his back and the sticks were left in the air. The songs are offered to be converted again. A game changes nothing.
+- Guitar Hero, GHWT: Definitive Edition's songs: a clip that holds a hand to the "bass" holds it to the instrument. The
+  game has no such word, and the bassist's hands stayed where the clip before had them.
 
 ## 4.5.0
 
