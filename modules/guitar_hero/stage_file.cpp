@@ -360,7 +360,7 @@ class Staging {
       if (it == std::end(kFilters)) throw Bad("no filter is called \"" + w[2] + "\"");
       if (!until) throw Bad("a filter must have an \"until\"");
       if (*until - t < kShortestFilter) throw Bad("a filter of less than 0.5s would be a flash");
-      filters_.push_back({t, until, it->second});
+      filters_.push_back({t, *until, it->second, line_});
     } else if (what == "color") {
       most(3);
       colors_.push_back({t, until, w[2] == "off" ? kColorOff : ColorAt(w[2], kWhite)});
@@ -453,7 +453,8 @@ class Staging {
     Layer layer = Layer::kTint;
     float alpha = 1, out = 0;  // the seconds it takes to go
     uint32_t full = 0;         // a black's: when it has come
-    int line = 0;              // of one that says how long it takes to come
+    int line = 0;
+    bool timed = false;        // says how long it takes to come
     uint32_t color = 0;        // of kLayerColors
   };
 
@@ -461,6 +462,7 @@ class Staging {
                const std::optional<std::string>& fade) {
     Fade f;
     f.t = f.full = t;
+    f.line = line_;
     size_t i = 2;
     if (w[1] == "black") {
       f.layer = Layer::kBlack;
@@ -495,7 +497,7 @@ class Staging {
           const uint32_t ms = uint32_t(std::lround(*v * 1000));
           if (ms > 0 && ms + kShortestFade > length) throw Bad("this black's fade leaves less than 0.1s of black");
           f.full += ms;
-          f.line = line_;
+          f.timed = true;
         } else if (length > kCutUnderBlack) {
           f.full += std::min(kBlackFade, length - kCutUnderBlack);
         }
@@ -545,35 +547,48 @@ class Staging {
     return e;
   }
 
-  // One layer for all: what shows at each moment, and the orders that change it.
-  void WriteFades() {
-    if (fades_.empty()) return;
+  struct Filter {
+    uint32_t t = 0, until = 0;
+    std::string value;
+    int line = 0;
+  };
+  // A sudden change of the whole picture: the layer comes on, also when it comes back, or another filter does.
+  struct Change {
+    uint32_t t = 0;
+    int line = 0;
+  };
+
+  // One layer for all: what shows at each moment, and the orders that change it. `changes`: each time it comes on.
+  std::vector<ShowEvent> Layers(std::vector<Fade> fades, std::vector<Change>& changes) const {
+    std::vector<ShowEvent> out;
+    if (fades.empty()) return out;
     // Two of the same look that meet are one: the stage must not show between them.
-    std::stable_sort(fades_.begin(), fades_.end(), [](const Fade& a, const Fade& b) { return a.t < b.t; });
-    for (size_t i = 0; i < fades_.size(); ++i) {
-      Fade& f = fades_[i];
-      for (size_t k = i + 1; k < fades_.size() && f.layer != Layer::kFlash;) {
-        const Fade& o = fades_[k];
+    std::stable_sort(fades.begin(), fades.end(), [](const Fade& a, const Fade& b) { return a.t < b.t; });
+    for (size_t i = 0; i < fades.size(); ++i) {
+      Fade& f = fades[i];
+      for (size_t k = i + 1; k < fades.size() && f.layer != Layer::kFlash;) {
+        const Fade& o = fades[k];
         if (o.layer != f.layer || o.color != f.color || o.alpha != f.alpha || o.t > f.end) {
           ++k;
           continue;
         }
         if (o.end > f.end) f.hold = o.hold, f.end = o.end;
         f.full = std::min(f.full, o.full);
-        fades_.erase(fades_.begin() + std::ptrdiff_t(k));
+        fades.erase(fades.begin() + std::ptrdiff_t(k));
         k = i + 1;
       }
     }
     std::set<uint32_t> times;
-    for (const Fade& f : fades_) times.insert({f.t, f.end});
+    for (const Fade& f : fades) times.insert({f.t, f.end});
     struct Shown {
       uint32_t t, end;
       const Fade* f;
+      bool lit = false;
     };
     std::vector<Shown> shown;
     for (auto it = times.begin(); std::next(it) != times.end(); ++it) {
       const Fade* top = nullptr;
-      for (const Fade& f : fades_) {
+      for (const Fade& f : fades) {
         if (f.t > *it || f.end <= *it) continue;
         if (!top || f.layer > top->layer || (f.layer == top->layer && f.t >= top->t)) top = &f;
       }
@@ -583,7 +598,6 @@ class Staging {
       else
         shown.push_back({*it, *std::next(it), top});
     }
-    std::vector<ShowEvent> out;
     for (size_t i = 0; i < shown.size(); ++i) {
       const Fade& f = *shown[i].f;
       if (f.t != shown[i].t && f.layer == Layer::kFlash) continue;  // what is left of a flash is no flash
@@ -599,39 +613,96 @@ class Staging {
       const uint32_t gone = taken ? next->t - std::min(kFadeGap, next->t) : shown[i].end;
       const uint32_t hold = f.layer == Layer::kFlash ? on + kFlashHold : f.hold;
       if (gone <= on || hold <= on) continue;
-      // The layer has one colour: over a tint or a flash that is still on, a black comes at once.
-      const bool over = i > 0 && shown[i - 1].end == shown[i].t && shown[i - 1].f->end > shown[i].t;
+      changes.push_back({on, f.line});
+      // Of a tint or a flash that would show only for an instant between others, nothing; it counts all the same.
+      if (f.layer != Layer::kBlack && gone - on < kShortestFade) continue;
+      // The layer has one colour: over a tint, or a flash that is not gone yet, a black comes at once.
+      const auto still = [&](const Shown& was) {
+        const uint32_t end = was.f->layer == Layer::kFlash ? was.f->end : was.f->hold;
+        return was.lit && was.end == shown[i].t && end > shown[i].t;
+      };
+      const bool over = i > 0 && still(shown[i - 1]);
       const float in = f.layer == Layer::kBlack && f.full > on && !over ? float(f.full - on) / 1000 : 0;
-      if (over && f.line && f.full > on) {
-        line_ = f.line;
-        Say("over a tint or a flash a black comes at once, without its fade");
-      }
+      shown[i].lit = true;
       out.push_back(FadeOn(on, f, in));
       if (hold < gone || (hold == gone && !taken)) out.push_back(FadeOff(hold, f.out));
       if (f.end > gone || taken) out.push_back(FadeOff(gone, 0));
     }
-    show_.events.insert(show_.events.end(), out.begin(), out.end());
+    return out;
+  }
+
+  // No more than three sudden changes may start within a second as they are seen: a tint that comes back after a flash
+  // is one too, though no order starts there. Of those in a second with more, the order last in the file is refused.
+  void LimitChanges() {
+    for (;;) {
+      std::vector<Change> all;
+      Layers(fades_, all);
+      FilterEvents(all);
+      std::stable_sort(all.begin(), all.end(), [](const Change& a, const Change& b) { return a.t < b.t; });
+      std::set<int> refused;
+      for (size_t k = 0; k + kMostFades < all.size();) {
+        if (all[k + kMostFades].t - all[k].t >= 1000) {
+          ++k;
+          continue;
+        }
+        int last = 0;
+        for (size_t i = k; i <= k + kMostFades; ++i) last = std::max(last, all[i].line);
+        refused.insert(last);
+        k += kMostFades + 1;
+      }
+      if (refused.empty()) return;
+      std::erase_if(fades_, [&](const Fade& f) { return refused.count(f.line) != 0; });
+      std::erase_if(filters_, [&](const Filter& f) { return refused.count(f.line) != 0; });
+      for (const int line : refused) {
+        line_ = line;
+        Say("more than three sudden changes of the picture (black, tint, flash, filter, or one that comes back) would "
+            "come within a second: flashing harms some eyes");
+      }
+    }
+  }
+
+  void WriteFades() {
+    std::vector<Change> changes;
+    const auto events = Layers(fades_, changes);
+    show_.events.insert(show_.events.end(), events.begin(), events.end());
+    for (const Fade& f : fades_) {
+      if (!f.timed || f.full == f.t) continue;
+      const bool at_once = std::any_of(events.begin(), events.end(), [&](const ShowEvent& e) {
+        return e.t == f.t && e.params[0].name == "on" && e.params[2].number == 0;
+      });
+      if (!at_once) continue;
+      line_ = f.line;
+      Say("over a tint or a flash a black comes at once, without its fade");
+    }
   }
 
   // Of two filters on at once, the one that started last; then the other again.
-  void WriteFilters() {
+  std::vector<ShowEvent> FilterEvents(std::vector<Change>& changes) const {
+    std::vector<ShowEvent> out;
     std::set<uint32_t> times;
-    for (const auto& f : filters_) times.insert({f.t, *f.until});
+    for (const Filter& f : filters_) times.insert({f.t, f.until});
     std::string now = "default";
     for (const uint32_t t : times) {
-      const Stay<std::string>* on = nullptr;
-      for (const auto& f : filters_) {
-        if (f.t <= t && *f.until > t && (!on || f.t >= on->t)) on = &f;
+      const Filter* on = nullptr;
+      for (const Filter& f : filters_) {
+        if (f.t <= t && f.until > t && (!on || f.t >= on->t)) on = &f;
       }
       const std::string name = on ? on->value : "default";
       if (name == now) continue;
       now = name;
+      if (on) changes.push_back({t, on->line});
       ShowEvent e;
       e.t = t;
       e.script = kFilterScript;
       e.params = {{"look", "ghm"}, {"filter", name}};
-      show_.events.push_back(std::move(e));
+      out.push_back(std::move(e));
     }
+    return out;
+  }
+  void WriteFilters() {
+    std::vector<Change> changes;
+    const auto events = FilterEvents(changes);
+    show_.events.insert(show_.events.end(), events.begin(), events.end());
   }
 
   // The members get different ones of those that fit.
@@ -679,6 +750,7 @@ class Staging {
   }
 
   void Write() {
+    LimitChanges();
     CutUnderBlacks();
     WriteCameras();
     WriteLights();
@@ -877,7 +949,7 @@ class Staging {
   std::vector<Light> lights_, spots_, fires_, crowd_;
   std::vector<ShowEvent> zooms_;
   std::vector<Fade> fades_;
-  Stays<std::string> filters_;
+  std::vector<Filter> filters_;
 };
 
 }  // namespace

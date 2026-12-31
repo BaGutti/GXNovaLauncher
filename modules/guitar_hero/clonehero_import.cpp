@@ -2333,10 +2333,15 @@ bool NeedsWholeChart(Work& w, const fs::path& charts) {
 // the files its notes' stamp is made from: written, changed or taken away, the song is converted again with its audio as
 // it is. A song of GHWT: Definitive Edition's has its author's show.
 void LookForStaging(Work& w, const fs::path& charts, const std::string& id) {
-  if (w.wtde || id.empty()) return;
+  if (id.empty()) return;
   const fs::path file = charts.parent_path() / L"shows" / PathOf(id + ".txt");
   std::error_code ec;
   if (!fs::exists(fs::symlink_status(file, ec))) return;
+  if (w.wtde) {
+    Log("clone hero: %s: %s is not used: a song of GHWT: Definitive Edition keeps its author's show",
+        Utf8Of(w.folder).c_str(), Utf8Of(file.filename()).c_str());
+    return;
+  }
   // One that cannot be used is as none, in the stamp too: the song stays, and takes it when it can be read.
   constexpr uintmax_t kMostBytes = 1 << 20;
   const char* why = nullptr;

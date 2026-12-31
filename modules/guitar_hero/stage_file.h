@@ -31,8 +31,10 @@
 // Black, tint and flash share one layer, the one the game itself takes away when a song is left, restarted or failed.
 // One shows at a time: black over a flash, a flash over a tint, and of two alike the one that started last (two blacks
 // that meet are one). When it ends, what is still on under it comes back, 67 ms later: the layer must go before it
-// takes another colour. Only the rest of a flash does not. No more than three of the three may start within a second, for
-// those whom flashing lights harm. Black, tint and filter must have an "until".
+// takes another colour. Only the rest of a flash does not. Black, tint and filter must have an "until".
+//
+// For those whom flashing lights harm, no more than three of black, tint, flash and filter may come on within a second,
+// as it is seen: a tint that comes back after a flash counts again. An order that makes it more is refused.
 //
 // A black begins to darken at its time and goes at once at its end: "48.5s black until 49.8s fade 0.8s" is wholly black
 // from 49.3 s. If no fade is said it takes 0.25 s, or less in a short one (0.25 s or less: none). Over a tint or a
