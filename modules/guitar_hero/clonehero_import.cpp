@@ -2336,7 +2336,22 @@ void LookForStaging(Work& w, const fs::path& charts, const std::string& id) {
   if (w.wtde || id.empty()) return;
   const fs::path file = charts.parent_path() / L"shows" / PathOf(id + ".txt");
   std::error_code ec;
-  if (!fs::is_regular_file(file, ec)) return;
+  if (!fs::exists(fs::symlink_status(file, ec))) return;
+  // One that cannot be used is as none, in the stamp too: the song stays, and takes it when it can be read.
+  constexpr uintmax_t kMostBytes = 1 << 20;
+  const char* why = nullptr;
+  if (!fs::is_regular_file(file, ec)) {
+    why = "is not a file";
+  } else if (const uintmax_t size = fs::file_size(file, ec); ec || size > kMostBytes) {
+    why = "is over 1 MB";
+  } else if (!std::ifstream(file, std::ios::binary)) {
+    why = "could not be opened";
+  }
+  if (why) {
+    Log("clone hero: %s: %s %s: the song's show is the one made from its chart", Utf8Of(w.folder).c_str(),
+        Utf8Of(file.filename()).c_str(), why);
+    return;
+  }
   w.staging = file;
   AddStat(w, file, true, false);
 }
@@ -2780,7 +2795,14 @@ void Make(Work& w, const fs::path& charts, const DrumScan& scan, WtdeTools& tool
     std::vector<RockBandFace> faces;
     if (w.rock_band) faces = ReadRockBandFaces(ReadRockBandFace(*w.rock_band));
     std::optional<std::string> staging;
-    if (!w.staging.empty()) staging = TextOf(ReadBytes(w.staging));
+    if (!w.staging.empty()) {
+      try {
+        staging = TextOf(ReadBytes(w.staging));
+      } catch (const std::exception& e) {  // gone since the scan looked: never the song with it
+        Log("clone hero: %s: %s %s: the song's show is the one made from its chart", Utf8Of(w.folder).c_str(),
+            Utf8Of(w.staging.filename()).c_str(), e.what());
+      }
+    }
     c = Convert(source, w.ini, w.id, int64_t(audio.frames * 1000 / audio.rate), heard ? &drummer.hits : nullptr, faces,
                 w.rock_band.has_value(), staging);
     for (const std::string& note : c.staging_notes) {

@@ -25,6 +25,9 @@ struct Bad : std::runtime_error {
 constexpr uint32_t kPicture = 58, kFirstMood = 71, kLastMood = 84, kStrobeMood = 81, kFlareMood = 82, kBlackout = 83,
                    kColorOff = 61, kLastColor = 69, kFirstSpot = 90, kLastSpot = 105, kFirstFire = 19, kLastFire = 37;
 constexpr uint32_t kLongShot = 28;
+// Far more than a show has: past them a file is a mistake, and its notes would only fill the song's pak.
+constexpr size_t kMostOrders = 4000, kMostRemarks = 50;
+constexpr uint32_t kLongestCut = 60000;  // a cut's length has 16 bits
 constexpr const char* kLoopScript = "band_playloop";
 constexpr const char* kZoomScript = "CameraCutsEffect_FOVPulse";
 
@@ -170,20 +173,38 @@ class Staging {
         if ((words[0] == "show" || words[0] == "section" || words[0] == "replace") != names) continue;
         try {
           names ? Head(words) : Order(words);
+          if (!names) ++orders_;
         } catch (const Bad& e) {
           Say(e.what());
         }
-        if (other_format_) return std::move(notes_);
+        if (other_format_) return Remarks();
+        if (full_) break;
       }
       std::stable_sort(sections_.begin(), sections_.end(),
                        [](const auto& a, const auto& b) { return a.first < b.first; });
     }
     Write();
-    return std::move(notes_);
+    return Remarks();
   }
 
  private:
-  void Say(const std::string& what) { notes_.push_back("line " + std::to_string(line_) + ": " + what); }
+  void Say(const std::string& what) { Remark("line " + std::to_string(line_) + ": " + what); }
+  void Remark(std::string what) {
+    if (++remarks_ <= kMostRemarks) notes_.push_back(std::move(what));
+  }
+  std::vector<std::string> Remarks() {
+    if (remarks_ > kMostRemarks) notes_.push_back("and " + std::to_string(remarks_ - kMostRemarks) + " more");
+    return std::move(notes_);
+  }
+  // Whether `n` more orders fit; the first that do not are said, and nothing is read after them.
+  bool Fits(size_t n) {
+    if (orders_ + n <= kMostOrders) return true;
+    full_ = true;
+    // Said even after fifty other remarks.
+    notes_.push_back("line " + std::to_string(line_) + ": more than " + std::to_string(kMostOrders) +
+                     " orders: this one and those after it are not used");
+    return false;
+  }
 
   void Head(const std::vector<std::string>& w) {
     if (w[0] == "show") {
@@ -218,7 +239,9 @@ class Staging {
     const size_t dot = s.find('.');
     const auto bar = Whole(s.substr(0, dot));
     const auto beat = dot == std::string_view::npos ? std::optional<int>() : Whole(s.substr(dot + 1));
-    if (!bar || (dot != std::string_view::npos && !beat)) throw Bad("\"" + word + "\" is not a time");
+    constexpr int kMost = 100000;
+    if (!bar || *bar > kMost || beat.value_or(0) > kMost || (dot != std::string_view::npos && !beat))
+      throw Bad("\"" + word + "\" is not a time");
     return {*bar, beat.value_or(-1)};
   }
 
@@ -267,11 +290,14 @@ class Staging {
       t = At(size_t(bar) - 1, std::max(beat, 1) - 1, word);
     }
     if (t >= end_) throw Bad("\"" + word + "\" is after the song's end");
+    // A chart may begin before its audio: its first bar is not in the song then.
+    if (std::llround(t) < 0) throw Bad("\"" + word + "\" is before the song's start (0s)");
     return uint32_t(std::llround(t));
   }
 
   void Order(std::vector<std::string> w) {
     const uint32_t t = Time(w[0]);
+    if (!Fits(1)) return;
     std::optional<uint32_t> until;
     if (w.size() > 3 && w[w.size() - 2] == "until") {
       until = Time(w.back());
@@ -320,6 +346,8 @@ class Staging {
       at_once();
       std::vector<Light> all;
       for (size_t i = 2; i < w.size(); ++i) all.push_back({t, Find(kFires, w[i], "fire"), 100});
+      if (!Fits(all.size())) return;
+      orders_ += all.size() - 1;
       fires_.insert(fires_.end(), all.begin(), all.end());
     } else if (what == "crowd") {
       at_once();
@@ -446,8 +474,15 @@ class Staging {
         const uint32_t stop = i + 1 < cuts.size() ? cuts[i + 1].first : end_;
         if (stop <= cuts[i].first) continue;
         const uint32_t length = stop - cuts[i].first;
-        show_.cuts.push_back({cuts[i].first, std::min(length, 0xFFFFu), cuts[i].second});
-        if ((line_ = line(cuts[i].first)) && length > 10000) Say("this shot stays on for over ten seconds");
+        for (uint32_t t = cuts[i].first; t < stop; t += kLongestCut)
+          show_.cuts.push_back({t, std::min(stop - t, kLongestCut), cuts[i].second});
+        if (length <= 10000) continue;
+        if ((line_ = line(cuts[i].first))) {
+          Say("this shot stays on for over ten seconds");
+        } else if (Replaced("cameras")) {
+          Remark("no camera is given from " + std::to_string(cuts[i].first / 1000) + "s to " +
+                 std::to_string(stop / 1000) + "s: one shot stays on for over ten seconds");
+        }
       }
       // A made zoom is its cut's: gone where a shot of the file is on.
       std::erase_if(show_.events, [&](const ShowEvent& e) {
@@ -586,7 +621,8 @@ class Staging {
   StageShow& show_;
   const uint32_t end_;
   int line_ = 0;
-  bool other_format_ = false;
+  size_t orders_ = 0, remarks_ = 0;
+  bool other_format_ = false, full_ = false;
   std::vector<std::string> notes_;
   std::vector<std::pair<double, std::string>> sections_;
   std::set<std::string, std::less<>> replace_;

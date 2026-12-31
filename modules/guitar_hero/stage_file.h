@@ -23,6 +23,8 @@
 //     crowd cheer|whistle|surge|swell|long|end
 //     loop guitarist|bassist|singer calm|lively|wait|a loop's name
 //
+// Up to 4000 orders (each fire is one) in a file of up to 1 MB; the log has the first fifty remarks.
+//
 // The kinds of "replace": cameras, zooms, lights, colors, spots, fires, crowd, loops.
 
 #pragma once
