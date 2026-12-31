@@ -5230,6 +5230,124 @@ void SingerShotsToGuitarist(std::vector<Entry>& song) {
   }
 }
 
+// The member of the band a camera note's shot is of (guitarist, bassist, singer, drummer), or -1. Not a capture's own
+// cameras (`mocap`: 10, 11 and so on) where the member may be out of sight: the clip places them, not the member.
+int ShotMember(uint32_t n, bool mocap) {
+  if (n == 8 || n == 9 || InSet(n, {33, 60, 63, 69}) || (mocap && (n == 10 || n == 11))) return 0;
+  if (n == 18 || n == 19 || InSet(n, {36, 65}) || (mocap && (n == 20 || n == 21))) return 1;
+  if (n == 13 || n == 14 || InSet(n, {34, 61, 62}) || (mocap && (n == 15 || n == 16))) return 2;
+  if (n == 23 || n == 24 || InSet(n, {35, 64, 68}) || (mocap && (n == 25 || n == 26))) return 3;
+  return -1;
+}
+
+// The shots that stay on for more than kLongShotMs, as pieces of about kPieceMs that start on a beat: the shot itself,
+// then close-ups of members the song shows, never one twice running. Where it shows one member only: the close-up, the
+// instrument and the whole stage from the front in turn (31 looks at it from the back: only for a song that shows none).
+// The close-ups alone: the cameras at the back of the stage (9, 14, 19, 24) and a capture's second one (11) end on a
+// member's back or on nobody. Left as they are: moments and what they cover, the shot the song starts with and its last.
+std::vector<Cam> WithoutLongShots(std::vector<Cam> cuts, const std::vector<Cam>& moments,
+                                  const std::vector<uint32_t>& beats, bool singer_hidden) {
+  constexpr int64_t kLongShotMs = 10000, kPieceMs = 4000, kStartMs = 1000;
+  constexpr uint32_t kCloseUps[] = {8, 18, 13, 23}, kInstruments[] = {33, 36, 34, 35};
+  constexpr uint32_t kLongShot = 28, kStageShot = 31;  // not 29: in some venues the edge of the stage and the crowd
+  std::map<uint32_t, int> last;  // a camera the pieces can have -> its place in the order of use
+  for (const Cam& c : cuts)
+    if (const int who = ShotMember(c.note, true); who >= 0 && !(who == 2 && singer_hidden)) last[kCloseUps[who]] = 0;
+  const bool alone = last.size() < 2;
+  if (alone) {
+    last[last.empty() ? kStageShot : kInstruments[ShotMember(last.begin()->first, false)]] = 0;
+    last[kLongShot] = 0;
+  }
+
+  struct Shot {
+    uint32_t t, note;
+    bool moment;
+  };
+  std::vector<Shot> shots;
+  for (const Cam& c : cuts) shots.push_back({c.t, c.note, false});
+  for (const Cam& c : moments) {
+    std::erase_if(shots, [&](const Shot& s) { return s.t == c.t; });
+    shots.push_back({c.t, c.note, true});
+  }
+  std::stable_sort(shots.begin(), shots.end(), [](const Shot& a, const Shot& b) { return a.t < b.t; });
+
+  const auto same = [alone](uint32_t a, uint32_t b) {
+    const int who = ShotMember(a, true);
+    return a == b || (!alone && who >= 0 && who == ShotMember(b, true));
+  };
+  int turn = 0;
+  std::vector<Cam> added;
+  for (size_t i = 0; i + 1 < shots.size(); ++i) {
+    const auto [t, note, moment] = shots[i];
+    if (const auto used = last.find(note); used != last.end()) used->second = ++turn;
+    const Shot& next = shots[i + 1];
+    const int64_t length = int64_t(next.t) - t;
+    if (moment || t < kStartMs || length <= kLongShotMs) continue;
+    uint32_t before = note;
+    int64_t from = t;
+    const int64_t pieces = (length + kPieceMs / 2) / kPieceMs;
+    for (int64_t k = 1; k < pieces; ++k) {
+      int64_t at = t + length * k / pieces;
+      if (const auto up = std::lower_bound(beats.begin(), beats.end(), uint32_t(at)); up != beats.end()) {
+        at = up != beats.begin() && at - *(up - 1) <= *up - at ? *(up - 1) : *up;
+      }
+      at = FrameMs(at);
+      if (at < from + kStartMs || at > int64_t(next.t) - kStartMs) continue;  // few beats: no flash of a shot
+      if (std::any_of(moments.begin(), moments.end(),
+                      [&](const Cam& m) { return m.t <= at && at < int64_t(m.t) + m.length; })) {
+        continue;
+      }
+      // The one not seen for the longest time; not the next shot's either, before that shot, when there is another.
+      const auto pick = [&](bool mind_next) {
+        const std::pair<const uint32_t, int>* best = nullptr;
+        for (const auto& camera : last) {
+          if (same(camera.first, before) || (mind_next && !next.moment && same(camera.first, next.note))) continue;
+          if (!best || camera.second < best->second) best = &camera;
+        }
+        return best ? best->first : 0;
+      };
+      uint32_t camera = pick(k + 1 == pieces);
+      if (!camera) camera = pick(false);
+      last[camera] = ++turn;
+      before = camera;
+      from = at;
+      added.push_back({uint32_t(at), 0, camera});
+    }
+  }
+  if (added.empty()) return cuts;
+  for (Cam& a : added) {
+    // From the cut it is in: each lasts until the next one.
+    size_t i = 0;
+    while (i + 1 < cuts.size() && cuts[i + 1].t <= a.t) ++i;
+    a.length = cuts[i].t + cuts[i].length > a.t ? cuts[i].t + cuts[i].length - a.t : 0;
+    cuts[i].length = a.t - cuts[i].t;
+    cuts.insert(cuts.begin() + i + 1, a);
+  }
+  return cuts;
+}
+
+// The same in the song's .perf.
+void SplitLongShots(std::vector<Entry>& song, const std::vector<uint8_t>& fretbars, bool singer_hidden) {
+  std::vector<uint32_t> beats;
+  for (size_t i = 0; i + 4 <= fretbars.size(); i += 4) beats.push_back(W(fretbars, i));
+  for (Entry& e : song) {
+    if (e.kind != kPerf) continue;
+    PerfCams cams = ReadPerfCams(e.data);
+    const auto autos = cams.where.find(K("autocutcameras"));
+    if (autos == cams.where.end()) continue;
+    const std::vector<Cam>& old = cams.notes[autos->first];
+    const std::vector<Cam> cuts = WithoutLongShots(old, cams.notes[K("momentcameras")], beats, singer_hidden);
+    if (cuts.size() == old.size()) continue;
+    const auto [at, count] = autos->second;
+    Bytes out(e.data.begin(), e.data.begin() + at + 4);
+    A32(out, uint32_t(cuts.size()));
+    A32(out, kCamNote);
+    for (const Cam& c : cuts) AppendCam(out, c);
+    out.insert(out.end(), e.data.begin() + at + 12 + 7 * size_t(count), e.data.end());
+    e.data = std::move(out);
+  }
+}
+
 }  // namespace
 
 struct WtSongConverter::Impl {
@@ -5495,6 +5613,7 @@ WtSongPak WtSongConverter::Convert(std::span<const uint8_t> pak, const WtSong& s
     result.other_loops = lists.replaced;
     if (lists.kept + lists.replaced) PerfWithLists(made, name, lists);
     if (lists.singer_hidden) SingerShotsToGuitarist(made);
+    SplitLongShots(made, result.sections["fretbar"].data, lists.singer_hidden);
     result.singer_hidden = lists.singer_hidden;
     merged.pak = ghqb::WritePak(made);
   }
