@@ -221,6 +221,7 @@ void GuitarHero::ReleaseTextures() {
   songs_art_ = ImTextureID_Invalid;
   songs_art_shown_ = "-";
   if (highway_scene_) highway_scene_->Release();
+  preview_.Release();  // its destructor would run after the device is gone
 }
 
 bool GuitarHero::HasPage(Page page) const {

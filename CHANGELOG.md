@@ -5,6 +5,8 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 
 ## Unreleased
 
+- Linux: after a look at a custom character's preview, the launcher could crash or hang while it closed (its options were
+  saved by then). The preview's buffers were released after the graphics device.
 - **Linux.** The launcher builds and runs on Linux as one program, without `gxnova.dll`. The pages and services are the
   same files; `src/posix/` has the part of Win32 they use (its `windows.h` is among the include directories only outside
   Windows), and SDL's GPU API, stb_image and libcurl take the place of Direct3D 11, WIC and WinHTTP. A game includes
