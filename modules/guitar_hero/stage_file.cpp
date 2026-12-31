@@ -47,6 +47,7 @@ constexpr std::pair<const char*, const char*> kFilters[] = {
     {"ice", "#2BF027B8"},    {"sepia", "#512C7CBC"}};
 constexpr uint32_t kShortestFilter = 500;
 constexpr uint32_t kShortestFade = 100, kMostFades = 3;  // that start within a second
+constexpr uint32_t kStrobeStep = 334;
 
 using Names = std::map<std::string, uint32_t, std::less<>>;
 const Names kMoods = {{"silhouette", 71}, {"resolution", 73}, {"falling", 74}, {"climax", 75}, {"tension", 76},
@@ -135,6 +136,7 @@ struct Stay {
   uint32_t t = 0;
   std::optional<uint32_t> until;
   T value{};
+  int line = 0;
 };
 template <typename T>
 using Stays = std::vector<Stay<T>>;
@@ -350,9 +352,9 @@ class Staging {
       most(3);
       if (w[2] == "next") {
         at_once();
-        lights_.push_back({t, kPicture, 60});
+        lights_.push_back({t, kPicture, 60, line_});
       } else {
-        moods_.push_back({t, until, Find(kMoods, w[2], "light")});
+        moods_.push_back({t, until, Find(kMoods, w[2], "light"), line_});
       }
     } else if (what == "filter") {
       most(3);
@@ -553,7 +555,7 @@ class Staging {
     std::string value;
     int line = 0;
   };
-  // A sudden change of the whole picture: the layer comes on, also when it comes back, or another filter does.
+  // A sudden change of the whole picture: the layer comes on, also when it comes back, or another filter or mood does.
   struct Change {
     uint32_t t = 0;
     int line = 0;
@@ -633,14 +635,49 @@ class Staging {
     return out;
   }
 
+  // The moods as they follow one another: `made` with the file's over them.
+  Timed<uint32_t> Moods(const Timed<uint32_t>& made) const {
+    Stays<uint32_t> orders = moods_;
+    Sort(orders);
+    // Two moods may share the start (the wait's, then dark): the file's orders go after them.
+    for (Stay<uint32_t>& m : orders) m.t = std::max(m.t, 2u);
+    return Over<uint32_t>(made, orders, end_, std::nullopt);
+  }
+  // Those the file asks for or gives back, and each "next". Not the made show's own, nor a mood's pictures on the beat.
+  void MoodChanges(std::vector<Change>& changes) const {
+    Timed<uint32_t> made;
+    for (size_t i = 0; i + 1 < show_.lights.size(); i += 2) {
+      const uint32_t t = show_.lights[i], note = NoteOf(show_.lights[i + 1]);
+      if (IsMood(note) && (t <= 1 || !Replaced("lights"))) made.emplace_back(t, note);
+    }
+    for (const auto& now : Moods(made)) {
+      int line = 0;
+      for (const Stay<uint32_t>& m : moods_) {
+        if (std::max(m.t, 2u) == now.first || m.until == now.first) line = std::max(line, m.line);
+      }
+      if (line) changes.push_back({now.first, line});
+    }
+    for (const Light& l : lights_) {
+      if (l.note == kPicture && l.line) changes.push_back({l.t, l.line});
+    }
+  }
+
+  // All that is counted, a strobe's own steps apart, in the order of time.
+  std::vector<Change> Changes() const {
+    std::vector<Change> all;
+    Layers(fades_, all);
+    FilterEvents(all);
+    MoodChanges(all);
+    std::stable_sort(all.begin(), all.end(), [](const Change& a, const Change& b) { return a.t < b.t; });
+    return all;
+  }
+
   // No more than three sudden changes may start within a second as they are seen: a tint that comes back after a flash
   // is one too, though no order starts there. Of those in a second with more, the order last in the file is refused.
+  // A strobe's steps are never the reason: they go where there is room (StrobeSteps).
   void LimitChanges() {
     for (;;) {
-      std::vector<Change> all;
-      Layers(fades_, all);
-      FilterEvents(all);
-      std::stable_sort(all.begin(), all.end(), [](const Change& a, const Change& b) { return a.t < b.t; });
+      const std::vector<Change> all = Changes();
       std::set<int> refused;
       for (size_t k = 0; k + kMostFades < all.size();) {
         if (all[k + kMostFades].t - all[k].t >= 1000) {
@@ -655,10 +692,12 @@ class Staging {
       if (refused.empty()) return;
       std::erase_if(fades_, [&](const Fade& f) { return refused.count(f.line) != 0; });
       std::erase_if(filters_, [&](const Filter& f) { return refused.count(f.line) != 0; });
+      std::erase_if(moods_, [&](const auto& m) { return refused.count(m.line) != 0; });
+      std::erase_if(lights_, [&](const Light& l) { return refused.count(l.line) != 0; });
       for (const int line : refused) {
         line_ = line;
-        Say("more than three sudden changes of the picture (black, tint, flash, filter, or one that comes back) would "
-            "come within a second: flashing harms some eyes");
+        Say("more than three sudden changes of the picture (black, tint, flash, filter, light, or one that comes "
+            "back) would come within a second: flashing harms some eyes");
       }
     }
   }
@@ -817,6 +856,7 @@ class Staging {
   struct Light {
     uint32_t t = 0, note = 0;
     double length = 100;
+    int line = 0;  // of a "next"
   };
   static uint32_t Word(const Light& l) {
     return 100u << 24 | l.note << 16 | uint32_t(std::clamp(l.length, 1.0, 65535.0));
@@ -825,15 +865,10 @@ class Staging {
   static bool IsMood(uint32_t note) { return note >= kFirstMood && note <= kLastMood; }
 
   // The pictures of a mood, by the rules of the made show's (stage_show.cpp): on the beat, a calm mood's every other
-  // one; a strobe's eight a beat.
+  // one. A strobe's are StrobeSteps.
   void Pictures(uint32_t from, uint32_t to, uint32_t mood) {
     if (mood == kFlareMood || mood == kBlackout) return;
     const double beat = BeatMs(from);
-    if (mood == kStrobeMood) {
-      for (double t = from; t < to - 10.0; t += std::max(beat / 8, 45.0))
-        lights_.push_back({uint32_t(t), kPicture, 40});
-      return;
-    }
     const bool calm = mood == 71 || mood == 73 || mood == 74 || mood == 79;
     const size_t every = (beat < 340 ? 2u : 1u) * (calm ? 2u : 1u);
     size_t k = 0;
@@ -843,13 +878,36 @@ class Staging {
     }
   }
 
+  // A strobe's steps, on eighths of the beat: a third of a second or more apart, and only where no second gets more
+  // than three sudden changes with them. `seen`: the changes' times, in order; the steps are put in.
+  void StrobeSteps(uint32_t from, uint32_t to, std::vector<uint32_t>& seen) {
+    const double step = std::max(BeatMs(from) / 8, 45.0);
+    uint32_t last = from;
+    for (double at = from + step; at < to - 10.0; at += step) {
+      const uint32_t t = uint32_t(at);
+      if (t - last < kStrobeStep) continue;
+      const auto here = seen.insert(std::upper_bound(seen.begin(), seen.end(), t), t);
+      const size_t k = size_t(here - seen.begin());
+      bool fits = true;
+      for (size_t i = k > kMostFades ? k - kMostFades : 0; i <= k && i + kMostFades < seen.size(); ++i)
+        fits &= seen[i + kMostFades] - seen[i] >= 1000;
+      if (!fits) {
+        seen.erase(here);
+        continue;
+      }
+      lights_.push_back({t, kPicture, 40});
+      last = t;
+    }
+  }
+
   void WriteLights() {
     std::vector<uint32_t>& notes = show_.lights;
     if (moods_.empty() && colors_.empty() && lights_.empty() && spots_.empty() && fires_.empty() &&
         !Replaced("lights") && !Replaced("colors") && !Replaced("spots") && !Replaced("fires")) {
       return;
     }
-    Sort(moods_);
+    std::vector<uint32_t> seen;  // the times a strobe's steps give way to
+    for (const Change& c : Changes()) seen.push_back(c.t);
     Sort(colors_);
     Timed<uint32_t> all, moods, colors;  // the words, the moods' and the colours' notes
     for (size_t i = 0; i + 1 < notes.size(); i += 2) {
@@ -870,15 +928,30 @@ class Staging {
       }
       all.emplace_back(t, notes[i + 1]);
     }
-    // Two moods may share the start (the wait's, then dark): the file's orders go after them.
-    for (Stay<uint32_t>& m : moods_) m.t = std::max(m.t, 2u);
-    const Timed<uint32_t> now = Over<uint32_t>(moods, moods_, end_, std::nullopt);
+    const Timed<uint32_t> now = Moods(moods);
+    std::vector<std::pair<uint32_t, uint32_t>> strobes;
     for (size_t i = 0; i < now.size(); ++i) {
       const uint32_t t = now[i].first, stop = i + 1 < now.size() ? now[i + 1].first : end_;
-      const bool ours = std::any_of(moods_.begin(), moods_.end(), [&](const auto& m) { return m.t == t; });
-      // The made show's pictures go on under a mood of the file; without them, and in a strobe, they are made here.
-      if (ours && (Replaced("lights") || now[i].second == kStrobeMood)) Pictures(t, stop, now[i].second);
+      seen.push_back(t);
+      const bool ours = std::any_of(moods_.begin(), moods_.end(), [&](const auto& m) { return std::max(m.t, 2u) == t; });
+      if (!ours) continue;
+      // The made show's pictures go on under a mood of the file, but not in a strobe; without them they are made here.
+      if (now[i].second == kStrobeMood) {
+        std::erase_if(all, [&](const auto& a) { return a.first >= t && a.first < stop && NoteOf(a.second) == kPicture; });
+        strobes.emplace_back(t, stop);
+      } else if (Replaced("lights")) {
+        Pictures(t, stop, now[i].second);
+      }
     }
+    for (const auto& [t, word] : all) {
+      if (NoteOf(word) == kPicture) seen.push_back(t);
+    }
+    for (const Light& l : lights_) {
+      if (l.note == kPicture) seen.push_back(l.t);
+    }
+    std::sort(seen.begin(), seen.end());
+    seen.erase(std::unique(seen.begin(), seen.end()), seen.end());
+    for (const auto& [t, stop] : strobes) StrobeSteps(t, stop, seen);
     for (const auto& [t, note] : Over<uint32_t>(colors, colors_, end_, kColorOff)) lights_.push_back({t, note, 100});
     lights_.insert(lights_.end(), spots_.begin(), spots_.end());
     lights_.insert(lights_.end(), fires_.begin(), fires_.end());
