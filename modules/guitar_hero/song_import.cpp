@@ -4974,22 +4974,6 @@ Bytes StandUnderStage(Span loop) {
   return venue_wt::ShiftMicChain(out, {{kStand, {-kDown, 0, 0}}});
 }
 
-// One of them for the drummer, whose sticks hang from the hands and whose hands' targets stand by themselves (DrumToWor):
-// the sticks in the hands, and the targets under the stage.
-Bytes DrummerUnderStage(Span loop) {
-  constexpr float kDown = 3.0f;
-  const SkaKeys keys = ReadSkaKeys(loop);
-  std::map<int, Bytes> trans;
-  for (const auto& s : kSticks) {
-    for (const int bone : s) {
-      if (!keys.trans.count(bone)) continue;  // at rest
-      Bytes& track = trans[bone] = Bytes(16);
-      PutTransKey(track, 0, 0, {bone == s[1] ? -kDown : 0, 0, 0});
-    }
-  }
-  return venue_wt::WithTracks(loop, {}, trans);
-}
-
 // The song's own events as Warriors of Rock's songs have theirs (ScripteventsWithClips leaves some out, as Activision's
 // conversions do): the loops, the returns to them, and each clip's own speed. `song`: the merged pak's entries, its
 // scriptevents and its scripts changed. Empty lists: it plays no loop of its own.
@@ -5036,8 +5020,8 @@ BandLists LiveEvents(std::vector<Entry>& song, const std::string& name, const Qb
   std::array<bool, 3> from_start{};
   const std::unordered_set<uint32_t> under_stage = UnderStageLoops(song);
   bool hidden_at_start = false, singer_shown = false;
-  std::unordered_set<uint32_t> drummers;  // the hiding loops the drummer has: each gets one for the drummer beside it
-  constexpr const char* kDrummers = "_drummer";
+  bool drummer_hidden = false;
+  constexpr uint32_t kDrummerHides = 1000;  // the game shows the whole band again when a song's first notes are placed
   std::map<uint32_t, std::set<std::array<uint32_t, 3>>> clip_uses;  // a clip's frames and speeds
   const auto member_of = [&](const ValuePtr& ev) {
     return size_t(std::find(std::begin(kWho), std::end(kWho), word(ev, "name")) - std::begin(kWho));
@@ -5102,15 +5086,25 @@ BandLists LiveEvents(std::vector<Entry>& song, const std::string& name, const Qb
         if (time == 0 && who < 3) from_start[who] = true;
         if (time == 0 && who == 2) hidden_at_start = true;
         if (drummer) {
-          drummers.insert(loop.begin(), loop.end());
-          for (uint32_t& l : loop) l = KeyWith(l, kDrummers);
+          // His notes' animation plays over such a loop, so the game's own script hides him, and his kit with him.
+          drummer_hidden = true;
+          out.push_back(EventV(std::max(time, kDrummerHides), K("Band_Hide"),
+                               StructV({C(0x0D, K("name"), WordV(K("drummer")))})));
+          continue;
         }
         out.push_back(EventV(time, kLoop,
                              StructV({C(0x0D, K("name"), WordV(word(ev, "name"))), C(0x0D, K("male"), WordV(loop[0])),
                                       C(0x0D, K("female"), WordV(loop[1])), C(0x01, K("start_frame"), WordV(0))})));
         continue;
       }
-      if (who >= 3) continue;  // the drummer plays his notes
+      if (who >= 3) {  // the drummer plays his notes
+        if (drummer && drummer_hidden) {
+          out.push_back(EventV(std::max(time, kDrummerHides), K("Band_Unhide"),
+                               StructV({C(0x0D, K("name"), WordV(K("drummer")))})));
+        }
+        if (drummer) drummer_hidden = false;
+        continue;
+      }
       if (who == 2) singer_shown = true;
       bool own = true;
       for (size_t sex = 0; sex < 2; ++sex) {
@@ -5216,18 +5210,8 @@ BandLists LiveEvents(std::vector<Entry>& song, const std::string& name, const Qb
     it.value = std::move(clip);
   }
   if (changed) scripts->data = MakeQb(sk, own);
-  std::vector<Entry> for_drummer;
-  for (Entry& e : song) {
-    if (e.kind != kSka || !lists.hiding.count(e.name)) continue;
-    if (drummers.count(e.name)) {
-      Entry own_loop = e;
-      own_loop.full = own_loop.name = KeyWith(e.name, kDrummers);
-      own_loop.data = DrummerUnderStage(e.data);
-      for_drummer.push_back(std::move(own_loop));
-    }
-    e.data = StandUnderStage(e.data);
-  }
-  song.insert(song.end(), std::make_move_iterator(for_drummer.begin()), std::make_move_iterator(for_drummer.end()));
+  for (Entry& e : song)
+    if (e.kind == kSka && lists.hiding.count(e.name)) e.data = StandUnderStage(e.data);
   return lists;
 }
 
