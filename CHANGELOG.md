@@ -5,6 +5,8 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 
 ## Unreleased
 
+- Linux: after a look at a custom character's preview, the launcher could crash or hang while it closed (its options were
+  saved by then). The preview's buffers were released after the graphics device.
 - Guitar Hero, GHWT: Definitive Edition's songs: a singer the song keeps under the stage (Green Day: Rock Band's songs)
   left a second mic stand in sight, and two hands on arms stretched through the floor. A bassist or a drummer the song
   hides the same way (Good Riddance) is hidden too, a drummer with the kit. A song already converted gets it when it is
