@@ -2365,12 +2365,14 @@ Bytes ScripteventsWithClips(const std::vector<Entry>& song, const std::string& d
                                   K("Band_DisableAutoFret"), K("Band_EnableAutoChords"), K("Band_DisableAutoChords"),
                                   K("Band_HideMic"), K("Band_ShowMic")};
   // The band's own: back to their loops (the discs cut many a clip there, seconds after its start), the loops' tempo, a
-  // mic stand, the hands, the place. The game's scripts of these names are the discs'. One for nobody of the band (a
-  // typo of the disc's: "Volcalist") is left out.
+  // mic stand, the hands, the place, an instrument out of sight (a bassist who only sings) or back. The game's scripts
+  // of these names are the discs'; BandManager_ShowInstrument is Definitive Edition's, and GHWoRRecomp adds it. One for
+  // nobody of the band (a typo of the disc's: "Volcalist") is left out.
   const uint32_t band_kinds[] = {K("Band_PlayIdle"), K("Band_ForceAllToIdle"), K("Band_SetAnimTempo"),
                                  K("Band_HideMic_Stand"), K("Band_ShowMic_Stand"), K("Band_EnableAutoStrums"),
                                  K("Band_DisableAutoStrums"), K("Band_SetIKChain"), K("Band_MoveToNode"),
-                                 K("Band_PlayRockinFacialAnim")};
+                                 K("Band_PlayRockinFacialAnim"), K("BandManager_HideInstrument"),
+                                 K("BandManager_UnHideInstrument"), K("BandManager_ShowInstrument")};
   const uint32_t band[] = {K("guitarist"), K("bassist"), K("vocalist"), K("drummer")};
   const auto of_band = [&](const ValuePtr& ev) {
     const qb::Comp* p = First(ev->comps, kParams);
