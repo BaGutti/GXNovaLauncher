@@ -1165,6 +1165,27 @@ std::vector<std::pair<std::string, std::string>> LoopsFor(LoopKind kind, const s
   return best;
 }
 
+std::optional<std::pair<std::string, std::string>> KnownLoop(const std::string& name, bool singer) {
+  std::optional<std::pair<std::string, std::string>> out;
+  const auto look = [&](const auto& table) {
+    for (const BandLoop& l : table) {
+      if (!out && (name == l.male || name == l.female)) out.emplace(l.male, l.female);
+    }
+  };
+  if (singer) {
+    look(kSingLoops);
+    look(kNoSingLoops);
+  } else {
+    look(kGuitarLoops);
+  }
+  return out;
+}
+
+std::pair<std::string, std::string> WaitingLoop(bool bassist) {
+  const BandLoop& l = bassist ? kBassWaits : kGuitarWaits;
+  return {l.male, l.female};
+}
+
 bool LivelySection(const std::string& name) {
   Part part;
   return PartOf(name, part) && (part == Part::kChorus || part == Part::kSolo || part == Part::kBreakdown);
