@@ -16,7 +16,7 @@ namespace {
 using ghqb::Bytes;
 
 // Each game's fonts as its uidesc_song_intro names them: the title's, "by"'s and the artist's. World Tour, Smash Hits
-// and Van Halen have some under a key with no known name.
+// and Van Halen have some under a key with no known name. GH III writes the three with one font.
 struct Look {
   SourceGame game;
   uint32_t title, small, artist;
@@ -25,7 +25,9 @@ struct Look {
 const Look* LookOf(SourceGame game) {
   static const uint32_t kTitle = gh::Key("fontgrid_title_a1"), kText1 = gh::Key("fontgrid_text_a1"),
                         kText3 = gh::Key("fontgrid_text_a3");
-  static const std::array<Look, 6> kLooks{{
+  static const uint32_t kText10 = gh::Key("text_a10");  // GH III's one font, by the script intro_song_info
+  static const std::array<Look, 7> kLooks{{
+      {SourceGame::kGh3, kText10, kText10, kText10, 0},
       {SourceGame::kGh5, kTitle, kText1, kText3, 0},
       {SourceGame::kBh, kTitle, kText1, kText3, 0},
       {SourceGame::kGhwt, 0xCC23983A, 0x442022F4, 0xCC23983A, 0xA73337E6},
@@ -60,6 +62,36 @@ Bytes DiscPak(const SourceFiles& files, const std::string& stem) {
 bool IsFont(const Bytes& pak, size_t at) {
   static constexpr uint8_t kVersion[4] = {0x00, 0x02, 0x00, 0xA8};
   return at + 0x18 <= pak.size() && std::memcmp(pak.data() + at + 0x14, kVersion, sizeof kVersion) == 0;
+}
+
+// GH III's fonts have a head 4 bytes shorter: without the number at 0xC, 1.0 in the fonts World Tour kept from it
+// (text_a1), so the character table is at 0x14 and the glyphs at 0x200A4. After the glyphs come zeros up to the texture,
+// whose offset is the word before them.
+constexpr size_t kGh3Glyphs = 0x200A4;
+bool IsGh3Font(const Bytes& pak, size_t at, size_t size) {
+  static constexpr uint8_t kVersion[4] = {0x00, 0x02, 0x00, 0xA4};
+  return at + size <= pak.size() && size > kGh3Glyphs &&
+         std::memcmp(pak.data() + at + 0x10, kVersion, sizeof kVersion) == 0;
+}
+
+// Such a font with the later games' head, its texture where it was.
+Bytes FromGh3Font(const Bytes& pak, size_t at, size_t size) {
+  const uint8_t* font = pak.data() + at;
+  const auto word = [font](size_t i) {
+    return size_t(font[i]) << 24 | size_t(font[i + 1]) << 16 | size_t(font[i + 2]) << 8 | size_t(font[i + 3]);
+  };
+  const size_t texture = word(kGh3Glyphs - 4);
+  if (texture < kGh3Glyphs + 4 || texture > size || word(texture - 4) != 0) {
+    throw std::runtime_error("a font of an unknown layout");
+  }
+  static constexpr uint8_t kOne[4] = {0x3F, 0x80, 0x00, 0x00}, kVersion[4] = {0x00, 0x02, 0x00, 0xA8};
+  Bytes out(font, font + 0xC);
+  out.insert(out.end(), kOne, kOne + 4);
+  out.insert(out.end(), font + 0xC, font + 0x10);
+  out.insert(out.end(), kVersion, kVersion + 4);
+  out.insert(out.end(), font + 0x14, font + texture - 4);
+  out.insert(out.end(), font + texture, font + size);
+  return out;
 }
 
 ghqb::Entry Named(uint32_t kind, const std::string& name, const Bytes& pak, size_t at, size_t size) {
@@ -106,6 +138,17 @@ std::vector<uint8_t> TitlePak(SourceGame game, const SourceFiles& files) {
     if (found) continue;
     if (global.empty()) global = DiscPak(files, "DATA/COMPRESSED/ZONES/global");
     for (const gh::PakEntry& e : gh::PakEntries(global)) {
+      if (game == SourceGame::kGh3) {
+        // GH III's: by its path's key, at the entry's own offset, with a head of its own.
+        if (e.kind != kFont || e.full != wanted[part] || !IsGh3Font(global, e.at, e.size)) continue;
+        ghqb::Entry font;
+        font.kind = kFont;
+        font.full = font.name = gh::Key(name);
+        font.data = FromGh3Font(global, e.at, e.size);
+        out.push_back(std::move(font));
+        found = true;
+        break;
+      }
       const size_t at = e.at + 0x6000;
       if (e.kind != kFont || e.name != wanted[part] || !IsFont(global, at) || at + e.size > global.size()) continue;
       out.push_back(Named(kFont, name, global, at, e.size));

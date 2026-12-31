@@ -68,6 +68,9 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   from the player's own copy, the fonts its songs' titles are written with (and World Tour's picture behind them), into
   a mod pack of their own (`imported-<game>-titles`, removed with the game's imports); a game that knows the pak shows
   an imported song's title as its own game did. Import the songs of those six games again to get them.
+- Guitar Hero: importing Guitar Hero III's characters also imports the font its songs' titles are written with, into
+  `imported-gh3-titles`, for the songs of it that World Tour: Definitive Edition brings. Import its characters again to
+  get it.
 - Settings > Graphics: a Ray tracing row under Ambient occlusion, for a game that sets `game::kAmbientOcclusionRays`
   (NativeXRenderer's `native_x_renderer_ao_rays`, D-next-16): off by default, 4 rays a pixel when on.
 - World Tour: Definitive Edition's songs: hundreds that were left out are converted (Guitar Hero Van Halen's, World
