@@ -604,14 +604,20 @@ class Staging {
     }
     // What is left of a flash is no flash.
     std::erase_if(shown, [](const Shown& s) { return s.f->layer == Layer::kFlash && s.f->t != s.t; });
+    // One that was over another, or that ends as another starts, has its whole time: the later one waits until it is gone.
+    const auto waits = [&](size_t k) {
+      return k > 0 && k < shown.size() && shown[k - 1].end == shown[k].t &&
+             (shown[k].f->t != shown[k].t || shown[k - 1].f->layer > shown[k].f->layer);
+    };
+    // A tint that would come back after a flash or a tint, just before something else, is never drawn.
+    for (size_t k = 1; k + 1 < shown.size(); ++k) {
+      if (shown[k].f->layer != Layer::kTint || shown[k - 1].f->layer == Layer::kBlack || !waits(k)) continue;
+      if (!waits(k + 1) && shown[k + 1].t - shown[k].t < kFadeGap)
+        shown.erase(shown.begin() + std::ptrdiff_t(k));
+    }
     uint32_t free = 0;  // when the layer can take a color again
     for (size_t i = 0; i < shown.size(); ++i) {
       const Fade& f = *shown[i].f;
-      // One that was over it, or that ends as this one starts, has its whole time: this one waits until it is gone.
-      const auto waits = [&](size_t k) {
-        return k > 0 && k < shown.size() && shown[k - 1].end == shown[k].t &&
-               (shown[k].f->t != shown[k].t || shown[k - 1].f->layer > shown[k].f->layer);
-      };
       const uint32_t on = std::max(shown[i].t + (waits(i) ? kFadeGap : 0), free);
       const uint32_t hold = f.layer == Layer::kFlash ? on + kFlashHold : f.hold;
       // A flash that had to wait has its length all the same.
