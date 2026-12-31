@@ -89,6 +89,15 @@ struct StageShow {
 
 StageShow MakeStageShow(const ShowSong& song);
 
+// No more sudden changes of the light than this may start within a second, for those whom flashing harms.
+inline constexpr size_t kMostChanges = 3;
+inline constexpr uint32_t kStepLength = 40;  // a strobe's picture
+// Puts a change at `t` among `seen`, the times of the others in order, unless a second would get more than that with it.
+bool AddChange(std::vector<uint32_t>& seen, uint32_t t);
+// When a strobe between `from` and `to` takes a step, on eighths of the beat: a third of a second or more apart, and only
+// where AddChange lets it. For every strobe that is written here: the made show's, a chart's own, a staging file's.
+std::vector<uint32_t> StrobeSteps(uint32_t from, uint32_t to, double beat, std::vector<uint32_t>& seen);
+
 // The choruses (ms) the rest of the band may join in: none in metal.
 std::vector<std::pair<double, double>> SingAlongs(const ShowSong& song);
 
