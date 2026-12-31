@@ -35,6 +35,7 @@ constexpr const char* kZoomScript = "CameraCutsEffect_FOVPulse";
 constexpr const char* kFadeScript = "fadetoblack";
 constexpr const char* kFadeId = "#82166564";
 constexpr uint32_t kFadeGap = 67;     // four frames: the layer needs to go before another
+constexpr uint32_t kBlackFade = 250;  // the time a black takes to come when none is said
 constexpr uint32_t kCutUnderBlack = 250;  // a cut is seen up to 13 frames late: that much before a black opens
 constexpr uint32_t kFlashHold = 66;   // a flash at its full colour
 // GH Metallica's screen filters (the game's src/song_filters.cpp, which also takes them off when a song is left), those
@@ -317,13 +318,18 @@ class Staging {
     const uint32_t t = Time(w[0]);
     if (!Fits(1)) return;
     std::optional<uint32_t> until;
+    std::optional<std::string> fade;
+    if (w.size() > 3 && w[1] == "black" && w[w.size() - 2] == "fade") {
+      fade = w.back();
+      w.resize(w.size() - 2);
+    }
     if (w.size() > 3 && w[w.size() - 2] == "until") {
       until = Time(w.back());
       if (*until <= t) throw Bad("\"until\" is not after the start");
       w.resize(w.size() - 2);
     }
     if (w.size() > 1 && (w[1] == "black" || w[1] == "tint" || w[1] == "flash")) {
-      AddFade(w, t, until);
+      AddFade(w, t, until, fade);
       return;
     }
     if (w.size() < 3) throw Bad(w.size() < 2 ? "a time with nothing to do" : "\"" + w[1] + "\" of what?");
@@ -446,12 +452,15 @@ class Staging {
     uint32_t t = 0, hold = 0, end = 0;  // on, begins to go, and gone
     Layer layer = Layer::kTint;
     float alpha = 1, out = 0;  // the seconds it takes to go
+    uint32_t full = 0;         // a black's: when it has come
+    int line = 0;              // of one that says how long it takes to come
     uint32_t color = 0;        // of kLayerColors
   };
 
-  void AddFade(const std::vector<std::string>& w, uint32_t t, std::optional<uint32_t> until) {
+  void AddFade(const std::vector<std::string>& w, uint32_t t, std::optional<uint32_t> until,
+               const std::optional<std::string>& fade) {
     Fade f;
-    f.t = t;
+    f.t = f.full = t;
     size_t i = 2;
     if (w[1] == "black") {
       f.layer = Layer::kBlack;
@@ -478,6 +487,18 @@ class Staging {
       if (*until - t < kShortestFade) throw Bad("a " + w[1] + " of less than 0.1s would be a flash");
       if (f.layer == Layer::kBlack) {
         f.hold = f.end = *until;
+        const uint32_t length = *until - t;
+        if (fade) {
+          const std::string_view number = std::string_view(*fade).substr(0, fade->size() - 1);
+          const auto v = fade->back() == 's' ? Number(number) : std::nullopt;
+          if (!v || *v < 0 || *v > 5) throw Bad("\"" + *fade + "\" is not a black's fade (0s to 5s)");
+          const uint32_t ms = uint32_t(std::lround(*v * 1000));
+          if (ms > 0 && ms + kShortestFade > length) throw Bad("this black's fade leaves less than 0.1s of black");
+          f.full += ms;
+          f.line = line_;
+        } else if (length > kCutUnderBlack) {
+          f.full += std::min(kBlackFade, length - kCutUnderBlack);
+        }
       } else {
         f.hold = *until;
         f.end = *until + 100;
@@ -504,11 +525,11 @@ class Staging {
     fades_.push_back(f);
   }
 
-  ShowEvent FadeOn(uint32_t t, const Fade& f) const {
+  ShowEvent FadeOn(uint32_t t, const Fade& f, float seconds) const {
     ShowEvent e;
     e.t = t;
     e.script = kFadeScript;
-    e.params = {{"", "on"}, {"id", kFadeId}, {"time", ""}, {"alpha", "", f.alpha}, {"z_priority", "", -5, false, true}};
+    e.params = {{"", "on"}, {"id", kFadeId}, {"time", "", seconds}, {"alpha", "", f.alpha}, {"z_priority", "", -5, false, true}};
     if (f.layer != Layer::kBlack) {
       const uint32_t(&c)[3] = kLayerColors[f.color];
       e.params.push_back({"texture", "white"});
@@ -538,6 +559,7 @@ class Staging {
           continue;
         }
         if (o.end > f.end) f.hold = o.hold, f.end = o.end;
+        f.full = std::min(f.full, o.full);
         fades_.erase(fades_.begin() + std::ptrdiff_t(k));
         k = i + 1;
       }
@@ -577,7 +599,14 @@ class Staging {
       const uint32_t gone = taken ? next->t - std::min(kFadeGap, next->t) : shown[i].end;
       const uint32_t hold = f.layer == Layer::kFlash ? on + kFlashHold : f.hold;
       if (gone <= on || hold <= on) continue;
-      out.push_back(FadeOn(on, f));
+      // The layer has one colour: over a tint or a flash that is still on, a black comes at once.
+      const bool over = i > 0 && shown[i - 1].end == shown[i].t && shown[i - 1].f->end > shown[i].t;
+      const float in = f.layer == Layer::kBlack && f.full > on && !over ? float(f.full - on) / 1000 : 0;
+      if (over && f.line && f.full > on) {
+        line_ = f.line;
+        Say("over a tint or a flash a black comes at once, without its fade");
+      }
+      out.push_back(FadeOn(on, f, in));
       if (hold < gone || (hold == gone && !taken)) out.push_back(FadeOff(hold, f.out));
       if (f.end > gone || taken) out.push_back(FadeOff(gone, 0));
     }
@@ -639,7 +668,7 @@ class Staging {
   void CutUnderBlacks() {
     for (Stay<uint32_t>& s : shots_) {
       for (const Fade& f : fades_) {
-        if (f.layer != Layer::kBlack || f.end != s.t || f.end - f.t < kCutUnderBlack) continue;
+        if (f.layer != Layer::kBlack || f.end != s.t || f.end - f.full < kCutUnderBlack) continue;
         for (auto& [t, line] : shot_lines_) {
           if (t == s.t) t -= kCutUnderBlack;
         }
