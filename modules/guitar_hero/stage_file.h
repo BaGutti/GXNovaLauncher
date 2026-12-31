@@ -10,8 +10,12 @@
 //     48.0s       color green until 49.8s
 //
 // A time is a bar and a beat (29.1: the first beat of bar 29), seconds (48.0s), or a section's start with bars and beats
-// from it (@chorus+4.1 is four bars and one beat after it; #2 its second one). "until" gives the made show back. The rest
-// of a line after a "#" of its own is a comment.
+// from it (@chorus+4.1 is four bars and one beat after it; #2 its second one). The rest of a line after a "#" of its own
+// is a comment.
+//
+// "until" gives the made show back, not an earlier order of the file that was still on: after "10.1 light climax until
+// 14.1" and "11.1 light prelude until 12.1" bar 12 has the made light. To have the climax again, order it at 12.1. (Black,
+// tint, flash and filter are otherwise: see below.)
 //
 //     camera guitarist|bassist|drummer|singer [close|moving|moving2|solo|back]
 //     camera stage [long|mid|venue|back|spotlight|zoom_in|zoom_out], camera crowd, camera shot N
@@ -31,10 +35,12 @@
 // Black, tint and flash share one layer, the one the game itself takes away when a song is left, restarted or failed.
 // One shows at a time: black over a flash, a flash over a tint, and of two alike the one that started last (two blacks
 // that meet are one). When it ends, what is still on under it comes back, 67 ms later: the layer must go before it
-// takes another colour. Only the rest of a flash does not. Black, tint and filter must have an "until".
+// takes another colour, so one that starts sooner than that after another's end waits too. Only the rest of a flash does not. Black, tint and filter must have an "until".
 //
 // For those whom flashing lights harm, no more than three of black, tint, flash and filter may come on within a second,
-// as it is seen: a tint that comes back after a flash counts again. An order that makes it more is refused.
+// as it is seen: a tint that comes back after a flash counts again. An order that makes it more is refused. The venue's own
+// lights are NOT counted: "light strobe", and "light" or "color" orders close together, flash as fast as the file asks.
+// Use them with care.
 //
 // A black begins to darken at its time and goes at once at its end: "48.5s black until 49.8s fade 0.8s" is wholly black
 // from 49.3 s. If no fade is said it takes 0.25 s, or less in a short one (0.25 s or less: none). Over a tint or a

@@ -2338,8 +2338,13 @@ void LookForStaging(Work& w, const fs::path& charts, const std::string& id) {
   std::error_code ec;
   if (!fs::exists(fs::symlink_status(file, ec))) return;
   if (w.wtde) {
-    Log("clone hero: %s: %s is not used: a song of GHWT: Definitive Edition keeps its author's show",
-        Utf8Of(w.folder).c_str(), Utf8Of(file.filename()).c_str());
+    // Asked more than once in a scan: said once.
+    static std::mutex mutex;
+    static std::set<fs::path> said;
+    const std::lock_guard lock(mutex);
+    if (said.insert(file).second)
+      Log("clone hero: %s: %s is not used: a song of GHWT: Definitive Edition keeps its author's show",
+          Utf8Of(w.folder).c_str(), Utf8Of(file.filename()).c_str());
     return;
   }
   // One that cannot be used is as none, in the stamp too: the song stays, and takes it when it can be read.

@@ -259,7 +259,8 @@ class Staging {
     const auto bar = Whole(s.substr(0, dot));
     const auto beat = dot == std::string_view::npos ? std::optional<int>() : Whole(s.substr(dot + 1));
     constexpr int kMost = 100000;
-    if (!bar || *bar > kMost || beat.value_or(0) > kMost || (dot != std::string_view::npos && !beat))
+    if (!bar || *bar > kMost || beat.value_or(0) > kMost || beat.value_or(0) < 0 ||
+        (dot != std::string_view::npos && !beat))
       throw Bad("\"" + word + "\" is not a time");
     return {*bar, beat.value_or(-1)};
   }
@@ -606,7 +607,8 @@ class Staging {
         return k > 0 && k < shown.size() && shown[k - 1].end == shown[k].t &&
                (shown[k].f->t != shown[k].t || shown[k - 1].f->layer > shown[k].f->layer);
       };
-      const uint32_t on = shown[i].t + (waits(i) ? kFadeGap : 0);
+      uint32_t on = shown[i].t + (waits(i) ? kFadeGap : 0);
+      if (i > 0 && shown[i - 1].lit && shown[i - 1].end < shown[i].t) on = std::max(on, shown[i - 1].end + kFadeGap);
       const Shown* next = i + 1 < shown.size() && shown[i + 1].t == shown[i].end ? &shown[i + 1] : nullptr;
       // Another takes the layer from this one, which goes just before.
       const bool taken = next && !waits(i + 1);
