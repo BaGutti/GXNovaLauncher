@@ -40,8 +40,8 @@
 // For those whom flashing lights harm, no more than three of black, tint, flash, filter and light (each mood, each "next")
 // may come on within a second, as it is seen: a tint that comes back after a flash counts again, and so does a mood after
 // an "until". An order that makes it more is refused. A strobe takes three steps a second at most, fewer where other
-// orders are close: it gives way to them. NOT counted: "color" orders, fires and spots, the pictures a mood changes on
-// the beat, and what is left of the made show, which may have a fast strobe of its own ("replace lights" takes it away).
+// orders are close: it gives way to them, and so does a strobe of the made show. NOT counted: "color" orders, fires and
+// spots, the pictures a mood changes on the beat, and the made show's own moods.
 //
 // A black begins to darken at its time and goes at once at its end: "48.5s black until 49.8s fade 0.8s" is wholly black
 // from 49.3 s. If no fade is said it takes 0.25 s, or less in a short one (0.25 s or less: none). Over a tint or a

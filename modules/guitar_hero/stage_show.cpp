@@ -258,7 +258,23 @@ struct Light {
   uint32_t note;
   double length;
 };
-void WriteLights(std::vector<Light> all, std::vector<uint32_t>& out) {
+struct Strobe {
+  double from, to, beat;
+};
+// The strobes' steps last: they give way to all other changes of the light.
+void WriteLights(std::vector<Light> all, const std::vector<Strobe>& strobes, std::vector<uint32_t>& out) {
+  if (!strobes.empty()) {
+    std::vector<uint32_t> seen;
+    for (const Light& l : all) {
+      if (l.order == 0 || l.note == kPicture) seen.push_back(uint32_t(std::max<int64_t>(0, std::llround(l.t))));
+    }
+    std::sort(seen.begin(), seen.end());
+    seen.erase(std::unique(seen.begin(), seen.end()), seen.end());
+    for (const Strobe& s : strobes) {
+      for (const uint32_t t : StrobeSteps(uint32_t(std::llround(s.from)), uint32_t(std::llround(s.to)), s.beat, seen))
+        all.push_back({double(t), 1, kPicture, kStepLength});
+    }
+  }
   std::stable_sort(all.begin(), all.end(), [](const Light& a, const Light& b) {
     const int64_t x = std::llround(a.t), y = std::llround(b.t);
     return x != y ? x < y : a.order < b.order;
@@ -275,6 +291,7 @@ bool Show::DirectedLights() {
   const Direction& d = song.direction;
   if (std::count_if(d.lights.begin(), d.lights.end(), [](const auto& l) { return l.second[0] == '('; }) < 4) return false;
   std::vector<Light> all;
+  std::vector<Strobe> strobes;
   auto mood = [&](double t, uint32_t note) { all.push_back({t, 0, note, 100}); };
   auto note = [&](double t, uint32_t n, double length = 100) { all.push_back({t, 1, n, length}); };
   mood(0, kIntroMood);
@@ -340,8 +357,7 @@ bool Show::DirectedLights() {
       }
     } else if (is("strobe")) {
       mood(from, kStrobe);
-      const double step = is("strobe_slow") ? std::max(beat / 4, 90.0) : std::max(beat / 8, 45.0);
-      for (double t = from; t < moment - 10; t += step) note(t, kPicture, 40);
+      strobes.push_back({from, moment, beat});
       if (to - moment > beat) {
         mood(moment, kTension);
         pictures(moment, to, kTension, false, true);
@@ -380,13 +396,14 @@ bool Show::DirectedLights() {
       note(std::max(s.start, 2.0), random.Of<uint32_t>({{35u, 3}, {34u, 1}, {22u, 1}}));
     }
   }
-  WriteLights(std::move(all), out.lights);
+  WriteLights(std::move(all), strobes, out.lights);
   return true;
 }
 
 void Show::Lights() {
   if (DirectedLights()) return;
   std::vector<Light> all;
+  std::vector<Strobe> strobes;
   auto mood = [&](double t, uint32_t note) { all.push_back({t, 0, note, 100}); };
   auto note = [&](double t, uint32_t n, double length = 100) { all.push_back({t, 1, n, length}); };
   // As most of the game's songs begin: a picture changes in its note's length; the stage dark until the first note.
@@ -411,7 +428,7 @@ void Show::Lights() {
     } else if (s.part == Part::kBreakdown && s.end - start > 12 * beat) {
       mood(start, kStrobe);
       from = start + 4 * beat;
-      for (double t = start; t < from - 10; t += std::max(beat / 8, 45.0)) note(t, kPicture, 40);
+      strobes.push_back({start, from, beat});
     }
     mood(from, m);
     // The pictures: one a beat; every other beat when it is fast or the mood calm, two a beat when it is slow.
@@ -443,7 +460,7 @@ void Show::Lights() {
     }
   }
   if (!voice.empty()) note(std::max(2.0, voice.front().first - 300), kSingerSpotOn);
-  WriteLights(std::move(all), out.lights);
+  WriteLights(std::move(all), strobes, out.lights);
 }
 
 // --- the cameras ------------------------------------------------------------------------------------------------------
@@ -1124,6 +1141,32 @@ std::vector<std::pair<double, double>> SingAlongs(const ShowSong& song) {
     out.emplace_back(song.sections[i].first, i + 1 < song.sections.size() ? song.sections[i + 1].first : song.sections[i].first + 40000);
   }
   return out;
+}
+
+bool AddChange(std::vector<uint32_t>& seen, uint32_t t) {
+  const auto here = seen.insert(std::upper_bound(seen.begin(), seen.end(), t), t);
+  const size_t k = size_t(here - seen.begin());
+  for (size_t i = k > kMostChanges ? k - kMostChanges : 0; i <= k && i + kMostChanges < seen.size(); ++i) {
+    if (seen[i + kMostChanges] - seen[i] >= 1000) continue;
+    seen.erase(here);
+    return false;
+  }
+  return true;
+}
+
+std::vector<uint32_t> StrobeSteps(uint32_t from, uint32_t to, double beat, std::vector<uint32_t>& seen) {
+  constexpr uint32_t kApart = 334;
+  const double step = std::max(beat / 8, 45.0);
+  std::vector<uint32_t> steps;
+  uint32_t last = from;
+  for (double at = from + step; at < to - 10.0; at += step) {
+    const uint32_t t = uint32_t(at);
+    if (t - last < kApart) continue;
+    if (!AddChange(seen, t)) continue;
+    steps.push_back(t);
+    last = t;
+  }
+  return steps;
 }
 
 StageShow MakeStageShow(const ShowSong& song) {

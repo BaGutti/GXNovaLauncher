@@ -46,8 +46,7 @@ constexpr std::pair<const char*, const char*> kFilters[] = {
     {"bw_soft", "#DC2B84D6"}, {"grey", "#ECE2EE92"},    {"violet", "#A35589A9"},      {"cyan", "#9048CC2B"},
     {"ice", "#2BF027B8"},    {"sepia", "#512C7CBC"}};
 constexpr uint32_t kShortestFilter = 500;
-constexpr uint32_t kShortestFade = 100, kMostFades = 3;  // that start within a second
-constexpr uint32_t kStrobeStep = 334;
+constexpr uint32_t kShortestFade = 100, kMostFades = kMostChanges;
 
 using Names = std::map<std::string, uint32_t, std::less<>>;
 const Names kMoods = {{"silhouette", 71}, {"resolution", 73}, {"falling", 74}, {"climax", 75}, {"tension", 76},
@@ -792,6 +791,7 @@ class Staging {
 
   void Write() {
     LimitChanges();
+    SlowMadeStrobes();
     CutUnderBlacks();
     WriteCameras();
     WriteLights();
@@ -878,26 +878,30 @@ class Staging {
     }
   }
 
-  // A strobe's steps, on eighths of the beat: a third of a second or more apart, and only where no second gets more
-  // than three sudden changes with them. `seen`: the changes' times, in order; the steps are put in.
-  void StrobeSteps(uint32_t from, uint32_t to, std::vector<uint32_t>& seen) {
-    const double step = std::max(BeatMs(from) / 8, 45.0);
-    uint32_t last = from;
-    for (double at = from + step; at < to - 10.0; at += step) {
-      const uint32_t t = uint32_t(at);
-      if (t - last < kStrobeStep) continue;
-      const auto here = seen.insert(std::upper_bound(seen.begin(), seen.end(), t), t);
-      const size_t k = size_t(here - seen.begin());
-      bool fits = true;
-      for (size_t i = k > kMostFades ? k - kMostFades : 0; i <= k && i + kMostFades < seen.size(); ++i)
-        fits &= seen[i + kMostFades] - seen[i] >= 1000;
-      if (!fits) {
-        seen.erase(here);
-        continue;
-      }
-      lights_.push_back({t, kPicture, 40});
-      last = t;
+  // The made show's strobes keep to the limit by themselves: a step that breaks it with the file's changes goes.
+  void SlowMadeStrobes() {
+    const std::vector<Change> changes = Changes();
+    if (changes.empty()) return;
+    std::vector<uint32_t>& notes = show_.lights;
+    std::vector<bool> step(notes.size());  // a picture under the strobe's mood
+    uint32_t mood = 0;
+    for (size_t i = 0; i + 1 < notes.size(); i += 2) {
+      const uint32_t note = NoteOf(notes[i + 1]);
+      if (IsMood(note)) mood = note;
+      step[i] = note == kPicture && mood == kStrobeMood;
     }
+    std::vector<uint32_t> seen;
+    for (const Change& c : changes) seen.push_back(c.t);
+    for (size_t i = 0; i + 1 < notes.size(); i += 2) {
+      if (IsMood(NoteOf(notes[i + 1])) || (NoteOf(notes[i + 1]) == kPicture && !step[i])) seen.push_back(notes[i]);
+    }
+    std::sort(seen.begin(), seen.end());
+    seen.erase(std::unique(seen.begin(), seen.end()), seen.end());
+    std::vector<uint32_t> kept;
+    for (size_t i = 0; i + 1 < notes.size(); i += 2) {
+      if (!step[i] || AddChange(seen, notes[i])) kept.insert(kept.end(), {notes[i], notes[i + 1]});
+    }
+    notes = std::move(kept);
   }
 
   void WriteLights() {
@@ -951,7 +955,9 @@ class Staging {
     }
     std::sort(seen.begin(), seen.end());
     seen.erase(std::unique(seen.begin(), seen.end()), seen.end());
-    for (const auto& [t, stop] : strobes) StrobeSteps(t, stop, seen);
+    for (const auto& [from, to] : strobes) {
+      for (const uint32_t t : StrobeSteps(from, to, BeatMs(from), seen)) lights_.push_back({t, kPicture, kStepLength});
+    }
     for (const auto& [t, note] : Over<uint32_t>(colors, colors_, end_, kColorOff)) lights_.push_back({t, note, 100});
     lights_.insert(lights_.end(), spots_.begin(), spots_.end());
     lights_.insert(lights_.end(), fires_.begin(), fires_.end());
