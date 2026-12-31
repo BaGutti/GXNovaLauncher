@@ -25,13 +25,15 @@
 //     black until ...                         the stage black, the notes and the lyrics over it
 //     tint red|orange|... [5%..60%] until ... a colour over the stage (30% if not said)
 //     flash red|orange|... [0.1s..1s]         a colour at once, gone in that time (0.35s if not said)
+//     filter bw|bw_soft|bw_hard|bw_contrast|bw_dark|grey|violet|cyan|ice|sepia until ...
+//                                             the whole stage through a filter; needs the game's "song filters" on
 //
 // Black, tint and flash share one layer, the one the game itself takes away when a song is left, restarted or failed.
 // One shows at a time: black over a flash, a flash over a tint, and of two alike the one that started last (two blacks
 // that meet are one). When it ends, what is still on under it comes back, 67 ms later: the layer must go before it
 // takes another colour. Only the rest of a flash does not. A shot given for the moment a black (of 0.25 s or
-// more) ends is cut to 0.25 s before, unseen. Black and tint must have an "until"; no more than three of the three may
-// start within a second, for those whom flashing lights harm.
+// more) ends is cut to 0.25 s before, unseen. No more than three of the three may start within a second, for those whom
+// flashing lights harm. Black, tint and filter must have an "until".
 //
 // Up to 4000 orders (each fire is one) in a file of up to 1 MB; the log has the first fifty remarks.
 //

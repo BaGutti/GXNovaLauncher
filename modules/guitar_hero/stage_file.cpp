@@ -37,6 +37,14 @@ constexpr const char* kFadeId = "#82166564";
 constexpr uint32_t kFadeGap = 67;     // four frames: the layer needs to go before another
 constexpr uint32_t kCutUnderBlack = 250;  // a cut is seen up to 13 frames late: that much before a black opens
 constexpr uint32_t kFlashHold = 66;   // a flash at its full colour
+// GH Metallica's screen filters (the game's src/song_filters.cpp, which also takes them off when a song is left), those
+// that look alike in a bright venue and in a dark one.
+constexpr const char* kFilterScript = "imported_screen_filter";
+constexpr std::pair<const char*, const char*> kFilters[] = {
+    {"bw", "#98B32091"},     {"bw_hard", "#E3D194CD"}, {"bw_contrast", "#93454D95"}, {"bw_dark", "#4F474172"},
+    {"bw_soft", "#DC2B84D6"}, {"grey", "#ECE2EE92"},    {"violet", "#A35589A9"},      {"cyan", "#9048CC2B"},
+    {"ice", "#2BF027B8"},    {"sepia", "#512C7CBC"}};
+constexpr uint32_t kShortestFilter = 500;
 constexpr uint32_t kShortestFade = 100, kMostFades = 3;  // that start within a second
 
 using Names = std::map<std::string, uint32_t, std::less<>>;
@@ -339,6 +347,14 @@ class Staging {
       } else {
         moods_.push_back({t, until, Find(kMoods, w[2], "light")});
       }
+    } else if (what == "filter") {
+      most(3);
+      const auto it =
+          std::find_if(std::begin(kFilters), std::end(kFilters), [&](const auto& f) { return w[2] == f.first; });
+      if (it == std::end(kFilters)) throw Bad("no filter is called \"" + w[2] + "\"");
+      if (!until) throw Bad("a filter must have an \"until\"");
+      if (*until - t < kShortestFilter) throw Bad("a filter of less than 0.5s would be a flash");
+      filters_.push_back({t, until, it->second});
     } else if (what == "color") {
       most(3);
       colors_.push_back({t, until, w[2] == "off" ? kColorOff : ColorAt(w[2], kWhite)});
@@ -483,7 +499,7 @@ class Staging {
     for (size_t k = 0; k + kMostFades < near.size(); ++k) {
       const uint32_t first = near[k], last = near[k + kMostFades];
       if (last - first < 1000 && t >= first && t <= last)
-        throw Bad("more than three of black, tint and flash start within a second: not good for eyes that flashing harms");
+        throw Bad("more than three of black, tint and flash start within a second: flashing harms some eyes");
     }
     fades_.push_back(f);
   }
@@ -568,6 +584,27 @@ class Staging {
     show_.events.insert(show_.events.end(), out.begin(), out.end());
   }
 
+  // Of two filters on at once, the one that started last; then the other again.
+  void WriteFilters() {
+    std::set<uint32_t> times;
+    for (const auto& f : filters_) times.insert({f.t, *f.until});
+    std::string now = "default";
+    for (const uint32_t t : times) {
+      const Stay<std::string>* on = nullptr;
+      for (const auto& f : filters_) {
+        if (f.t <= t && *f.until > t && (!on || f.t >= on->t)) on = &f;
+      }
+      const std::string name = on ? on->value : "default";
+      if (name == now) continue;
+      now = name;
+      ShowEvent e;
+      e.t = t;
+      e.script = kFilterScript;
+      e.params = {{"look", "ghm"}, {"filter", name}};
+      show_.events.push_back(std::move(e));
+    }
+  }
+
   // The members get different ones of those that fit.
   Loop LoopOf(size_t who, const std::string& word) const {
     if (word == "wait" && who < 2) return WaitingLoop(who == 1);
@@ -619,6 +656,7 @@ class Staging {
     WriteCrowd();
     WriteLoops();
     WriteFades();
+    WriteFilters();
     std::stable_sort(show_.events.begin(), show_.events.end(),
                      [](const ShowEvent& a, const ShowEvent& b) { return a.t < b.t; });
   }
@@ -810,6 +848,7 @@ class Staging {
   std::vector<Light> lights_, spots_, fires_, crowd_;
   std::vector<ShowEvent> zooms_;
   std::vector<Fade> fades_;
+  Stays<std::string> filters_;
 };
 
 }  // namespace
