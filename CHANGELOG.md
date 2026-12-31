@@ -5,6 +5,9 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 
 ## Unreleased
 
+- Guitar Hero, GHWT: Definitive Edition's songs: a camera shot that stays on for more than ten seconds is cut into pieces
+  of about four, on the beat, with close-ups of the members the song shows. The big moments, the shot a song starts with
+  and its last one stay as their author made them. A song already converted gets it when it is converted again.
 - Guitar Hero, GHWT: Definitive Edition's songs: a song whose band has one of the game's loops that comes without cameras
   (Can You Feel My Heart, My Favourite Game) never got past the loading screen. The member gets another loop. Such a
   song gets it when it is converted again.
