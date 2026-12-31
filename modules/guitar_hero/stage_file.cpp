@@ -34,7 +34,9 @@ constexpr const char* kZoomScript = "CameraCutsEffect_FOVPulse";
 // with one of our own it stayed on after a retry, and over the next song.
 constexpr const char* kFadeScript = "fadetoblack";
 constexpr const char* kFadeId = "#82166564";
-constexpr uint32_t kFadeGap = 67;     // four frames: the layer needs to go before another
+// The game takes a layer away a frame after its "off"; a color that comes before that gets the old one's. Two frames of a
+// slow PC (15 a second).
+constexpr uint32_t kFadeGap = 133;
 constexpr uint32_t kBlackFade = 250;  // the time a black takes to come when none is said
 constexpr uint32_t kCutUnderBlack = 250;  // a cut is seen up to 13 frames late: that much before a black opens
 constexpr uint32_t kFlashHold = 66;   // a flash at its full colour
@@ -600,6 +602,7 @@ class Staging {
       else
         shown.push_back({*it, *std::next(it), top});
     }
+    uint32_t free = 0;  // when the layer can take a color again
     for (size_t i = 0; i < shown.size(); ++i) {
       const Fade& f = *shown[i].f;
       if (f.t != shown[i].t && f.layer == Layer::kFlash) continue;  // what is left of a flash is no flash
@@ -608,15 +611,17 @@ class Staging {
         return k > 0 && k < shown.size() && shown[k - 1].end == shown[k].t &&
                (shown[k].f->t != shown[k].t || shown[k - 1].f->layer > shown[k].f->layer);
       };
-      uint32_t on = shown[i].t + (waits(i) ? kFadeGap : 0);
-      if (i > 0 && shown[i - 1].lit && shown[i - 1].end < shown[i].t) on = std::max(on, shown[i - 1].end + kFadeGap);
+      const uint32_t on = std::max(shown[i].t + (waits(i) ? kFadeGap : 0), free);
       const Shown* next = i + 1 < shown.size() && shown[i + 1].t == shown[i].end ? &shown[i + 1] : nullptr;
-      // Another takes the layer from this one, which goes just before.
-      const bool taken = next && !waits(i + 1);
+      // Another takes the layer from this one, which goes just before; also for one that starts too soon after its end,
+      // but a black has its whole time.
+      const bool close = i + 1 < shown.size() && !next && shown[i + 1].t - shown[i].end < kFadeGap;
+      if (close && f.layer != Layer::kBlack) next = &shown[i + 1];
+      const bool taken = next && (close || !waits(i + 1));
       const uint32_t gone = taken ? next->t - std::min(kFadeGap, next->t) : shown[i].end;
       const uint32_t hold = f.layer == Layer::kFlash ? on + kFlashHold : f.hold;
-      if (gone <= on || hold <= on) continue;
       changes.push_back({on, f.line});
+      if (gone <= on || hold <= on) continue;
       // Of a tint or a flash that would show only for an instant between others, nothing; it counts all the same.
       if (f.layer != Layer::kBlack && gone - on < kShortestFade) continue;
       // The layer has one colour: over a tint, or a flash that is not gone yet, a black comes at once.
@@ -627,6 +632,7 @@ class Staging {
       const bool over = i > 0 && still(shown[i - 1]);
       const float in = f.layer == Layer::kBlack && f.full > on && !over ? float(f.full - on) / 1000 : 0;
       shown[i].lit = true;
+      free = gone + kFadeGap;
       out.push_back(FadeOn(on, f, in));
       if (hold < gone || (hold == gone && !taken)) out.push_back(FadeOff(hold, f.out));
       if (f.end > gone || taken) out.push_back(FadeOff(gone, 0));
