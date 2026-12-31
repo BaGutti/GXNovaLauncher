@@ -5382,6 +5382,29 @@ std::vector<Cam> WithoutLongShots(std::vector<Cam> cuts, const std::vector<Cam>&
   return cuts;
 }
 
+// The cuts to a clip's camera (the .perf's moment notes) of a song that plays no clip. The game takes every such camera
+// for valid when a song starts, so it stayed where the venue has it: on an empty floor, for up to eight seconds, 21 times
+// in The Unforgiven III (Metallica's World Tour DLC). Without them the song's own shots of those times are seen.
+void DropMomentsWithoutClips(std::vector<Entry>& song) {
+  for (const Entry& e : song) {
+    if (e.kind != kQb) continue;
+    for (size_t i = 0; i + 4 <= e.data.size(); i += 4)
+      if (W(e.data, i) == K("band_playclip")) return;
+  }
+  for (Entry& e : song) {
+    if (e.kind != kPerf) continue;
+    const PerfCams cams = ReadPerfCams(e.data);
+    const auto moments = cams.where.find(K("momentcameras"));
+    if (moments == cams.where.end() || !moments->second.second) continue;
+    const auto [at, count] = moments->second;
+    Bytes out(e.data.begin(), e.data.begin() + at + 4);
+    A32(out, 0);
+    A32(out, kCamNote);
+    out.insert(out.end(), e.data.begin() + at + 12 + 7 * size_t(count), e.data.end());
+    e.data = std::move(out);
+  }
+}
+
 // The same in the song's .perf.
 void SplitLongShots(std::vector<Entry>& song, const std::vector<uint8_t>& fretbars, bool singer_hidden) {
   std::vector<uint32_t> beats;
@@ -5669,6 +5692,7 @@ WtSongPak WtSongConverter::Convert(std::span<const uint8_t> pak, const WtSong& s
     result.other_loops = lists.replaced;
     if (lists.kept + lists.replaced) PerfWithLists(made, name, lists);
     if (lists.singer_hidden) SingerShotsToGuitarist(made);
+    DropMomentsWithoutClips(made);
     SplitLongShots(made, result.sections["fretbar"].data, lists.singer_hidden);
     result.singer_hidden = lists.singer_hidden;
     merged.pak = ghqb::WritePak(made);

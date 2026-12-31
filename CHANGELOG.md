@@ -8,6 +8,9 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 - Guitar Hero, GHWT: Definitive Edition's songs: a singer the song keeps under the stage (Green Day: Rock Band's songs)
   left a second mic stand in sight, and two hands on arms stretched through the floor. A bassist or a drummer the song
   hides the same way (Good Riddance) is hidden too. A song already converted gets it when it is converted again.
+- Guitar Hero, songs of the other games: a song that asks for the cameras of a band clip and plays none (The Unforgiven
+  III and the rest of Metallica's World Tour DLC, Through the Fire and Flames) showed an empty floor each time. Its own
+  shots are seen there. A song already converted gets it when it is converted again.
 - Guitar Hero, GHWT: Definitive Edition's songs: a camera shot that stays on for more than ten seconds is cut into pieces
   of about four, on the beat, with close-ups of the members the song shows. The big moments, the shot a song starts with
   and its last one stay as their author made them. A song already converted gets it when it is converted again.
