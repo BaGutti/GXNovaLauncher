@@ -602,24 +602,28 @@ class Staging {
       else
         shown.push_back({*it, *std::next(it), top});
     }
+    // What is left of a flash is no flash.
+    std::erase_if(shown, [](const Shown& s) { return s.f->layer == Layer::kFlash && s.f->t != s.t; });
     uint32_t free = 0;  // when the layer can take a color again
     for (size_t i = 0; i < shown.size(); ++i) {
       const Fade& f = *shown[i].f;
-      if (f.t != shown[i].t && f.layer == Layer::kFlash) continue;  // what is left of a flash is no flash
       // One that was over it, or that ends as this one starts, has its whole time: this one waits until it is gone.
       const auto waits = [&](size_t k) {
         return k > 0 && k < shown.size() && shown[k - 1].end == shown[k].t &&
                (shown[k].f->t != shown[k].t || shown[k - 1].f->layer > shown[k].f->layer);
       };
       const uint32_t on = std::max(shown[i].t + (waits(i) ? kFadeGap : 0), free);
-      const Shown* next = i + 1 < shown.size() && shown[i + 1].t == shown[i].end ? &shown[i + 1] : nullptr;
+      const uint32_t hold = f.layer == Layer::kFlash ? on + kFlashHold : f.hold;
+      // A flash that had to wait has its length all the same.
+      const uint32_t end = f.layer == Layer::kFlash && f.end == shown[i].end
+                               ? std::max(f.end, hold + uint32_t(std::lround(f.out * 1000)))
+                               : shown[i].end;
+      const Shown* next = i + 1 < shown.size() ? &shown[i + 1] : nullptr;
       // Another takes the layer from this one, which goes just before; also for one that starts too soon after its end,
       // but a black has its whole time.
-      const bool close = i + 1 < shown.size() && !next && shown[i + 1].t - shown[i].end < kFadeGap;
-      if (close && f.layer != Layer::kBlack) next = &shown[i + 1];
-      const bool taken = next && (close || !waits(i + 1));
-      const uint32_t gone = taken ? next->t - std::min(kFadeGap, next->t) : shown[i].end;
-      const uint32_t hold = f.layer == Layer::kFlash ? on + kFlashHold : f.hold;
+      const bool taken = next && (next->t == shown[i].end ? !waits(i + 1)
+                                                          : f.layer != Layer::kBlack && next->t < end + kFadeGap);
+      const uint32_t gone = taken ? next->t - std::min(kFadeGap, next->t) : end;
       changes.push_back({on, f.line});
       if (gone <= on || hold <= on) continue;
       // Of a tint or a flash that would show only for an instant between others, nothing; it counts all the same.
