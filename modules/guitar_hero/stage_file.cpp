@@ -474,8 +474,13 @@ class Staging {
         const uint32_t stop = i + 1 < cuts.size() ? cuts[i + 1].first : end_;
         if (stop <= cuts[i].first) continue;
         const uint32_t length = stop - cuts[i].first;
-        for (uint32_t t = cuts[i].first; t < stop; t += kLongestCut)
-          show_.cuts.push_back({t, std::min(stop - t, kLongestCut), cuts[i].second});
+        // In equal parts: none is a flash.
+        const uint32_t parts = (length + kLongestCut - 1) / kLongestCut;
+        for (uint32_t p = 0; p < parts; ++p) {
+          const uint32_t from = uint32_t(uint64_t(length) * p / parts);
+          const uint32_t to = uint32_t(uint64_t(length) * (p + 1) / parts);
+          show_.cuts.push_back({cuts[i].first + from, to - from, cuts[i].second});
+        }
         if (length <= 10000) continue;
         if ((line_ = line(cuts[i].first))) {
           Say("this shot stays on for over ten seconds");
