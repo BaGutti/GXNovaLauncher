@@ -65,6 +65,9 @@ struct ShowEvent {
     std::string key, name;  // `name` when it is one
     float number = 0;
     bool text = false;  // `name` is a text, not a name: what a script puts after another's (fa_type)
+    bool whole = false;  // `number` is an integer
+    std::vector<uint32_t> integers = {};  // an array of them, when it has any
+    // `key` empty: `name` is a flag (fadetoblack's "on"). A `name` of "#" and eight digits is a key as it is.
   };
   uint32_t t = 0;
   std::string script;

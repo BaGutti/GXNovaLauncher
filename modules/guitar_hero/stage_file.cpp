@@ -30,6 +30,14 @@ constexpr size_t kMostOrders = 4000, kMostRemarks = 50;
 constexpr uint32_t kLongestCut = 60000;  // a cut's length has 16 bits
 constexpr const char* kLoopScript = "band_playloop";
 constexpr const char* kZoomScript = "CameraCutsEffect_FOVPulse";
+// The layer of black, tint and flash. Only with this name does the game take it away with the song (kill_gem_scroller):
+// with one of our own it stayed on after a retry, and over the next song.
+constexpr const char* kFadeScript = "fadetoblack";
+constexpr const char* kFadeId = "#82166564";
+constexpr uint32_t kFadeGap = 67;     // four frames: the layer needs to go before another
+constexpr uint32_t kCutUnderBlack = 250;  // a cut is seen up to 13 frames late: that much before a black opens
+constexpr uint32_t kFlashHold = 66;   // a flash at its full colour
+constexpr uint32_t kShortestFade = 100, kMostFades = 3;  // that start within a second
 
 using Names = std::map<std::string, uint32_t, std::less<>>;
 const Names kMoods = {{"silhouette", 71}, {"resolution", 73}, {"falling", 74}, {"climax", 75}, {"tension", 76},
@@ -38,6 +46,8 @@ const Names kMoods = {{"silhouette", 71}, {"resolution", 73}, {"falling", 74}, {
 // From the note of "white" up; the spots' colours go the same way from theirs.
 constexpr const char* kColors[] = {"white", "magenta", "purple", "blue", "green", "yellow", "orange", "red"};
 constexpr uint32_t kWhite = 62, kWhiteSpot = 98;
+constexpr uint32_t kLayerColors[][3] = {{255, 255, 255}, {200, 0, 110}, {110, 20, 200}, {20, 60, 220},
+                                        {10, 170, 40},   {240, 200, 20}, {255, 120, 20}, {210, 0, 12}};
 const Names kSpots = {{"singer", 97}, {"guitarist", 95}, {"bassist", 93}, {"drummer", 91}};  // on; off is one below
 const Names kFires = [] {
   Names n{{"generic", 37}, {"special", 19}};
@@ -304,6 +314,10 @@ class Staging {
       if (*until <= t) throw Bad("\"until\" is not after the start");
       w.resize(w.size() - 2);
     }
+    if (w.size() > 1 && (w[1] == "black" || w[1] == "tint" || w[1] == "flash")) {
+      AddFade(w, t, until);
+      return;
+    }
     if (w.size() < 3) throw Bad(w.size() < 2 ? "a time with nothing to do" : "\"" + w[1] + "\" of what?");
     const std::string& what = w[1];
     const auto most = [&](size_t n) {
@@ -411,6 +425,149 @@ class Staging {
     zooms_.push_back(std::move(e));
   }
 
+  enum class Layer { kTint, kFlash, kBlack };  // the later one over the earlier
+  struct Fade {
+    uint32_t t = 0, hold = 0, end = 0;  // on, begins to go, and gone
+    Layer layer = Layer::kTint;
+    float alpha = 1, out = 0;  // the seconds it takes to go
+    uint32_t color = 0;        // of kLayerColors
+  };
+
+  void AddFade(const std::vector<std::string>& w, uint32_t t, std::optional<uint32_t> until) {
+    Fade f;
+    f.t = t;
+    size_t i = 2;
+    if (w[1] == "black") {
+      f.layer = Layer::kBlack;
+    } else {
+      if (w.size() < 3) throw Bad("the color of this " + w[1] + " is not said");
+      f.color = ColorAt(w[i++], 0);
+    }
+    if (w[1] == "flash") {
+      if (until) throw Bad("a flash takes a length (0.1s to 1s), no \"until\"");
+      f.layer = Layer::kFlash;
+      f.alpha = 0.9f;
+      f.out = 0.35f;
+      if (i < w.size()) {
+        const auto v = w[i].back() == 's' ? Number(std::string_view(w[i]).substr(0, w[i].size() - 1)) : std::nullopt;
+        if (!v || *v < 0.1 || *v > 1) throw Bad("\"" + w[i] + "\" is not a flash's length (0.1s to 1s)");
+        f.out = float(*v);
+        ++i;
+      }
+      f.hold = t + kFlashHold;
+      f.end = f.hold + uint32_t(std::lround(f.out * 1000));
+      if (f.end >= end_) throw Bad("this flash ends after the song's end");
+    } else {
+      if (!until) throw Bad("a " + w[1] + " must have an \"until\"");
+      if (*until - t < kShortestFade) throw Bad("a " + w[1] + " of less than 0.1s would be a flash");
+      if (f.layer == Layer::kBlack) {
+        f.hold = f.end = *until;
+      } else {
+        f.hold = *until;
+        f.end = *until + 100;
+        f.alpha = 0.3f;
+        f.out = 0.1f;
+        if (i < w.size()) {
+          const auto v = w[i].back() == '%' ? Number(std::string_view(w[i]).substr(0, w[i].size() - 1)) : std::nullopt;
+          if (!v || *v < 5 || *v > 60) throw Bad("\"" + w[i] + "\" is not a tint's strength (5% to 60%)");
+          f.alpha = float(*v / 100);
+          ++i;
+        }
+      }
+    }
+    if (i < w.size()) throw Bad("\"" + w[i] + "\" is not understood here");
+    // Any second with this one in it.
+    std::vector<uint32_t> near{t};
+    for (const Fade& o : fades_) near.push_back(o.t);
+    std::sort(near.begin(), near.end());
+    for (size_t k = 0; k + kMostFades < near.size(); ++k) {
+      const uint32_t first = near[k], last = near[k + kMostFades];
+      if (last - first < 1000 && t >= first && t <= last)
+        throw Bad("more than three of black, tint and flash start within a second: not good for eyes that flashing harms");
+    }
+    fades_.push_back(f);
+  }
+
+  ShowEvent FadeOn(uint32_t t, const Fade& f) const {
+    ShowEvent e;
+    e.t = t;
+    e.script = kFadeScript;
+    e.params = {{"", "on"}, {"id", kFadeId}, {"time", ""}, {"alpha", "", f.alpha}, {"z_priority", "", -5, false, true}};
+    if (f.layer != Layer::kBlack) {
+      const uint32_t(&c)[3] = kLayerColors[f.color];
+      e.params.push_back({"texture", "white"});
+      e.params.push_back({"rgba", "", 0, false, false, {c[0], c[1], c[2], 255}});
+    }
+    return e;
+  }
+  static ShowEvent FadeOff(uint32_t t, float seconds) {
+    ShowEvent e;
+    e.t = t;
+    e.script = kFadeScript;
+    e.params = {{"", "off"}, {"id", kFadeId}, {"time", "", seconds}};
+    return e;
+  }
+
+  // One layer for all: what shows at each moment, and the orders that change it.
+  void WriteFades() {
+    if (fades_.empty()) return;
+    // Two of the same look that meet are one: the stage must not show between them.
+    std::stable_sort(fades_.begin(), fades_.end(), [](const Fade& a, const Fade& b) { return a.t < b.t; });
+    for (size_t i = 0; i < fades_.size(); ++i) {
+      Fade& f = fades_[i];
+      for (size_t k = i + 1; k < fades_.size() && f.layer != Layer::kFlash;) {
+        const Fade& o = fades_[k];
+        if (o.layer != f.layer || o.color != f.color || o.alpha != f.alpha || o.t > f.end) {
+          ++k;
+          continue;
+        }
+        if (o.end > f.end) f.hold = o.hold, f.end = o.end;
+        fades_.erase(fades_.begin() + std::ptrdiff_t(k));
+        k = i + 1;
+      }
+    }
+    std::set<uint32_t> times;
+    for (const Fade& f : fades_) times.insert({f.t, f.end});
+    struct Shown {
+      uint32_t t, end;
+      const Fade* f;
+    };
+    std::vector<Shown> shown;
+    for (auto it = times.begin(); std::next(it) != times.end(); ++it) {
+      const Fade* top = nullptr;
+      for (const Fade& f : fades_) {
+        if (f.t > *it || f.end <= *it) continue;
+        if (!top || f.layer > top->layer || (f.layer == top->layer && f.t >= top->t)) top = &f;
+      }
+      if (!top) continue;
+      if (!shown.empty() && shown.back().f == top && shown.back().end == *it)
+        shown.back().end = *std::next(it);
+      else
+        shown.push_back({*it, *std::next(it), top});
+    }
+    std::vector<ShowEvent> out;
+    for (size_t i = 0; i < shown.size(); ++i) {
+      const Fade& f = *shown[i].f;
+      if (f.t != shown[i].t && f.layer == Layer::kFlash) continue;  // what is left of a flash is no flash
+      // One that was over it, or that ends as this one starts, has its whole time: this one waits until it is gone.
+      const auto waits = [&](size_t k) {
+        return k > 0 && k < shown.size() && shown[k - 1].end == shown[k].t &&
+               (shown[k].f->t != shown[k].t || shown[k - 1].f->layer > shown[k].f->layer);
+      };
+      const uint32_t on = shown[i].t + (waits(i) ? kFadeGap : 0);
+      const Shown* next = i + 1 < shown.size() && shown[i + 1].t == shown[i].end ? &shown[i + 1] : nullptr;
+      // Another takes the layer from this one, which goes just before.
+      const bool taken = next && !waits(i + 1);
+      const uint32_t gone = taken ? next->t - std::min(kFadeGap, next->t) : shown[i].end;
+      const uint32_t hold = f.layer == Layer::kFlash ? on + kFlashHold : f.hold;
+      if (gone <= on || hold <= on) continue;
+      out.push_back(FadeOn(on, f));
+      if (hold < gone || (hold == gone && !taken)) out.push_back(FadeOff(hold, f.out));
+      if (f.end > gone || taken) out.push_back(FadeOff(gone, 0));
+    }
+    show_.events.insert(show_.events.end(), out.begin(), out.end());
+  }
+
   // The members get different ones of those that fit.
   Loop LoopOf(size_t who, const std::string& word) const {
     if (word == "wait" && who < 2) return WaitingLoop(who == 1);
@@ -441,11 +598,27 @@ class Staging {
     std::stable_sort(orders.begin(), orders.end(), [](const auto& a, const auto& b) { return a.t < b.t; });
   }
 
+  // The shot given for a black's end is cut to while it is still black: at the end itself the shot before was seen.
+  void CutUnderBlacks() {
+    for (Stay<uint32_t>& s : shots_) {
+      for (const Fade& f : fades_) {
+        if (f.layer != Layer::kBlack || f.end != s.t || f.end - f.t < kCutUnderBlack) continue;
+        for (auto& [t, line] : shot_lines_) {
+          if (t == s.t) t -= kCutUnderBlack;
+        }
+        s.t -= kCutUnderBlack;
+        break;
+      }
+    }
+  }
+
   void Write() {
+    CutUnderBlacks();
     WriteCameras();
     WriteLights();
     WriteCrowd();
     WriteLoops();
+    WriteFades();
     std::stable_sort(show_.events.begin(), show_.events.end(),
                      [](const ShowEvent& a, const ShowEvent& b) { return a.t < b.t; });
   }
@@ -636,6 +809,7 @@ class Staging {
   std::array<Stays<Loop>, 3> loops_;
   std::vector<Light> lights_, spots_, fires_, crowd_;
   std::vector<ShowEvent> zooms_;
+  std::vector<Fade> fades_;
 };
 
 }  // namespace
