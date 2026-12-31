@@ -34,6 +34,7 @@
 // takes another colour. Only the rest of a flash does not. A shot given for the moment a black (of 0.25 s or
 // more) ends is cut to 0.25 s before, unseen. No more than three of the three may start within a second, for those whom
 // flashing lights harm. Black, tint and filter must have an "until".
+// These three need a game that takes "fadetoblack" as a song's event; an older one plays the rest of the show without them.
 //
 // Up to 4000 orders (each fire is one) in a file of up to 1 MB; the log has the first fifty remarks.
 //
