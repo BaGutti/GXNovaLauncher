@@ -4767,6 +4767,7 @@ struct BandLists {
   std::array<size_t, 2> bytes{};
   int kept = 0, replaced = 0, added = 0;
   bool singer_hidden = false;  // from the start to the end of the song (UnderStageLoops)
+  std::unordered_set<uint32_t> hiding;  // the song's own loops that keep a member under the stage (UnderStageLoops)
 };
 // A man's and a woman's loops hold 5.5 MB at most in the game's own songs.
 constexpr size_t kLoopBytes = 5'500'000;
@@ -4876,9 +4877,9 @@ std::vector<ValuePtr> LoopsInBetween(const std::vector<ValuePtr>& events, BandLi
 
   std::vector<ValuePtr> out;
   for (size_t who = 0; who < 3; ++who) {
-    if (who == 2 && lists.singer_hidden) continue;  // the song keeps the singer out of sight
     for (size_t i = 0; i < held[who].size(); ++i) {
       const Held& own = held[who][i];
+      if (lists.hiding.count(own.loop[0])) continue;  // the song keeps the member out of sight
       const uint32_t until = i + 1 < held[who].size() ? held[who][i + 1].from : end;
       std::vector<uint32_t> at;
       for (uint32_t from = own.from; until > from && seen(from, until) > kLongest;) {
@@ -4955,6 +4956,40 @@ std::unordered_set<uint32_t> UnderStageLoops(const std::vector<Entry>& song) {
   return out;
 }
 
+// One of them with the member's mic stand under the stage too. Such an animation moves the body only, and the stand stays
+// where it rests, in sight. The microphone and the hands' targets hang from it: the hands were held up to them, on arms
+// stretched through the floor. One that takes the stand down itself is left as it is.
+Bytes StandUnderStage(Span loop) {
+  constexpr int kStand = 122;
+  constexpr double kDown = 3.0;  // metres: the microphone is 1.46 over the floor
+  // The stand's bones at rest, as the clips made for Warriors of Rock's skeleton have them.
+  static const venue_wt::MicRotations kRest{{122, {0, 0, 0}}, {123, {0, 0, 0}}, {124, {0, 0, -8487}}, {125, {0, 0, 23167}}};
+  const std::optional<Bytes> with_stand = venue_wt::MicTracks(loop, kRest);
+  Bytes out = with_stand ? *with_stand : Bytes(loop.begin(), loop.end());
+  const SkaKeys keys = ReadSkaKeys(out);
+  const auto stand = keys.trans.find(kStand);
+  if (stand == keys.trans.end() ||
+      std::all_of(stand->second.begin(), stand->second.end(), [](const TransKey& k) { return k.v[0] <= -kDown; }))
+    return out;
+  return venue_wt::ShiftMicChain(out, {{kStand, {-kDown, 0, 0}}});
+}
+
+// One of them for the drummer, whose sticks hang from the hands and whose hands' targets stand by themselves (DrumToWor):
+// the sticks in the hands, and the targets under the stage.
+Bytes DrummerUnderStage(Span loop) {
+  constexpr float kDown = 3.0f;
+  const SkaKeys keys = ReadSkaKeys(loop);
+  std::map<int, Bytes> trans;
+  for (const auto& s : kSticks) {
+    for (const int bone : s) {
+      if (!keys.trans.count(bone)) continue;  // at rest
+      Bytes& track = trans[bone] = Bytes(16);
+      PutTransKey(track, 0, 0, {bone == s[1] ? -kDown : 0, 0, 0});
+    }
+  }
+  return venue_wt::WithTracks(loop, {}, trans);
+}
+
 // The song's own events as Warriors of Rock's songs have theirs (ScripteventsWithClips leaves some out, as Activision's
 // conversions do): the loops, the returns to them, and each clip's own speed. `song`: the merged pak's entries, its
 // scriptevents and its scripts changed. Empty lists: it plays no loop of its own.
@@ -5001,6 +5036,8 @@ BandLists LiveEvents(std::vector<Entry>& song, const std::string& name, const Qb
   std::array<bool, 3> from_start{};
   const std::unordered_set<uint32_t> under_stage = UnderStageLoops(song);
   bool hidden_at_start = false, singer_shown = false;
+  std::unordered_set<uint32_t> drummers;  // the hiding loops the drummer has: each gets one for the drummer beside it
+  constexpr const char* kDrummers = "_drummer";
   std::map<uint32_t, std::set<std::array<uint32_t, 3>>> clip_uses;  // a clip's frames and speeds
   const auto member_of = [&](const ValuePtr& ev) {
     return size_t(std::find(std::begin(kWho), std::end(kWho), word(ev, "name")) - std::begin(kWho));
@@ -5054,19 +5091,26 @@ BandLists LiveEvents(std::vector<Entry>& song, const std::string& name, const Qb
     const uint32_t scr = scr_of(ev), time = time_of(ev);
     if (scr == kLoop) {
       const size_t who = member_of(ev);
-      if (who >= 3) continue;  // the drummer plays his notes
+      const bool drummer = word(ev, "name") == K("drummer");
       std::array<uint32_t, 2> loop{word(ev, "male"), word(ev, "female")};
-      if (who == 2 && under_stage.count(loop[0]) && under_stage.count(loop[1])) {
-        // The song brings it itself, so it is in no list of the .perf's; the lists keep one of the game's for the singer.
-        for (size_t sex = 0; sex < 2; ++sex)
+      if ((who < 3 || drummer) && under_stage.count(loop[0]) && under_stage.count(loop[1])) {
+        // The song brings it itself, so it is in no list of the .perf's; the lists keep one of the game's for the member.
+        for (size_t sex = 0; who < 3 && sex < 2; ++sex)
           if (lists.loops[who][sex].empty()) ListLoop(lists, who, sex, K(kStockLoops[who][sex]), archive);
         ++lists.kept;
-        if (time == 0) from_start[who] = hidden_at_start = true;
+        lists.hiding.insert(loop.begin(), loop.end());
+        if (time == 0 && who < 3) from_start[who] = true;
+        if (time == 0 && who == 2) hidden_at_start = true;
+        if (drummer) {
+          drummers.insert(loop.begin(), loop.end());
+          for (uint32_t& l : loop) l = KeyWith(l, kDrummers);
+        }
         out.push_back(EventV(time, kLoop,
-                             StructV({C(0x0D, K("name"), WordV(kWho[who])), C(0x0D, K("male"), WordV(loop[0])),
+                             StructV({C(0x0D, K("name"), WordV(word(ev, "name"))), C(0x0D, K("male"), WordV(loop[0])),
                                       C(0x0D, K("female"), WordV(loop[1])), C(0x01, K("start_frame"), WordV(0))})));
         continue;
       }
+      if (who >= 3) continue;  // the drummer plays his notes
       if (who == 2) singer_shown = true;
       bool own = true;
       for (size_t sex = 0; sex < 2; ++sex) {
@@ -5172,6 +5216,18 @@ BandLists LiveEvents(std::vector<Entry>& song, const std::string& name, const Qb
     it.value = std::move(clip);
   }
   if (changed) scripts->data = MakeQb(sk, own);
+  std::vector<Entry> for_drummer;
+  for (Entry& e : song) {
+    if (e.kind != kSka || !lists.hiding.count(e.name)) continue;
+    if (drummers.count(e.name)) {
+      Entry own_loop = e;
+      own_loop.full = own_loop.name = KeyWith(e.name, kDrummers);
+      own_loop.data = DrummerUnderStage(e.data);
+      for_drummer.push_back(std::move(own_loop));
+    }
+    e.data = StandUnderStage(e.data);
+  }
+  song.insert(song.end(), std::make_move_iterator(for_drummer.begin()), std::make_move_iterator(for_drummer.end()));
   return lists;
 }
 
