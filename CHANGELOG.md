@@ -109,6 +109,9 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   offers to convert the songs again.
 - World Tour: Definitive Edition's songs: those that keep their notes and scripts under a folder of their own (the GHM
   ones of the Alternate Animations Pack), or beside another file of the same name (All Star), are converted.
+- Guitar Hero: importing Guitar Hero III's characters also imports the font its songs' titles are written with, into
+  `imported-gh3-titles`, for the songs of it that World Tour: Definitive Edition brings. Import its characters again to
+  get it.
 - Settings > Graphics: a Ray tracing row under Ambient occlusion, for a game that sets `game::kAmbientOcclusionRays`
   (NativeXRenderer's `native_x_renderer_ao_rays`, D-next-16): off by default, 4 rays a pixel when on.
 - World Tour: Definitive Edition's songs: hundreds that were left out are converted (Guitar Hero Van Halen's, World

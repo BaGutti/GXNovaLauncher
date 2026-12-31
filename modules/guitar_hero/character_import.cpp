@@ -4025,6 +4025,8 @@ ImportResult ImportCharacters(SourceGame game, const SourceFiles& files, const s
     } else {
       std::filesystem::remove_all(work, ec);
     }
+    // GH III's songs come from elsewhere (WT:DE's): their titles' font with its characters.
+    if (game == SourceGame::kGh3 && write_pack) WriteTitlePack(game, files, parent, true, result);
     if (songs) {
       // The old songs out of the way first, then the new ones in their place.
       if (std::filesystem::exists(songs_dir)) {

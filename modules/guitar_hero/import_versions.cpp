@@ -88,6 +88,8 @@ constexpr Bump kBumps[] = {
     {SourceGame::kGhvh, ImportKind::kSongs, 4, ImportNews::kTitleLooks},
     {SourceGame::kGh5, ImportKind::kSongs, 3, ImportNews::kTitleLooks},
     {SourceGame::kBh, ImportKind::kSongs, 3, ImportNews::kTitleLooks},
+    // GH III's, for its songs of World Tour: Definitive Edition.
+    {SourceGame::kGh3, ImportKind::kCharacters, 4, ImportNews::kTitleLooks},
 };
 
 }  // namespace
