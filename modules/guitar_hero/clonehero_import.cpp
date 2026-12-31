@@ -47,6 +47,7 @@
 #include "rockband_import.h"
 #include "sng_file.h"
 #include "song_import.h"
+#include "stage_file.h"
 #include "vocal_chart.h"
 #include "wtde_disc_songs.h"
 #include "wtde_song.h"
@@ -595,6 +596,7 @@ struct Converted {
   bool own_face = false;                                  // the singer's face is Rock Band's own
   size_t notes_cut = 0;                                   // notes past kMaxTrackNotes left out (CapNotes)
   std::map<std::string, CustomSection> whole;             // the sections CapNotes cut, as they were
+  std::vector<std::string> staging_notes;                 // what of the song's staging could not be done
 };
 
 // E "section <name>" (or "[section <name>]"), its name, or nothing.
@@ -1302,9 +1304,11 @@ Source MidiSource(const Bytes& file, const Ini& ini) {
 // convert.
 // `heard`: the drummer's hits heard in the audio (drum_hits.h), for a chart without drums. `faces`: Rock Band's own
 // animation of the singer's face (rb_face.h), The Beatles' of each of them. `rock_band`: the song says who sings.
+// `staging`: the player's own orders for the show (stage_file.h).
 Converted Convert(const Source& source, const Ini& ini, const std::string& id, int64_t length_ms,
                   const std::vector<std::pair<double, DrumPiece>>* heard = nullptr,
-                  const std::vector<RockBandFace>& faces = {}, bool rock_band = false) {
+                  const std::vector<RockBandFace>& faces = {}, bool rock_band = false,
+                  const std::optional<std::string>& staging = std::nullopt) {
   const int res = source.resolution;
   // Where tick 0 is in the audio: song.ini's delay (ms), else the chart's Offset (seconds), both added to the notes'
   // times (measured on a song with an Offset of 0.31: its notes meet the audio's attacks 0.30 s later).
@@ -1442,6 +1446,17 @@ Converted Convert(const Source& source, const Ini& ini, const std::string& id, i
   show.id = id;
   show.genre = Get(ini, "genre").empty() ? Get(source.song, "genre") : Get(ini, "genre");
   show.beats = beats;
+  if (staging) {  // the only one to ask for the bars
+    if (signatures.front().tick > 0) signatures.insert(signatures.begin(), {0, 4, 4});
+    for (size_t i = 0; i < signatures.size(); ++i) {
+      const Signature& s = signatures[i];
+      const int64_t length = std::max<int64_t>(1, int64_t(res) * 4 * s.beats / std::max(s.unit, 1));
+      for (int64_t tick = s.tick; i + 1 == signatures.size() || tick < signatures[i + 1].tick; tick += length) {
+        show.bars.push_back({map.Ms(tick), std::max(s.beats, 1)});
+        if (map.Ms(tick) > end_ms) break;
+      }
+    }
+  }
   for (const auto& [tick, name] : source.sections) show.sections.emplace_back(map.Ms(tick), name);
   std::stable_sort(show.sections.begin(), show.sections.end(),
                    [](const auto& a, const auto& b) { return a.first < b.first; });
@@ -1508,6 +1523,7 @@ Converted Convert(const Source& source, const Ini& ini, const std::string& id, i
   }
   show.direction = RockBandDirection(tracks);
   out.song.show = MakeStageShow(show);
+  if (staging) out.staging_notes = ApplyStaging(*staging, show, out.song.show);
   return out;
 }
 
@@ -1917,6 +1933,7 @@ struct Work {
   int converter_was = 0, rock_band_was = 0, measured_was = 0;  // what the block of before was made by (0: not known)
   bool notes_known = false;      // the block of before says, or its pak shows, that no note was left out (Classify)
   bool skip = false;             // a new song not chosen this time: left for the next scan
+  fs::path staging;              // the player's own orders for its show, if there is such a file (LookForStaging)
   std::string left_line;         // a song left out before, not chosen: its line of left_out.txt, kept
 
   void LeaveOut(std::string kind, std::string detail = {}) {
@@ -2312,8 +2329,41 @@ bool NeedsWholeChart(Work& w, const fs::path& charts) {
   return !w.notes_known;
 }
 
+// The orders for the song's show (stage_file.h): shows/<id>.txt beside charts/, out of the player's own folders. One of
+// the files its notes' stamp is made from: written, changed or taken away, the song is converted again with its audio as
+// it is. A song of GHWT: Definitive Edition's has its author's show.
+void LookForStaging(Work& w, const fs::path& charts, const std::string& id) {
+  if (id.empty()) return;
+  const fs::path file = charts.parent_path() / L"shows" / PathOf(id + ".txt");
+  std::error_code ec;
+  if (!fs::exists(fs::symlink_status(file, ec))) return;
+  if (w.wtde) {
+    Log("clone hero: %s: %s is not used: a song of GHWT: Definitive Edition keeps its author's show",
+        Utf8Of(w.folder).c_str(), Utf8Of(file.filename()).c_str());
+    return;
+  }
+  // One that cannot be used is as none, in the stamp too: the song stays, and takes it when it can be read.
+  constexpr uintmax_t kMostBytes = 1 << 20;
+  const char* why = nullptr;
+  if (!fs::is_regular_file(file, ec)) {
+    why = "is not a file";
+  } else if (const uintmax_t size = fs::file_size(file, ec); ec || size > kMostBytes) {
+    why = "is over 1 MB";
+  } else if (!std::ifstream(file, std::ios::binary)) {
+    why = "could not be opened";
+  }
+  if (why) {
+    Log("clone hero: %s: %s %s: the song's show is the one made from its chart", Utf8Of(w.folder).c_str(),
+        Utf8Of(file.filename()).c_str(), why);
+    return;
+  }
+  w.staging = file;
+  AddStat(w, file, true, false);
+}
+
 // Then: whether it changed since the last scan and why. `left`: the songs left out before.
 void Classify(Work& w, const fs::path& charts, const DrumScan& drums, const LeftOuts& left) {
+  if (w.old) LookForStaging(w, charts, w.old->Get("id"));
   w.chart_stamp = PartStamp(w, w.of_chart);
   w.audio_stamp = PartStamp(w, w.of_audio);
   w.stamp = LegacyStamp(w, w.Converter(), kRockBandVersion);
@@ -2749,8 +2799,20 @@ void Make(Work& w, const fs::path& charts, const DrumScan& scan, WtdeTools& tool
   try {
     std::vector<RockBandFace> faces;
     if (w.rock_band) faces = ReadRockBandFaces(ReadRockBandFace(*w.rock_band));
+    std::optional<std::string> staging;
+    if (!w.staging.empty()) {
+      try {
+        staging = TextOf(ReadBytes(w.staging));
+      } catch (const std::exception& e) {  // gone since the scan looked: never the song with it
+        Log("clone hero: %s: %s %s: the song's show is the one made from its chart", Utf8Of(w.folder).c_str(),
+            Utf8Of(w.staging.filename()).c_str(), e.what());
+      }
+    }
     c = Convert(source, w.ini, w.id, int64_t(audio.frames * 1000 / audio.rate), heard ? &drummer.hits : nullptr, faces,
-                w.rock_band.has_value());
+                w.rock_band.has_value(), staging);
+    for (const std::string& note : c.staging_notes) {
+      Log("clone hero: %s: %s: %s", Utf8Of(w.folder).c_str(), Utf8Of(w.staging.filename()).c_str(), note.c_str());
+    }
     if (!faces.empty() && !c.own_face) {
       Log("clone hero: %s: Rock Band's face animation does not follow its singing: one from the lyrics",
           Utf8Of(w.folder).c_str());
@@ -3947,6 +4009,11 @@ CloneHeroResult ScanSongs(const std::vector<fs::path>& roots, const fs::path& fo
       for (int n = 2; !available(w.id); ++n) w.id = "ch_" + w.hash + "_" + std::to_string(n);
       taken.insert(w.id);
       keys.insert(gh::Key(w.id));
+      LookForStaging(w, charts, w.id);
+      if (!w.staging.empty()) {
+        w.chart_stamp = PartStamp(w, w.of_chart);
+        w.stamp = LegacyStamp(w, w.Converter(), kRockBandVersion);
+      }
     }
 
     // Converted; the songs not to convert as they are. A cancel keeps what is done (the rest as it was).

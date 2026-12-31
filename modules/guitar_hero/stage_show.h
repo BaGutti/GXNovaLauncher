@@ -6,6 +6,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -40,6 +41,11 @@ struct Direction {
 struct ShowSong {
   std::string id, genre;
   std::vector<uint32_t> beats;
+  struct Bar {
+    double t = 0;
+    int beats = 4;
+  };
+  std::vector<Bar> bars;  // each one's start, and one past the last (a staging's times: stage_file.h)
   std::vector<std::pair<double, std::string>> sections;
   std::vector<std::pair<double, double>> sung;  // in any order, over one another or not
   // Their own face animations, from when to when: the guitarist's, the bassist's, the drummer's, the singer's.
@@ -59,6 +65,9 @@ struct ShowEvent {
     std::string key, name;  // `name` when it is one
     float number = 0;
     bool text = false;  // `name` is a text, not a name: what a script puts after another's (fa_type)
+    bool whole = false;  // `number` is an integer
+    std::vector<uint32_t> integers = {};  // an array of them, when it has any
+    // `key` empty: `name` is a flag (fadetoblack's "on"). A `name` of "#" and eight digits is a key as it is.
   };
   uint32_t t = 0;
   std::string script;
@@ -92,6 +101,10 @@ std::vector<std::pair<double, float>> SingingForce(const ShowSong& song);
 enum class LoopKind { kGuitar, kSings, kSilent };
 std::vector<std::pair<std::string, std::string>> LoopsFor(LoopKind kind, const std::string& genre, double bpm,
                                                           bool lively = true);
+// One of the game's own loops by either of its names: a singer's (with the microphone or without), or a guitar's.
+std::optional<std::pair<std::string, std::string>> KnownLoop(const std::string& name, bool singer);
+// The guitarist's or the bassist's before it plays: standing with the instrument.
+std::pair<std::string, std::string> WaitingLoop(bool bassist);
 // Whether a section's name is a chorus', a solo's or a breakdown's.
 bool LivelySection(const std::string& name);
 

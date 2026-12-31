@@ -12,6 +12,12 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 - Guitar Hero, songs of the other games: a song that asks for the cameras of a band clip and plays none (The Unforgiven
   III and the rest of Metallica's World Tour DLC, Through the Fire and Flames) showed an empty floor each time. Its own
   shots are seen there. A song already converted gets it when it is converted again.
+- Guitar Hero, songs of your own (Clone Hero, Rock Band): a song's show can be written by hand. A text file,
+  `userdata/clonehero/shows/<song id>.txt`, says what happens and when, by bar and beat, by seconds or from a section:
+  cameras, zooms, lights, their colors, spots, fires, the crowd and the band's loops. It adds to the show made from the
+  chart, or takes the place of parts of it (`replace`). A line that cannot be followed is left out and named in the log.
+  The song is converted again when its file changes; without one, songs are as they were. The orders are listed in
+  `modules/guitar_hero/stage_file.h`.
 - Guitar Hero, GHWT: Definitive Edition's songs: a camera shot that stays on for more than ten seconds is cut into pieces
   of about four, on the beat, with close-ups of the members the song shows. The big moments, the shot a song starts with
   and its last one stay as their author made them. A song already converted gets it when it is converted again.

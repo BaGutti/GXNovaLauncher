@@ -5843,7 +5843,19 @@ Bytes CustomSongPak(const CustomSong& song) {
         params.push_back(C(0x03, K(p.key), std::move(text)));
         continue;
       }
-      params.push_back(p.name.empty() ? C(0x02, K(p.key), WordV(bits)) : C(0x0D, K(p.key), WordV(K(p.name))));
+      if (p.whole) {
+        params.push_back(C(0x01, K(p.key), WordV(uint32_t(int32_t(p.number)))));
+        continue;
+      }
+      if (!p.integers.empty()) {
+        params.push_back(C(0x0C, K(p.key), WordsV(0x01, p.integers)));
+        continue;
+      }
+      const uint32_t name = p.name.size() == 9 && p.name[0] == '#'
+                                ? uint32_t(std::strtoul(p.name.c_str() + 1, nullptr, 16))
+                                : K(p.name);
+      params.push_back(p.name.empty() ? C(0x02, K(p.key), WordV(bits))
+                                      : C(0x0D, p.key.empty() ? 0 : K(p.key), WordV(name)));
     }
     events.push_back(StructV({C(0x01, K("time"), WordV(e.t)), C(0x0D, K("scr"), WordV(K(e.script))),
                               C(0x0A, K("params"), StructV(std::move(params)))}));
