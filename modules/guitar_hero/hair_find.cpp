@@ -370,7 +370,7 @@ FoundHair FindHair(Span skin, const Skeleton& s, const std::function<Image(uint3
     if (i.hair) next.push_back(id);
   }
   // What shares its mesh with such hair, a mesh more of the crown than of the face, goes with it whatever its color:
-  // the ribbons on Chun-Li's buns, the other pigtail of Snow Miku. Never what holds the face.
+  // the ribbons on Chun-Li's buns, the second pigtail of a character with two. Never what holds the face.
   std::map<uint32_t, uint32_t> mesh_of;
   for (const Triangle& t : tris) mesh_of.emplace(t.island, t.mesh);
   std::set<uint32_t> hair_meshes;

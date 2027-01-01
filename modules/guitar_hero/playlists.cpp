@@ -49,7 +49,7 @@ std::vector<std::string> Words(const std::string& text) {
   return words;
 }
 
-// A title without the notes after it: "Idol (Expert+)", "Ievan Polkka (feat. Hatsune Miku)".
+// A title without the notes after it: "Idol (Expert+)", "Ievan Polkka (feat. a singer)".
 std::string BareTitle(std::string title) {
   for (;;) {
     while (!title.empty() && title.back() == ' ') title.pop_back();
