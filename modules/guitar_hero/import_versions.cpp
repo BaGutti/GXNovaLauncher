@@ -43,6 +43,9 @@ constexpr Bump kBumps[] = {
     {SourceGame::kBh, ImportKind::kCharacters, 3, ImportNews::kHair},
     {SourceGame::kGhvh, ImportKind::kCharacters, 2, ImportNews::kHair},
     {SourceGame::kGhsh, ImportKind::kCharacters, 2, ImportNews::kHair},
+    // Casey's hair stays behind her neck when she bows her head.
+    {SourceGame::kGh3, ImportKind::kCharacters, 4, ImportNews::kHair},
+    {SourceGame::kGha, ImportKind::kCharacters, 4, ImportNews::kHair},
     // GHWT:DE's custom characters at the size their mod gives them (character.ini's Scale=) and on its heels, or none
     // (DiffAnim=): they had the heels of the character they are based on. 3: their long hair moves (hair_find.h).
     {SourceGame::kGhwtde, ImportKind::kCharacters, 2, ImportNews::kModSize},

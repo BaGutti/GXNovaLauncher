@@ -52,8 +52,14 @@ struct HairCloth {
 // moves (12 vertices), the clothes are one piece (a mesh moves with one only), and a group of particles without a pin is
 // held at the joint of its chain, as an arm's always is: the joint is where GH III's own bone swings from, and without it
 // a studded belt hung from a single particle.
+//
+// `back_stays`: the hair behind the neck stays behind it. With `hair_follows_head` alone nothing kept it there: when a
+// character bowed its head, a long bob went round the neck and hung under the chin like a beard (GH III's Casey). Its
+// particles without a wall of the head's get one on the neck, a plane 2 cm behind the joint; none is pushed as the piece
+// starts, and they move freely behind it.
 HairCloth MakeHairCloth(std::span<const uint8_t> wor_skin, const Skeleton& skeleton, bool clothes = true,
-                        bool hair_follows_head = false, bool pin_at_face = false, bool own_joints = false);
+                        bool hair_follows_head = false, bool pin_at_face = false, bool own_joints = false,
+                        bool back_stays = false);
 
 // The same for a skin whose hair hangs from no bone of its own (the community's characters): one Control_Hair piece over
 // the vertices FindHair found. Their meshes are coarse (particles farther apart than 4.75 cm), so the mesh's own edges

@@ -717,7 +717,9 @@ ImportResult ImportGh3(const SourceFiles& files, const std::filesystem::path& wo
       const gh::Skeleton guitar = gh::ReadSkeleton(built.guitar);
       wor_skin = gh::Gh5SkinToWor(gh5_skin);
       // Its hair, pendants and cords, from GH III's own bones for them.
-      cloth = gh::MakeHairCloth(wor_skin, guitar, true, true, true, true);
+      // Casey's bob is kept behind her neck; the others' long hair has not been looked at with it.
+      const bool back_stays = job.who == "Casey";
+      cloth = gh::MakeHairCloth(wor_skin, guitar, true, true, true, true, back_stays);
       if (!cloth.clt.empty()) {
         std::vector<uint8_t> nodes;
         for (uint32_t control : cloth.controls) {

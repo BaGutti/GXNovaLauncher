@@ -43,6 +43,8 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   like a chain's: a chain's rings of vertices are held at its top only and joined all around, an edge across each
   particle resists folding, and a vertex is shared by the particles near it. Import the characters of every game again
   to get it.
+- Casey's hair in Guitar Hero III and GH Aerosmith stays behind her neck. When she bowed her head, it went round the neck
+  and hung under her chin like a beard. Import those games' characters again to get it.
 - Settings > Graphics: a Ray tracing row under Ambient occlusion, for a game that sets `game::kAmbientOcclusionRays`
   (NativeXRenderer's `native_x_renderer_ao_rays`, D-next-16): off by default, 4 rays a pixel when on.
 
