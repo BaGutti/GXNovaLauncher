@@ -26,6 +26,7 @@
 #include <utility>
 #include <vector>
 
+#include "face_sets.h"
 #include "gh_formats.h"
 #include "ska_v0.h"
 #include "gh_models.h"
@@ -4698,6 +4699,72 @@ void HandsOnGuitar(std::vector<Entry>& song, const std::string& name) {
   }
 }
 
+// The faces the song asks for that the game lacks, as those it has (face_sets.h); a face given by its name's key, which
+// the game cannot put after another name, as its text.
+void KnownFaces(std::vector<Entry>& song, const QbGlobals& wor) {
+  const uint32_t kChange = K("Band_ChangeFacialAnims"), kFace = K("fa_type");
+  const auto has = [&](uint32_t key) { return wor.Has(key); };
+  const auto text_of = [](const qb::Comp& c) -> std::optional<std::string> {
+    if (!c.v) return std::nullopt;
+    if (c.type == 0x03) return std::string(c.v->str.begin(), c.v->str.end());
+    if (c.type == 0x04) {
+      std::string text;
+      for (size_t i = 1; i < c.v->str.size(); i += 2) text += char(c.v->str[i]);
+      return text;
+    }
+    if (c.type == 0x0D) {
+      for (const char* face : {"_rocking", "_happy", "_eyesclosed", "_teeth", "_hrock2", "_hrock4", "_hrock5", "_hrock6"})
+        if (c.v->word == K(face)) return face;
+      return std::string();
+    }
+    return std::nullopt;
+  };
+  for (Entry& e : song) {
+    if (e.kind != kQb) continue;
+    const uint32_t fk = FileKey(e.data);
+    std::vector<OutItem> items = ghqb::ReadQbItems(e.data, fk);
+    bool changed = false;
+    for (OutItem& it : items) {
+      if (it.type != 0x0C || !it.value) continue;
+      auto events = std::make_shared<qb::Value>(*it.value);
+      bool ours = false;
+      for (ValuePtr& ev : events->elems) {
+        if (!ev || ev->ref || WordOf(Last(ev->comps, kScr)) != kChange) continue;
+        std::vector<qb::Comp> fields = ev->comps;
+        bool held = false;
+        for (qb::Comp& f : fields) {
+          if (f.name != kParams || !f.v) continue;
+          std::vector<qb::Comp> params;
+          bool other = false;
+          for (const qb::Comp& p : f.v->comps) {
+            const auto face = p.name == kFace ? text_of(p) : std::nullopt;
+            const std::string known = face ? KnownFace(*face, has) : std::string();
+            if (!face || (p.type != 0x0D && known == *face)) {
+              params.push_back(p);
+              continue;
+            }
+            other = true;
+            if (known.empty()) continue;
+            auto text = std::make_shared<qb::Value>();
+            text->str.assign(known.begin(), known.end());
+            params.push_back(C(0x03, kFace, std::move(text)));
+          }
+          if (!other) continue;
+          f = C(f.type, f.name, StructV(std::move(params)));
+          held = true;
+        }
+        if (!held) continue;
+        ev = StructV(std::move(fields));
+        ours = true;
+      }
+      if (!ours) continue;
+      it.value = std::move(events);
+      changed = true;
+    }
+    if (changed) e.data = MakeQb(fk, items);
+  }
+}
+
 // The loop sets the game lacks (World Tour's guests', GHWT:DE's own) in the .perf's structs: without one a member stands
 // in his bind pose. The game's own low-key sets, as Activision's conversion of the downloads has them.
 void KnownLoops(std::vector<Entry>& song, const QbGlobals& wor) {
@@ -5625,6 +5692,7 @@ WtSongPak WtSongConverter::Convert(std::span<const uint8_t> pak, const WtSong& s
   std::vector<Entry> entries = Entries(out);
   KnownLoops(entries, sh.wor);
   HandsOnGuitar(entries, name);
+  KnownFaces(entries, sh.wor);
   // Only the animations something names: the faces' and the clips' that stayed.
   std::unordered_set<uint32_t> named;
   for (const Entry& e : entries) {

@@ -8,6 +8,8 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 - Guitar Hero, GHWT: Definitive Edition's songs: the game closed while it loaded a few songs (Take This Life, All Star,
   3's & 7's). The conversion lost the texts that their band clips write in two bytes a letter, such as the place where a
   member starts. A song already converted gets it when it is converted again.
+- Guitar Hero, GHWT: Definitive Edition's songs: a face a song asks for that Warriors of Rock has under another name, or
+  not at all, is now the nearest it has. The game ends the script that moves a member's face when it lacks the set.
 - Linux: after a look at a custom character's preview, the launcher could crash or hang while it closed (its options were
   saved by then). The preview's buffers were released after the graphics device.
 - Guitar Hero, GHWT: Definitive Edition's songs: a singer the song keeps under the stage (Green Day: Rock Band's songs)
