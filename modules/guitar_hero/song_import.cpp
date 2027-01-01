@@ -5077,7 +5077,7 @@ BandLists LiveEvents(std::vector<Entry>& song, const std::string& name, const Qb
   const std::unordered_set<uint32_t> under_stage = UnderStageLoops(song);
   bool hidden_at_start = false, singer_shown = false;
   bool drummer_hidden = false;
-  constexpr uint32_t kDrummerHides = 1000;  // the game shows the whole band again when a song's first notes are placed
+  constexpr uint32_t kBandShown = 1000;  // the game shows the whole band again when a song's first notes are placed
   std::map<uint32_t, std::set<std::array<uint32_t, 3>>> clip_uses;  // a clip's frames and speeds
   const auto member_of = [&](const ValuePtr& ev) {
     return size_t(std::find(std::begin(kWho), std::end(kWho), word(ev, "name")) - std::begin(kWho));
@@ -5144,7 +5144,7 @@ BandLists LiveEvents(std::vector<Entry>& song, const std::string& name, const Qb
         if (drummer) {
           // His notes' animation plays over such a loop, so the game's own script hides him, and his kit with him.
           drummer_hidden = true;
-          out.push_back(EventV(std::max(time, kDrummerHides), K("Band_Hide"),
+          out.push_back(EventV(std::max(time, kBandShown), K("Band_Hide"),
                                StructV({C(0x0D, K("name"), WordV(K("drummer")))})));
           continue;
         }
@@ -5155,7 +5155,7 @@ BandLists LiveEvents(std::vector<Entry>& song, const std::string& name, const Qb
       }
       if (who >= 3) {  // the drummer plays his notes
         if (drummer && drummer_hidden) {
-          out.push_back(EventV(std::max(time, kDrummerHides), K("Band_Unhide"),
+          out.push_back(EventV(std::max(time, kBandShown), K("Band_Unhide"),
                                StructV({C(0x0D, K("name"), WordV(K("drummer")))})));
         }
         if (drummer) drummer_hidden = false;
@@ -5178,6 +5178,13 @@ BandLists LiveEvents(std::vector<Entry>& song, const std::string& name, const Qb
     } else if (scr == kIdle) {
       if (word(ev, "name") == K("vocalist")) singer_shown = true;
       out.push_back(ev);
+    } else if (scr == K("BandManager_HideMusician") || scr == K("BandManager_UnHideMusician")) {
+      // A member out of sight, or back. The game keeps these from a song; its own script of the band does the same.
+      const uint32_t name = word(ev, "name");
+      if (name != K("drummer") && std::find(std::begin(kWho), std::end(kWho), name) == std::end(kWho)) continue;
+      const bool hides = scr == K("BandManager_HideMusician");
+      out.push_back(EventV(std::max(time, kBandShown), K(hides ? "Band_Hide" : "Band_Unhide"),
+                           StructV({C(0x0D, K("name"), WordV(name))})));
     } else {
       const auto same = std::find_if(rest.begin(), rest.end(), [&](const ValuePtr& r) {
         return r && scr_of(r) == scr && time_of(r) == time &&
