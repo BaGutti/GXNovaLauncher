@@ -3,6 +3,12 @@
 GXNova Launcher's versions (`include/launcher_version.h`), newest first. Each game shows its own version beside it.
 Versions up to 3.46.0 were released as RecompLauncher. The paths in older entries are of the tree as it was then.
 
+## Unreleased
+
+- Guitar Hero, GHWT: Definitive Edition's songs: the game closed while it loaded a few songs (Take This Life, All Star,
+  3's & 7's). The conversion lost the texts that their band clips write in two bytes a letter, such as the place where a
+  member starts. A song already converted gets it when it is converted again.
+
 ## 4.5.0
 
 - Play looks for missing files of the game first (a folder copied by hand, a tool that extracted part of it): a window
