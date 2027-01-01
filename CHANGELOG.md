@@ -173,6 +173,9 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   "Silvera", the drums through seconds of the solo). The songs are offered to be converted again.
 - Guitar Hero, GHWT: Definitive Edition's songs: the library says which game a song is from, by the category its
   song.ini names (`game=gh3`), for a game that shows it. It is written at each scan; no song is converted again.
+- Guitar Hero, the player's own songs: a lyric with a Cyrillic or Greek letter that looks like a Latin one (a syllable
+  "te" whose "e" is the Cyrillic one) left the whole song without vocals. Inside a syllable that has Latin letters it is
+  read as the Latin one. A song already converted gets its vocals when it is converted again.
 
 ## 4.5.0
 

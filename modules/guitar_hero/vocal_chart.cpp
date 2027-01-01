@@ -117,6 +117,21 @@ bool Put(std::wstring& out, uint32_t c) {
   return !(GetStringTypeW(CT_CTYPE1, &one, 1, &type) && (type & C1_ALPHA));
 }
 
+// The Latin letter a Cyrillic or Greek one is drawn as, and the letter itself when there is none.
+uint32_t LatinLookalike(uint32_t c) {
+  static constexpr std::pair<uint32_t, char> kLike[] = {
+      {0x0430, 'a'}, {0x0435, 'e'}, {0x043E, 'o'}, {0x0440, 'p'}, {0x0441, 'c'}, {0x0443, 'y'}, {0x0445, 'x'},
+      {0x0455, 's'}, {0x0456, 'i'}, {0x0458, 'j'}, {0x0410, 'A'}, {0x0412, 'B'}, {0x0415, 'E'}, {0x041A, 'K'},
+      {0x041C, 'M'}, {0x041D, 'H'}, {0x041E, 'O'}, {0x0420, 'P'}, {0x0421, 'C'}, {0x0422, 'T'}, {0x0425, 'X'},
+      {0x0405, 'S'}, {0x0406, 'I'}, {0x0408, 'J'}, {0x03BF, 'o'}, {0x0391, 'A'}, {0x0392, 'B'}, {0x0395, 'E'},
+      {0x0396, 'Z'}, {0x0397, 'H'}, {0x0399, 'I'}, {0x039A, 'K'}, {0x039C, 'M'}, {0x039D, 'N'}, {0x039F, 'O'},
+      {0x03A1, 'P'}, {0x03A4, 'T'}, {0x03A5, 'Y'}, {0x03A7, 'X'}};
+  for (const auto& [like, latin] : kLike) {
+    if (like == c) return uint32_t(latin);
+  }
+  return c;
+}
+
 struct Syllable {
   double t = 0;
   std::wstring text;
@@ -162,9 +177,11 @@ bool Read(const std::string& raw, Syllable& s) {
   for (wchar_t& c : rest) {
     if (c == L'=') c = L'-';
   }
+  // A letter of another alphabet beside Latin ones, drawn as a Latin one ("t\u0435" for "te"), is a slip of who wrote it.
+  const bool latin = std::any_of(rest.begin(), rest.end(), [](wchar_t c) { return c < 128 && iswalpha(c); });
   std::wstring text;
   for (size_t i = 0; i < rest.size(); ++i) {
-    uint32_t c = rest[i];
+    uint32_t c = latin ? LatinLookalike(rest[i]) : rest[i];
     if (c >= 0xD800 && c < 0xDC00 && i + 1 < rest.size()) {
       c = 0x10000 + ((c - 0xD800) << 10) + (rest[++i] - 0xDC00);
     }

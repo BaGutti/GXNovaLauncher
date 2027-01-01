@@ -12,7 +12,8 @@
 // shown; '#', '^' and '*' are spoken; '+' carries the syllable to a new pitch; '$' and '%' are harmonies' marks; '§' and
 // '_' are a space. A chart with lyrics and no sung notes (a .chart, a .mid without PART VOCALS notes) gives talkies.
 // Every character has to be in the game's lyric font: what is not is written as one that is (a quote, an accent left
-// out), and a lyric of another alphabet leaves the song without vocals.
+// out; a Cyrillic or Greek letter that looks like a Latin one, inside a Latin syllable), and a lyric of another
+// alphabet leaves the song without vocals.
 
 #pragma once
 
