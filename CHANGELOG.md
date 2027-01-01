@@ -3,6 +3,12 @@
 GXNova Launcher's versions (`include/launcher_version.h`), newest first. Each game shows its own version beside it.
 Versions up to 3.46.0 were released as RecompLauncher. The paths in older entries are of the tree as it was then.
 
+## Unreleased
+
+- Guitar Hero, the player's own songs: a lyric with a Cyrillic or Greek letter that looks like a Latin one (a syllable
+  "te" whose "e" is the Cyrillic one) left the whole song without vocals. Inside a syllable that has Latin letters it is
+  read as the Latin one. A song already converted gets its vocals when it is converted again.
+
 ## 4.5.0
 
 - Play looks for missing files of the game first (a folder copied by hand, a tool that extracted part of it): a window
