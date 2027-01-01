@@ -11,6 +11,9 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   left a second mic stand in sight, and two hands on arms stretched through the floor. A bassist or a drummer the song
   hides the same way (Good Riddance) is hidden too, a drummer with the kit. A song already converted gets it when it is
   converted again.
+- Guitar Hero, GHWT: Definitive Edition's songs: a member the song takes off the stage while it plays (Parabola, whose
+  band leaves one after another at the end) stayed on it. They go now when the song says, with their instrument, and come
+  back when it says so. A song already converted gets it when it is converted again.
 - Guitar Hero, songs of the other games: a song that asks for the cameras of a band clip and plays none (The Unforgiven
   III and the rest of Metallica's World Tour DLC, Through the Fire and Flames) showed an empty floor each time. Its own
   shots are seen there. A song already converted gets it when it is converted again.
