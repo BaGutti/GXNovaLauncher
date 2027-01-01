@@ -6076,6 +6076,7 @@ constexpr Phrase kEnglishPhrases[] = {
     {"Windows", "the system"},
     {" With FSR 3.1 or DLSS the upscaler does the antialiasing, and that row is locked.", ""},
     {"Direct3D 11", "Vulkan"},
+    {"steam_api64.dll", "libsteam_api.so"},
 };
 constexpr Phrase kGermanPhrases[] = {
     {"Windows-Standard", "Systemstandard"},
@@ -6087,6 +6088,7 @@ constexpr Phrase kGermanPhrases[] = {
     {"Windows", "das System"},
     {" Mit FSR 3.1 oder DLSS übernimmt sie die Kantenglättung, deren Zeile gesperrt wird.", ""},
     {"Direct3D 11", "Vulkan"},
+    {"steam_api64.dll", "libsteam_api.so"},
 };
 constexpr Phrase kFrenchPhrases[] = {
     {"Par défaut de Windows", "Par défaut du système"},
@@ -6100,6 +6102,7 @@ constexpr Phrase kFrenchPhrases[] = {
     {"Windows", "le système"},
     {" Avec FSR 3.1 ou DLSS, elle fait l'anticrénelage, dont la ligne est verrouillée.", ""},
     {"Direct3D 11", "Vulkan"},
+    {"steam_api64.dll", "libsteam_api.so"},
 };
 constexpr Phrase kSpanishPhrases[] = {
     {"Menús de Windows", "Flechas + Enter"},
@@ -6110,6 +6113,7 @@ constexpr Phrase kSpanishPhrases[] = {
     {"Windows", "el sistema"},
     {" Con FSR 3.1 o DLSS, el antialiasing queda a cargo del escalado y se bloquea.", ""},
     {"Direct3D 11", "Vulkan"},
+    {"steam_api64.dll", "libsteam_api.so"},
 };
 constexpr Phrase kItalianPhrases[] = {
     {"Menu di Windows", "Frecce + Invio"},
@@ -6122,6 +6126,7 @@ constexpr Phrase kItalianPhrases[] = {
     {"Windows", "il sistema"},
     {" Con FSR 3.1 o DLSS è l'upscaling a fare l'antialiasing, e la sua riga si blocca.", ""},
     {"Direct3D 11", "Vulkan"},
+    {"steam_api64.dll", "libsteam_api.so"},
 };
 
 Texts ForThisSystem(Texts texts, std::span<const Phrase> phrases) {

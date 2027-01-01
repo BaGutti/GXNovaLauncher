@@ -19,6 +19,8 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
   kept the pages from answering anything else. A game that sets neither sees no change.
 - On Linux the texts no longer speak of Windows (its default device, its volume, its language, its Explorer), and
   Upscaling does not offer FSR 3.1 and DLSS, which NativeXRenderer does not have there.
+- On Linux, Settings > Online offers play through Steam when the game has `rexsteam` and Valve's `libsteam_api.so` next
+  to it. It looked for the Windows files, so the row was locked off.
 
 ## 4.5.0
 
