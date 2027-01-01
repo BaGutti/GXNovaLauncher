@@ -160,8 +160,8 @@ Timed<T> Over(const Timed<T>& made, const Stays<T>& orders, uint32_t end, std::o
     });
     out.emplace_back(o.t, o.value);
     // Not for an instant: a made one that is about to come takes over from the order's.
-    const auto near = [&](const auto& m) { return m.first >= stop && m.first - stop < std::max(least, 1u); };
-    if (o.until && !cut && stop < end && std::none_of(made.begin(), made.end(), near)) {
+    const auto close_by = [&](const auto& m) { return m.first >= stop && m.first - stop < std::max(least, 1u); };
+    if (o.until && !cut && stop < end && std::none_of(made.begin(), made.end(), close_by)) {
       std::optional<T> back = rest;
       for (const auto& [t, v] : made) {
         if (t < stop) back = v;
@@ -520,11 +520,11 @@ class Staging {
     }
     if (i < w.size()) throw Bad("\"" + w[i] + "\" is not understood here");
     // Any second with this one in it.
-    std::vector<uint32_t> near{t};
-    for (const Fade& o : fades_) near.push_back(o.t);
-    std::sort(near.begin(), near.end());
-    for (size_t k = 0; k + kMostFades < near.size(); ++k) {
-      const uint32_t first = near[k], last = near[k + kMostFades];
+    std::vector<uint32_t> times{t};
+    for (const Fade& o : fades_) times.push_back(o.t);
+    std::sort(times.begin(), times.end());
+    for (size_t k = 0; k + kMostFades < times.size(); ++k) {
+      const uint32_t first = times[k], last = times[k + kMostFades];
       if (last - first < 1000 && t >= first && t <= last)
         throw Bad("more than three of black, tint and flash start within a second: flashing harms some eyes");
     }

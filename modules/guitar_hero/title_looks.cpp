@@ -19,7 +19,7 @@ using ghqb::Bytes;
 // and Van Halen have some under a key with no known name. GH III writes the three with one font.
 struct Look {
   SourceGame game;
-  uint32_t title, small, artist;
+  uint32_t title, by, artist;
   uint32_t emblem;  // the picture behind the title, 0 none (GH Metallica and Van Halen keep theirs hidden)
 };
 const Look* LookOf(SourceGame game) {
@@ -118,7 +118,7 @@ std::vector<uint8_t> TitlePak(SourceGame game, const SourceFiles& files) {
   if (!look) throw std::runtime_error("the game has no title look");
   const std::string id = InfoFor(game).id;
   const uint32_t kFont = gh::Key(".fnt");
-  const uint32_t wanted[3] = {look->title, look->small, look->artist};
+  const uint32_t wanted[3] = {look->title, look->by, look->artist};
   static constexpr const char* kParts[3] = {"title", "small", "artist"};
 
   // ui_shared's fonts, else global's, where the font starts 0x6000 past its entry's offset.
