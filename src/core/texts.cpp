@@ -6257,6 +6257,7 @@ constexpr Phrase kEnglishPhrases[] = {
     {"FSR 3.1 or DLSS", "FSR 4"},
     {"Several frames; any GPU", "Several frames; recent GPUs"},
     {"Direct3D 11", "Vulkan"},
+    {"steam_api64.dll", "libsteam_api.so"},
 };
 constexpr Phrase kGermanPhrases[] = {
     {"Windows-Standard", "Systemstandard"},
@@ -6269,6 +6270,7 @@ constexpr Phrase kGermanPhrases[] = {
     {"FSR 3.1 oder DLSS", "FSR 4"},
     {"Mehrere Bilder; jede GPU", "Mehrere Bilder; neuere GPUs"},
     {"Direct3D 11", "Vulkan"},
+    {"steam_api64.dll", "libsteam_api.so"},
 };
 constexpr Phrase kFrenchPhrases[] = {
     {"Par défaut de Windows", "Par défaut du système"},
@@ -6283,6 +6285,7 @@ constexpr Phrase kFrenchPhrases[] = {
     {"FSR 3.1 ou DLSS", "FSR 4"},
     {"Plusieurs images ; tout GPU", "Plusieurs images ; GPU récents"},
     {"Direct3D 11", "Vulkan"},
+    {"steam_api64.dll", "libsteam_api.so"},
 };
 constexpr Phrase kSpanishPhrases[] = {
     {"Menús de Windows", "Flechas + Enter"},
@@ -6294,6 +6297,7 @@ constexpr Phrase kSpanishPhrases[] = {
     {"FSR 3.1 o DLSS", "FSR 4"},
     {"Varios fotogramas; cualquier GPU", "Varios fotogramas; GPU recientes"},
     {"Direct3D 11", "Vulkan"},
+    {"steam_api64.dll", "libsteam_api.so"},
 };
 constexpr Phrase kItalianPhrases[] = {
     {"Menu di Windows", "Frecce + Invio"},
@@ -6307,6 +6311,7 @@ constexpr Phrase kItalianPhrases[] = {
     {"FSR 3.1 o DLSS", "FSR 4"},
     {"Più fotogrammi; ogni GPU", "Più fotogrammi; GPU recenti"},
     {"Direct3D 11", "Vulkan"},
+    {"steam_api64.dll", "libsteam_api.so"},
 };
 
 Texts ForThisSystem(Texts texts, std::span<const Phrase> phrases) {

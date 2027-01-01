@@ -53,6 +53,8 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 - On Linux the texts no longer speak of Windows (its default device, its volume, its language, its Explorer), and
   Upscaling does not offer FSR 3.1 and DLSS, which NativeXRenderer does not have there; it offers FSR 4 where its library
   (`amd_fidelityfx_upscaler_vk.so`) is beside the game.
+- On Linux, Settings > Online offers play through Steam when the game has `rexsteam` and Valve's `libsteam_api.so` next
+  to it. It looked for the Windows files, so the row was locked off.
 - Settings: Reflections (`kReflections`), the floor's and shiny materials' by ray tracing, in the games whose renderer
   has them.
 - Settings: Bounced light (`kBouncedLight`), by ray tracing, likewise, in four levels.

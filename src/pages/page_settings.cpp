@@ -1752,8 +1752,8 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
         push(std::move(row));
       }
     }
-    // Steam (the SDK's rexsteam.exe, with Valve's steam_api64.dll next to it; experimental): locked off in a build
-    // without them.
+    // Steam (the SDK's rexsteam.exe, with Valve's steam_api64.dll next to it; rexsteam and libsteam_api.so outside
+    // Windows; experimental): locked off in a build without them.
     {
       OptionRow row;
       row.id = "online_steam";
@@ -1767,8 +1767,15 @@ void App::SettingsRowsOf(Page page, Options& o, std::vector<OptionRow>& rows) {
       row.index = o.online_steam ? 0 : 1;
       row.apply = [&o](int index) { o.online_steam = index == 0; };
       std::error_code error;
-      const bool has_steam = std::filesystem::exists(exe_dir_ / L"rexsteam.exe", error) &&
-                             std::filesystem::exists(exe_dir_ / L"steam_api64.dll", error);
+#ifdef _WIN32
+      constexpr const char* kHelper = "rexsteam.exe";
+      constexpr const char* kLibrary = "steam_api64.dll";
+#else
+      constexpr const char* kHelper = "rexsteam";
+      constexpr const char* kLibrary = "libsteam_api.so";
+#endif
+      const bool has_steam =
+          std::filesystem::exists(exe_dir_ / kHelper, error) && std::filesystem::exists(exe_dir_ / kLibrary, error);
       if (o.online && !has_steam) {
         row.locked = true;
         row.locked_value = t_.off;
