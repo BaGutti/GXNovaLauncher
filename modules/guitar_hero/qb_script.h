@@ -47,8 +47,8 @@ struct Script {
 bool CompileFile(std::string_view text, std::vector<Script>& scripts, std::string* error = nullptr);
 
 // A value of a QB file's item or of a struct literal (qbstruct.py's tree): inline words (01 int, 02 float bits, 0D
-// name, 1A global, 1C localized string), 03 a string, 05 / 06 a pair / vector (header word, float bits), 0A a struct,
-// 0C an array, 0x2_ a local's reference (with a struct when `ref`).
+// name, 1A global, 1C localized string), 03 a string, 04 a wide string (UTF-16BE), 05 / 06 a pair / vector (header
+// word, float bits), 0A a struct, 0C an array, 0x2_ a local's reference (with a struct when `ref`).
 struct Value;
 struct Comp {
   uint8_t type = 0;
@@ -57,7 +57,7 @@ struct Comp {
 };
 struct Value {
   uint32_t word = 0;                      // inline values, a reference's word
-  std::vector<uint8_t> str;               // 03
+  std::vector<uint8_t> str;               // 03, 04 (its bytes), without the zero at the end
   std::vector<uint32_t> words;            // 05 / 06: header and float bits
   std::vector<Comp> comps;                // 0A, and a reference's struct (ref = true)
   bool ref = false;

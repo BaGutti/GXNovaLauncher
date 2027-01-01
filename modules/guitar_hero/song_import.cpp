@@ -511,17 +511,6 @@ class Mid {
     uint8_t ty = 0;
     ValuePtr v = Get(K(name), &ty);
     if (!v || ty != 0x0C) return {};
-    // A struct's wide text (04) is at its word in the file: its bytes put in `str`, as a narrow one's.
-    for (const ValuePtr& e : v->elems) {
-      if (!e) continue;
-      for (qb::Comp& c : e->comps) {
-        if (c.type != 0x04 || !c.v) continue;
-        for (size_t at = c.v->word; at + 2 <= m_.size() && (m_[at] || m_[at + 1]); at += 2) {
-          c.v->str.push_back(m_[at]);
-          c.v->str.push_back(m_[at + 1]);
-        }
-      }
-    }
     return v->elems;
   }
   std::vector<uint32_t> Words(const std::string& name) const {
@@ -573,7 +562,7 @@ std::vector<Note> Instrument(const std::vector<uint32_t>& words, bool drums) {
 std::optional<U16> InPlace(const qb::Comp* c) {
   if (!c || !c->v || (c->type != 0x03 && c->type != 0x04)) return std::nullopt;
   U16 t;
-  if (c->type == 0x04) {  // Mid::List
+  if (c->type == 0x04) {
     for (size_t i = 0; i + 1 < c->v->str.size(); i += 2) t.push_back(char16_t(c->v->str[i] << 8 | c->v->str[i + 1]));
     return t;
   }

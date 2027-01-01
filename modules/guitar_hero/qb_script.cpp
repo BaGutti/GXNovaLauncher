@@ -323,6 +323,11 @@ std::shared_ptr<Value> DecValue(std::span<const uint8_t> b, uint8_t ty, uint32_t
     while (end < b.size() && b[end]) ++end;
     if (end >= b.size()) throw Error("a string past the end");
     v->str.assign(b.begin() + word, b.begin() + end);
+  } else if (ty == 0x04) {
+    size_t end = word;
+    while (end + 2 <= b.size() && (b[end] || b[end + 1])) end += 2;
+    if (end + 2 > b.size()) throw Error("a wide string past the end");
+    v->str.assign(b.begin() + word, b.begin() + end);
   } else if (ty == 0x05 || ty == 0x06) {
     for (int i = 0; i < (ty == 0x05 ? 3 : 4); ++i) v->words.push_back(BE32(b, word + 4 * i));
   } else if (ty == 0x0A) {
@@ -372,10 +377,10 @@ void Align4(std::vector<uint8_t>& o) {
 uint32_t EncStruct(std::vector<uint8_t>& o, const std::vector<Comp>& comps);
 
 uint32_t EncData(std::vector<uint8_t>& o, uint8_t ty, const Value& v, bool align = true) {
-  if (ty == 0x03) {
+  if (ty == 0x03 || ty == 0x04) {
     const uint32_t at = uint32_t(o.size());
     o.insert(o.end(), v.str.begin(), v.str.end());
-    o.push_back(0);
+    o.insert(o.end(), ty == 0x04 ? 2 : 1, 0);
     if (align) Align4(o);
     return at;
   }
