@@ -489,7 +489,6 @@ struct Section {
   uint32_t size = 0;
   Bytes data;
   uint32_t n = 0;
-  std::vector<std::pair<uint32_t, U16>> cut;  // the texts longer than their field, whole, with their times
 };
 using Sections = std::map<std::string, Section>;
 
@@ -813,7 +812,6 @@ Sections NoteFromMid(const Mid& a, const std::string& key, const Texts& texts, c
   }
   {
     std::vector<Bytes> el;
-    std::vector<std::pair<uint32_t, U16>> cut;
     for (const ValuePtr& s : a.List(key + "_vocals_markers")) {
       U16 text;
       if (auto t = InPlace(Last(s->comps, kText))) {
@@ -823,11 +821,9 @@ Sections NoteFromMid(const Mid& a, const std::string& key, const Texts& texts, c
       }
       const auto hold = WordOf(Last(s->comps, kHold));
       if (!hold) throw Failure("a vocal marker without a time");
-      if (Lyric(text).size() > kLyricLineMax) cut.emplace_back(*hold, Lyric(text));
       el.push_back(TextField(*hold, Lyric(text), 256));
     }
     Put(sec, "vocalsmarkers", "gh5_vocal_marker_note", 260, el);
-    sec.at("vocalsmarkers").cut = std::move(cut);
   }
   Put(sec, "bandmoment", "gh5_band_moment_note", 8, {});
   return sec;
@@ -963,47 +959,8 @@ U16 WithoutSpokenMarks(U16 t) {
   return t;
 }
 
-// A line too long for its field, in lines that fit: at a "/" (the game's new row) where one of the song's phrases
-// starts, which then gets the rest; where there is none, its last whole word that fits ends it. `sung` has the
-// syllables with their times.
-std::vector<std::pair<uint32_t, U16>> FittingLines(uint32_t from, uint32_t to, U16 text,
-                                                   const std::vector<std::pair<uint32_t, U16>>& sung,
-                                                   const std::vector<uint32_t>& phrases) {
-  constexpr uint32_t kEarly = 30;  // a syllable may come this much before its phrase, in ms
-  auto letters = [](const U16& t) {
-    return size_t(std::count_if(t.begin(), t.end(), [](char16_t c) { return IsLetter(c) || (c >= '0' && c <= '9'); }));
-  };
-  std::vector<std::pair<uint32_t, U16>> out;
-  while (text.size() > kLyricLineMax) {
-    size_t best = U16::npos;
-    uint32_t then = 0;
-    for (size_t at = text.find('/'); at != U16::npos && at <= kLyricLineMax; at = text.find('/', at + 1)) {
-      const size_t want = letters(text.substr(0, at));
-      for (const uint32_t p : phrases) {
-        if (p <= from || p >= to) continue;
-        size_t have = 0;
-        for (const auto& [t, s] : sung) {
-          if (t + kEarly >= from && t + kEarly < p) have += letters(s);
-        }
-        if (want && have == want) best = at, then = p;
-      }
-    }
-    if (best == U16::npos) {
-      size_t end = text.rfind(' ', kLyricLineMax);
-      if (end == U16::npos || !end) end = kLyricLineMax;
-      text = Strip(text.substr(0, end));
-      break;
-    }
-    out.emplace_back(from, Strip(text.substr(0, best)));
-    text = Strip(text.substr(best + 1));
-    from = then;
-  }
-  out.emplace_back(from, text);
-  return out;
-}
-
 // What a community song's file leaves in its lyrics that the player should not read: the mark of a spoken syllable,
-// accents read in the wrong alphabet, a line cut in a word; and the line "NO SECTIONS" in place of them all, for which
+// accents read in the wrong alphabet; and the line "NO SECTIONS" in place of them all, for which
 // the phrases' lines are made of their syllables.
 void MendLyrics(Sections& sec) {
   Section& syllables = sec.at("vocallyrics");
@@ -1015,16 +972,6 @@ void MendLyrics(Sections& sec) {
   for (const Bytes& e : Split(syllables.data, syllables.size)) sung.emplace_back(W(e, 0), ElementText(e));
   for (const Bytes& e : Split(lines.data, lines.size)) shown.emplace_back(W(e, 0), ElementText(e));
   const auto sung_before = sung, shown_before = shown;
-
-  for (const auto& [time, whole] : lines.cut) {
-    const auto it = std::find_if(shown.begin(), shown.end(), [&](const auto& l) {
-      return l.first == time && whole.compare(0, l.second.size(), l.second) == 0;
-    });
-    if (it == shown.end()) continue;
-    const uint32_t to = it + 1 == shown.end() ? UINT32_MAX : (it + 1)->first;
-    const auto fit = FittingLines(time, to, whole, sung, phrases);
-    shown.insert(shown.erase(it), fit.begin(), fit.end());
-  }
 
   bool goes_on = false;
   for (auto& [t, text] : sung) {
@@ -1063,7 +1010,9 @@ void MendLyrics(Sections& sec) {
       join = more;
     }
     for (auto& [t, line] : shown) {
-      if (line.size() > kLyricLineMax) line = FittingLines(t, t, line, {}, {}).front().second;
+      if (line.size() <= kLyricLineMax) continue;
+      const size_t end = line.rfind(u' ', kLyricLineMax);
+      line.resize(end == U16::npos ? kLyricLineMax : end);
     }
     sung = std::move(words);
   }
