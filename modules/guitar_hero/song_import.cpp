@@ -873,6 +873,43 @@ void DropStandIns(Sections& sec) {
   }
 }
 
+// A "+" alone among a community song's lyrics is a held syllable's mark, as in Rock Band's charts ("mo", "+", "=ment"),
+// and no text: the game would show "mo +ment". It goes from the syllables and, in a song that has one there, from the
+// phrases' lines, where "mo +ment" is one word and "face + It" two.
+void DropHeldMarks(Sections& sec) {
+  Section& syllables = sec.at("vocallyrics");
+  Section& lines = sec.at("vocalsmarkers");
+  auto text_of = [](const Bytes& e) {
+    U16 t;
+    for (size_t i = 4; i + 1 < e.size(); i += 2) {
+      const char16_t c = char16_t((e[i] << 8) | e[i + 1]);
+      if (!c) break;
+      t.push_back(c);
+    }
+    return t;
+  };
+  auto put = [](Section& s, const std::vector<Bytes>& el) {
+    s.data.clear();
+    for (const Bytes& e : el) Append(s.data, e);
+    s.n = uint32_t(el.size());
+  };
+  std::vector<Bytes> kept;
+  for (Bytes& e : Split(syllables.data, syllables.size)) {
+    const U16 t = Strip(text_of(e));
+    if (t != u"+" && t != u"=+") kept.push_back(std::move(e));
+  }
+  if (kept.size() == syllables.n) return;
+  put(syllables, kept);
+  std::vector<Bytes> shown;
+  for (Bytes& e : Split(lines.data, lines.size)) {
+    U16 t = text_of(e);
+    bool changed = false;
+    for (size_t at; (at = t.find(u" +")) != U16::npos; changed = true) t.erase(at, 2);
+    shown.push_back(changed ? TextField(W(e, 0), t, lines.size - 4) : std::move(e));
+  }
+  put(lines, shown);
+}
+
 // ghm_song.note_from_mid: the official import's table applied, or the vocal star power by rule.
 Sections NoteSections(const Mid& a, const std::string& key, const std::string& dlc, const Texts& texts,
                       const Texts* section_texts, const OfficialSong* fix, bool star_from_expert) {
@@ -4716,6 +4753,7 @@ WtSongPak WtSongConverter::Convert(std::span<const uint8_t> pak, const WtSong& s
   auto edit = [&](Sections& sec) {
     if (song.custom) {
       DropStandIns(sec);
+      DropHeldMarks(sec);
       for (const auto& part : kParts) {
         for (const char* d : kDiffs) {
           const std::string of = std::string(part[0]) + d;
