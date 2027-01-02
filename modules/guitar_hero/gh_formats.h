@@ -33,7 +33,7 @@ inline size_t Align(size_t x, size_t n) { return (x + n - 1) & ~(n - 1); }
 std::vector<uint8_t> Inflate(std::span<const uint8_t> data);
 // A raw deflate stream inflated; empty when it is damaged.
 std::vector<uint8_t> InflateRaw(std::span<const uint8_t> data);
-// Raw deflate (stb_image_write's compressor), for our archive's chunks.
+// Raw deflate for our archive's chunks, with no copy farther back than the games' decoder takes (gh_deflate.h).
 std::vector<uint8_t> Deflate(std::span<const uint8_t> data);
 // A World Tour-era file's own wrapping undone: "GZ" (its size at 4, raw deflate from 0x10: GH Metallica's skins and
 // textures) or "LZSS" (its size at 4, Okumura's LZSS from 8, a 4 KB window: its skeletons); else the bytes as they

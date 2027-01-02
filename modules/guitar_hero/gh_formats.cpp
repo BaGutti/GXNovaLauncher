@@ -3,6 +3,8 @@
 
 #include "gh_formats.h"
 
+#include "gh_deflate.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -112,15 +114,8 @@ std::vector<uint8_t> Inflate(std::span<const uint8_t> data) {
 }
 
 std::vector<uint8_t> Deflate(std::span<const uint8_t> data) {
-  int length = 0;
-  unsigned char* z =
-      stbi_zlib_compress(const_cast<unsigned char*>(data.data()), int(data.size()), &length, /*quality=*/8);
-  if (!z) return {};
-  // zlib's 2-byte header and 4-byte Adler-32 off: raw deflate, as the games' chunks hold.
-  std::vector<uint8_t> out;
-  if (length > 6) out.assign(z + 2, z + length - 4);
-  STBIW_FREE(z);
-  return out;
+  // No copy farther back than the games' decoder takes (gh_deflate.h).
+  return DeflateRaw(data);
 }
 
 std::vector<uint8_t> Unwrap(std::span<const uint8_t> data) {

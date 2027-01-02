@@ -5,6 +5,10 @@ Versions up to 3.46.0 were released as RecompLauncher. The paths in older entrie
 
 ## Unreleased
 
+- Guitar Hero, characters from other games: small black squares on a character's texture (seen on hair). The launcher's
+  compressor could write a copy that reaches back nearly the whole 32 KB window, which the game's decoder reads as zeros;
+  it now stops at zlib's limit (32506), as the games' own files do. A pack already imported keeps its squares until it is
+  imported again. Converted songs are unpacked by our own code and were never affected.
 - Guitar Hero, GHWT: Definitive Edition's songs: the game closed while it loaded a few songs (Take This Life, All Star,
   3's & 7's). The conversion lost the texts that their band clips write in two bytes a letter, such as the place where a
   member starts. A song already converted gets it when it is converted again.

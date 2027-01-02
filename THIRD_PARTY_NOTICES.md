@@ -18,8 +18,9 @@ Files in this repository from other projects:
 - **nanosvg** (`thirdparty/nanosvg/`): https://github.com/memononen/nanosvg, Copyright (c) 2013-14 Mikko Mononen,
   zlib license (`thirdparty/nanosvg/LICENSE.txt`). It draws the launcher's icons and art.
 - **stb_image_write** (`thirdparty/stb/stb_image_write.h`, v1.16): https://github.com/nothings/stb, Copyright (c) 2017
-  Sean Barrett, MIT license or public domain (the file's end). Only its deflate compressor is used: the archives of
-  characters imported from other games (`character_import.cpp`).
+  Sean Barrett, MIT license or public domain (the file's end). It writes the launcher's PNG files. Its deflate compressor's
+  method is also written again in `modules/guitar_hero/gh_deflate.cpp`, with a limit the games' decoder needs: the archives
+  of characters imported from other games and the converted songs' files.
 - **stb_vorbis** (`thirdparty/stb/stb_vorbis.c`, v1.25): https://github.com/nothings/stb, Copyright (c) 2017 Sean
   Barrett, public domain or MIT (the license at the file's end). It decodes the player's
   own songs (`vorbis.cpp`).
