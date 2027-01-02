@@ -2763,6 +2763,7 @@ void Make(Work& w, const fs::path& charts, const DrumScan& scan, WtdeTools& tool
   b.Add("bass", std::to_string(bass));
   b.Add("vocals", std::to_string(vocals));
   if (c.vocals_why == "alphabet") b.Add("vocals_note", c.vocals_why);
+  if (LowerAscii(std::string(Trim(Get(w.ini, "singer")))) == "female") b.Add("singer", "female");  // as a WT:DE song.ini says it
   b.Add("band", std::to_string(band_level >= 0 ? Rating(band_level, 0) : std::max({guitar, bass, drums})));
   if (drums) {
     b.Add("drums", std::to_string(drums));
